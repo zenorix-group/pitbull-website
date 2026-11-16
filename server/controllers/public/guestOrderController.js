@@ -161,7 +161,7 @@ const createGuestOrder = async (req, res) => {
 
       const customerEmail = orderData.guestEmail;
       const customerName = `${address.firstName} ${address.lastName || ""}`.trim();
-      const adminEmail = "help.bmaesthetique@gmail.com";
+      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
 
       const productsForMail = (populated.products || []).map((p) => ({
         name: p.productId?.name || "",

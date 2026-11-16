@@ -1,5 +1,5 @@
 {
-  "name": "aesthetique",
+  "name": "pitbull-ecom",
   "version": "1.0.0",
   "scripts": {
     "install:client": "npm install --prefix client",

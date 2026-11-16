@@ -6,9 +6,9 @@ import { logout } from "../redux/actions/userActions";
 import { getCart } from "../redux/actions/user/cartActions";
 import { Heart, User, Menu, X, Search as SearchIcon } from "lucide-react";
 import { motion, AnimatePresence } from 'framer-motion'
-import logo from "../assets/others/bm-logo.png";
 import SearchBar from "./SearchBar";
 import { commonRequest } from "../Common/api";
+import logo from "../assets/pitbull-logo.png";
 
 const Navbar = ({ usercheck }) => {
   const { user } = useSelector((state) => state.user);
@@ -78,6 +78,12 @@ const Navbar = ({ usercheck }) => {
 
   // Check if current page is homepage
   const isHomePage = location.pathname === "/";
+  const pitbullNavRoutes = {
+    "About Us": "/about-us",
+    Shop: "/collections",
+    "Safety Shoes": "/collections?category=safety-shoes",
+    "Work Wear": "/collections?category=work-wear",
+  };
 
   // Handle hash navigation when the component mounts or location changes
   useEffect(() => {
@@ -303,7 +309,7 @@ const Navbar = ({ usercheck }) => {
           </div>
         ) : null;
       })()}
-      <header className={`w-full bg-white`}
+      <header className={`pitbull-navbar w-full`}
         role="banner">
         {/* Increased vertical padding for taller navbar */}
         <div className="w-full px-4 md:px-8 lg:px-12 py-2 lg:py-3">
@@ -311,17 +317,12 @@ const Navbar = ({ usercheck }) => {
             {/* Logo */}
             <Link to="/" className="flex-shrink-0 flex items-center ml-0 lg:ml-0">
               {/* Make logo small and crisp: adjust heights for mobile and desktop */}
-              <img
-                src={logo}
-                alt="logo"
-                className="h-7 w-auto sm:h-9 md:h-10 lg:h-12 object-contain"
-                style={{ display: "block" }}
-              />
+              <img src={logo} alt="PITBULL Safety" className="pitbull-navbar-logo" />
             </Link>
 
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex gap-8">
-              {["Home", "Products", "About", "Testimonials", "Contact", "Track Order"].map((item, index) => {
+              {["Home", "About Us", "Shop", "Safety Shoes", "Work Wear"].map((item, index) => {
                 const targetId = item.toLowerCase().replace(/\s/g, "");
                 
                 if (item === "Track Order") {
@@ -334,6 +335,14 @@ const Navbar = ({ usercheck }) => {
                       {item}
                     </Link>
                   );
+                }
+
+                if (item === "Home") {
+                  return <Link key={index} to="/" className={`pitbull-home-link ${isHomePage ? "active" : ""}`}>Home</Link>;
+                }
+
+                if (pitbullNavRoutes[item]) {
+                  return <Link key={index} to={pitbullNavRoutes[item]} className="text-gray-700 hover:text-black text-sm font-medium transition-colors cursor-pointer">{item}</Link>;
                 }
 
                 return (
@@ -443,6 +452,8 @@ const Navbar = ({ usercheck }) => {
                 </Link>
               </div>
 
+              <Link to="/collections" className="pitbull-nav-shop" onClick={() => setMenuOpen(false)}>Shop now</Link>
+
               {/* Hamburger Menu for Mobile */}
               <button onClick={toggleMenu} className="lg:hidden ml-1 mr-1">
                 {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -469,8 +480,8 @@ const Navbar = ({ usercheck }) => {
             </div>
 
             {/* Mobile Navigation Links */}
-            <nav className="flex flex-col pt-2 gap-2">
-              {["Home", "Products", "About", "Testimonials", "Contact", "Track Order"].map((item, index) => {
+            <nav className="pitbull-mobile-navigation flex flex-col pt-2 gap-2">
+              {["Home", "About Us", "Shop", "Safety Shoes", "Work Wear"].map((item, index) => {
                 const targetId = item.toLowerCase().replace(/\s/g, "");
                 
                 if (item === "Track Order") {
@@ -483,6 +494,14 @@ const Navbar = ({ usercheck }) => {
                       {item}
                     </a>
                   );
+                }
+
+                if (item === "Home") {
+                  return <a key={index} onClick={() => { setMenuOpen(false); navigate("/"); }} className="pitbull-mobile-home">Home</a>;
+                }
+
+                if (pitbullNavRoutes[item]) {
+                  return <a key={index} onClick={() => { setMenuOpen(false); navigate(pitbullNavRoutes[item]); }} className="text-gray-700 hover:text-black text-lg font-medium cursor-pointer">{item}</a>;
                 }
 
                 return (

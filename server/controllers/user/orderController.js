@@ -330,7 +330,7 @@ const createOrder = async (req, res) => {
       const userEmail = populated?.user?.email;
       const customerName = `${populated?.user?.firstName || ''} ${populated?.user?.lastName || ''}`.trim();
 
-      const adminEmail = 'help.bmaesthetique@gmail.com';
+      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
       const productsForMail = (populated.products || []).map((p) => ({
         name: p.productId?.name || '',
         quantity: p.quantity,
@@ -461,12 +461,16 @@ const getOrders = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
-    const { page = 1, limit = 10 } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 10));
+    const filter = { user: _id };
+    const allowedStatuses = Order.schema.path("status").enumValues;
+    if (req.query.status && allowedStatuses.includes(req.query.status)) filter.status = req.query.status;
 
     const skip = (page - 1) * limit;
 
     const orders = await Order.find(
-      { user: _id },
+      filter,
       {
         address: 0,
         paymentMode: 0,
@@ -480,7 +484,7 @@ const getOrders = async (req, res) => {
       .populate("products.productId", { name: 1, imageURL: 1 })
       .sort({ createdAt: -1 });
 
-    const totalAvailableOrders = await Order.countDocuments({ user: _id });
+    const totalAvailableOrders = await Order.countDocuments(filter);
 
     res.status(200).json({ orders, totalAvailableOrders });
   } catch (error) {
@@ -492,7 +496,11 @@ const getOrders = async (req, res) => {
 const getOrder = async (req, res) => {
   try {
     const { id } = req.params;
-    let find = {};
+    const token = req.cookies.user_token;
+    if (!token) return res.status(401).json({ error: "Please sign in to view your order." });
+    let customer;
+    try { customer = jwt.verify(token, process.env.SECRET); } catch { return res.status(401).json({ error: "Please sign in again." }); }
+    let find = { user: customer._id };
 
     if (mongoose.Types.ObjectId.isValid(id)) {
       find._id = id;
@@ -510,7 +518,8 @@ const getOrder = async (req, res) => {
       throw Error("No Such Order");
     }
 
-    res.status(200).json({ order });
+    const payment = await Payment.findOne({ order: order._id }).select("status").sort({ createdAt: -1 }).lean();
+    res.status(200).json({ order, paymentStatus: payment?.status || null });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -811,7 +820,11 @@ const generateOrderInvoice = async (req, res) => {
   try {
     const { id } = req.params;
 
-    let find = {};
+    const token = req.cookies.user_token;
+    if (!token) return res.status(401).json({ error: "Please sign in to view your order." });
+    let customer;
+    try { customer = jwt.verify(token, process.env.SECRET); } catch { return res.status(401).json({ error: "Please sign in again." }); }
+    let find = { user: customer._id };
 
     if (mongoose.Types.ObjectId.isValid(id)) {
       find._id = id;
@@ -1033,7 +1046,7 @@ const buyNow = async (req, res) => {
       const userEmail = populated?.user?.email;
       const customerName = `${populated?.user?.firstName || ''} ${populated?.user?.lastName || ''}`.trim();
 
-      const adminEmail = 'help.bmaesthetique@gmail.com';
+      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
       const productsForMail = (populated.products || []).map((p) => ({
         name: p.productId?.name || '',
         quantity: p.quantity,

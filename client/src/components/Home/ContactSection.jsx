@@ -162,7 +162,7 @@ export default function ContactSection({ id }) {
       console.error('EmailJS Error:', error);
       setSubmitMessage({
         type: 'error',
-        text: 'Oops! Something went wrong. Please try again or contact us directly at help.bmaesthetique@gmail.com'
+        text: 'Oops! Something went wrong. Please try again or contact us directly at support@example.com'
       });
     } finally {
       setIsSubmitting(false);
@@ -170,7 +170,7 @@ export default function ContactSection({ id }) {
   };
 
   // External directions/share link provided by user (used for the external open link)
-  const externalMapUrl = "https://www.google.com/maps/dir//2nd+Floor,+Room+No.+16,+Alex+Square,+Best+Med+Aesthetique+Pvt+Ltd,+opposite+to+Amritha+School,+Ettimadai,+Coimbatore,+Tamil+Nadu+641112/@11.3075357,75.8882503,15z/data=!3m1!4b1!4m8!4m7!1m0!1m5!1m1!1s0x3ba85b8f99aa4db7:0x5ef94650ef08df91!2m2!1d76.9241763!2d10.9590929?entry=ttu&g_ep=EgoyMDI1MTIwOS4wIKXMDSoKLDEwMDc5MjA2OUgBUAM%3D";
+  const externalMapUrl = "https://www.google.com/maps";
 
   useEffect(() => {
     let mounted = true;
@@ -224,12 +224,12 @@ export default function ContactSection({ id }) {
 
                 <div>
                   <h4 className="font-semibold mb-2">Email</h4>
-                  <div className="text-xs md:text-sm break-words">help.bmaesthetique@gmail.com</div>
+                  <div className="text-xs md:text-sm break-words">support@example.com</div>
                 </div>
                 <div>
                   <h4 className="font-semibold mb-2">Social</h4>
                   <div className="flex items-center gap-3 mt-1">
-                    <a href="https://www.instagram.com/bmaesthetique/" className="text-gray-500 hover:text-gray-800"><FaInstagram /></a>
+                    <a href="https://www.instagram.com/" className="text-gray-500 hover:text-gray-800"><FaInstagram /></a>
                     <a href="https://www.facebook.com/profile.php?id=61584575857162&sk=about" className="text-gray-500 hover:text-gray-800"><FaFacebookF /></a>
                     {/* <a href="#" className="text-gray-500 hover:text-gray-800"><FaLinkedinIn /></a> */}
                     <a href="https://wa.me/7539995287" className="text-gray-500 hover:text-gray-800"><FaWhatsapp /></a>
@@ -360,7 +360,7 @@ export default function ContactSection({ id }) {
             </div>
             <iframe
               title="Google Map"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3917.0566577919026!2d76.92160127510279!3d10.959092889201038!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ba85b8f99aa4db7%3A0x5ef94650ef08df91!2sBest%20Med%20Aesthetique%20Pvt%20Ltd.!5e0!3m2!1sen!2sin!4v1767626523992!5m2!1sen!2sin"
+              src="https://www.google.com/maps"
               width="100%"
               height="450"
               style={{ border: 0 }}

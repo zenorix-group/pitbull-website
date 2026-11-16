@@ -1,83 +1,36 @@
-import React from "react"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Instagram, Facebook, Mail, Phone, MapPin } from 'lucide-react'
+import React, { useState } from "react";
+import { ArrowRight, Check, FileUp, Mail, MapPin, Phone, Search, Send } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import toast from "react-hot-toast";
+import "./contact.css";
+
+const contactCards = [
+  [Mail, "General enquiries", "info@pitbullsafety.com", "mailto:info@pitbullsafety.com"],
+  [FaWhatsapp, "WhatsApp", "+971 56 72 72 100", "https://wa.me/971567272100"],
+  [MapPin, "Main showroom", "Maliha Road, Industrial Area 18, Sharjah, UAE", "#showrooms"],
+  [Phone, "Main showroom telephone", "+971 6 533 5697", "tel:+97165335697"],
+];
+const showrooms = [
+  ["Maliha / Main showroom", "Maliha Road, Industrial Area 18, Sharjah", "+971 6 533 5697", "+971 56 548 4991", "sales.maliha@pitbullsafety.com"],
+  ["Al Quoz showroom", "Warehouse 30, First Al Khail Street, Al Quoz Industrial Area 3, Dubai", "+971 4 395 4478", "+971 56 511 9505", "sales.alquoz@pitbullsafety.com"],
+  ["Deira showroom", "Al Burj Street, Naif Area, Deira, Dubai", "+971 4 221 2525", "+971 50 171 3510", "sales.deira@pitbullsafety.com"],
+  ["King Faisal showroom", "King Faisal Road, Sharjah", "+971 6 521 5043", "+971 56 548 4991", "sales.kingfaisal@pitbullsafety.com"],
+  ["Rolla showroom", "Al Zahra’a Street, Al Gharb Al Ghuwair, Rolla, Sharjah", "+971 6 546 3716", "+971 52 216 8492", "sales.rolla@pitbullsafety.com"],
+  ["Ajman showroom", "Ajman Industrial Area 2, Ajman, UAE", "+971 6 569 9622", "+971 50 911 3909", "sales.ajman@pitbullsafety.com"],
+];
+function Field({ label, children, wide = false }) { return <label className={`pc-field${wide ? " pc-field-wide" : ""}`}><span>{label}</span>{children}</label>; }
 
 export default function Contact() {
-  return (
-    <div className="container mx-auto px-4 py-12">
-      <h1 className="text-4xl font-bold text-center mb-12">Get in Touch</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-2xl">Send us a message</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input placeholder="Your Name" className="border-gray-300" />
-                <Input placeholder="Your Email*" required type="email" className="border-gray-300" />
-              </div>
-              <Input placeholder="Phone Number" className="border-gray-300" />
-              <Textarea placeholder="Your Message" className="border-gray-300 h-32" />
-              <Button className="w-full bg-black hover:bg-gray-700 text-white">
-                Send Message
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-lg p-6">
-  <CardHeader>
-    <CardTitle className="text-2xl">Contact Details</CardTitle>
-  </CardHeader>
-  <CardContent className="space-y-8">
-    <div className="space-y-4">
-      <div className="flex items-center space-x-4">
-        <Mail className="text-primary" />
-        <a href="mailto:trendkartonline@gmail.com" className="text-lg hover:underline">
-          trendkartonline@gmail.com
-        </a>
-      </div>
-      <div className="flex items-center space-x-4">
-        <Phone className="text-primary" />
-        <a href="tel:+919037395052" className="text-lg hover:underline">
-          +91 90373 95052
-        </a>
-      </div>
-    </div>
-    <div className="flex items-start space-x-4">
-      <MapPin className="text-primary flex-shrink-0 mt-1" />
-      <p className="text-lg leading-relaxed">
-        Trend Kart, Karassery junction, Mukkam, Calicut, Kerala, India 673602
-      </p>
-    </div>
-    <div className="space-y-4">
-      <a
-        href="https://www.instagram.com/trend_kart_mukkam_?igsh=MWVoZGQzczNvMWRpcA%3D%3D&utm_source=qr"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center space-x-4 hover:text-primary transition-colors"
-      >
-        <Instagram />
-        <span className="text-lg">trend_kart_mukkam_</span>
-      </a>
-      <a
-        href="https://www.facebook.com/profile.php?id=100093293153667&mibextid=LQQJ4d"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center space-x-4 hover:text-primary transition-colors"
-      >
-        <Facebook />
-        <span className="text-lg">Trend Kart Facebook</span>
-      </a>
-    </div>
-  </CardContent>
-</Card>
-
-      </div>
-    </div>
-  )
+  const [submitted, setSubmitted] = useState(false);
+  const [query, setQuery] = useState("");
+  function submit(event) { event.preventDefault(); setSubmitted(true); toast.success("Thanks — our team will get back to you soon."); }
+  return <main className="pc-page">
+    <section className="pc-intro"><span className="pc-eyebrow">Get in touch</span><h1>Let’s talk safety.</h1><p>Need help choosing a product, planning a bulk order, locating a showroom or discussing a distributor requirement? Tell us what you need and our team will connect you with the right support.</p><div className="pc-actions"><a className="pc-primary" href="#enquiry">Send an enquiry <ArrowRight size={18}/></a><a className="pc-primary" href="https://wa.me/971567272100" target="_blank" rel="noreferrer"><FaWhatsapp size={18}/> WhatsApp us</a></div></section>
+    <section className="pc-section pc-contact-points"><h2>One contact point. The right support.</h2><div className="pc-point-grid">{contactCards.map(([Icon, title, value, href]) => <a className="pc-point" href={href} key={title}><Icon size={21}/><span>{title}</span><strong>{value}</strong></a>)}</div></section>
+    <section className="pc-section pc-enquiry" id="enquiry"><div className="pc-enquiry-copy"><h2>Tell us what you need.</h2><p>Use one simple enquiry form so retail customers, businesses and distributors can reach the right team without needing technical knowledge.</p></div><form className="pc-form" onSubmit={submit}><div className="pc-form-grid"><Field label="Full name *"><input required name="name" /></Field><Field label="Company"><input name="company" /></Field><Field label="Country / market *"><input required name="country" /></Field><Field label="Email address *"><input required type="email" name="email" /></Field><Field label="Phone / WhatsApp *"><input required name="phone" /></Field><Field label="Enquiry type *"><select required name="type" defaultValue=""><option value="" disabled>Select an option</option><option>Product guidance</option><option>Bulk order</option><option>Distributor enquiry</option><option>Showroom visit</option></select></Field><Field label="Product model / SKU (if known)" wide><input name="sku" /></Field><Field label="Quantity / requirement" wide><input name="quantity" /></Field><Field label="Message *" wide><textarea required name="message" rows="4" /></Field><Field label="Optional file upload (requirement sheet, product list or reference image)" wide><div className="pc-file"><FileUp size={19}/><span>Click to upload or drag and drop</span><input type="file" name="attachment" /></div></Field></div><button className="pc-submit" type="submit">{submitted ? <>Enquiry sent <Check size={16}/></> : <>Submit enquiry <Send size={15}/></>}</button></form></section>
+    <section className="pc-section pc-showrooms" id="showrooms"><h2>Visit PITBULL in the UAE.</h2><p className="pc-section-lead">The following showroom information is currently published on the PITBULL Safety contact page and should be verified before the new website launches.</p><div className="pc-showroom-grid">{showrooms.map(([name, address, tel, mobile, email], index) => <article className="pc-showroom" key={name}><b>{String(index + 1).padStart(2, "0")}</b><h3>{name}</h3><p><MapPin size={15}/>{address}</p><p><Phone size={15}/>Tel: {tel}</p><p><Phone size={15}/>Mobile: {mobile}</p><p><Mail size={15}/>{email}</p></article>)}</div></section>
+    <section className="pc-section pc-locator"><div className="pc-locator-copy"><h2>Find the nearest PITBULL location.</h2><p>Use the store locator to search by city or area, view showroom details and open directions directly in maps.</p><label className="pc-search"><Search size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by city or zip code" /></label><div className="pc-location-list"><button className="active"><strong>PITBULL Milan HQ</strong><span>Via Montenapoleone 24<br/>20121 Milano MI, Italy</span><em>Open now · Closes 19:00</em></button><button><strong>PITBULL Rome</strong><span>Via dei Condotti 68<br/>00187 Roma RM, Italy</span><em>Open now · Closes 19:00</em></button></div><button className="pc-primary pc-find">Find a store</button></div><div className="pc-map"><span>⌖</span><div className="pc-map-line pc-map-line-one"/><div className="pc-map-line pc-map-line-two"/><div className="pc-map-dot pc-map-dot-one"/><div className="pc-map-dot pc-map-dot-two"/></div></section>
+    <section className="pc-section pc-bulk"><img src="/images/contact/border.png" alt="Industrial safety supply facility"/><div><h2>Planning a larger requirement?</h2><p>For company procurement, project requirements, recurring supply or distributor opportunities, send your product list, expected quantity, destination market and required timeline. Our team can review the requirement and respond with the appropriate next step.</p><ul>{["Bulk company orders", "Contractor and project supply", "Distributor / reseller enquiries", "Product and specification guidance", "International requirements"].map(item => <li key={item}><Check size={14}/>{item}</li>)}</ul><div className="pc-actions"><a className="pc-primary" href="#enquiry">Request bulk quote</a><a className="pc-outline" href="#enquiry">Distributor enquiry</a></div></div></section>
+    <section className="pc-response"><h2>Connect with the right market team.</h2><p>International buyers can send their country, product requirement and quantity through the enquiry form or central email. Enquiries can then be routed to the appropriate regional representative.</p><div><h3>We’ll get back to you.</h3><p>Our team will review your enquiry and respond as soon as possible with product information, availability, pricing guidance or the appropriate contact person.</p></div></section>
+  </main>;
 }

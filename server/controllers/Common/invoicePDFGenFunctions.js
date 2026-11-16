@@ -48,7 +48,7 @@ const generateInvoicePDF = async (order) => {
 
       // Header for the PDF - professional layout with logo, company name and contact
       const contactInfo = {
-        email: "help.bmaesthetique@gmail.com",
+        email: process.env.SUPPORT_EMAIL,
         phone: "7539995287",
         gstin: "33AAMCB7228C1ZW",
         addressLine: "2nd floor, No-16, Alex Square,\nopposite to Amirtha School, Ettimadai,\nCoimbatore, Tamil Nadu\nPIN CODE - 641112",
@@ -61,6 +61,9 @@ const generateInvoicePDF = async (order) => {
         // the current working directory when the server is started.
         const repoRootFromThisFile = path.join(__dirname, '..', '..', '..');
         const preferredLogoPaths = [
+          // PITBULL logo used by the current storefront
+          path.join(repoRootFromThisFile, "client", "src", "assets", "pitbull-logo.png"),
+          path.join(repoRootFromThisFile, "client", "src", "assets", "logoWhite.png"),
           // Direct client asset used by Navbar
           path.join(repoRootFromThisFile, "client", "src", "assets", "others", "bm-logo.png"),
           path.join(repoRootFromThisFile, "client", "src", "assets", "others", "logo.png"),
@@ -105,14 +108,14 @@ const generateInvoicePDF = async (order) => {
         .fillColor("#222222")
         .fontSize(14)
         .font("Helvetica-Bold")
-        .text("BEST MED AESTHETIQUE PRIVATE LIMITED", 140, 50, { width: 200 });
+        .text(process.env.BRAND_NAME || "PITBULL", 140, 50, { width: 200 });
 
       // Contact details on the right (explicitly right-aligned)
       doc
         .fontSize(9)
         .font("Helvetica")
         .fillColor("#444444")
-        .text("BEST MED AESTHETIQUE PVT LTD", 350, 50, { align: "right", width: 210 })
+        .text(process.env.BRAND_NAME || "PITBULL", 350, 50, { align: "right", width: 210 })
         .text(contactInfo.addressLine, 350, 62, { align: "right", width: 210 })
         .text(`GSTIN NO: ${contactInfo.gstin}`, 350, 110, { align: "right", width: 210 })
         .text(`PH NO : ${contactInfo.phone}`, 350, 123, { align: "right", width: 210 })

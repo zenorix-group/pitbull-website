@@ -1,137 +1,135 @@
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
-import InputWithIcon from "./components/InputWithIcon";
-import {
-  AiOutlineMail,
-  AiOutlinePhone,
-  AiOutlineUser,
-  AiOutlineClose,
-} from "react-icons/ai";
-import { RiCalendarEventFill } from "react-icons/ri";
-import { TiTick } from "react-icons/ti";
+import React, { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Check, Edit3, LogOut, MapPin, Plus } from "lucide-react";
 import Modal from "../../components/Modal";
 import EditProfile from "./components/EditProfile";
-import { getPassedDateOnwardDateForInput } from "../../Common/functions";
-import ProfileImage from "../../components/ProfileImage";
+import Address from "./components/Address";
+import { getAddresses } from "../../redux/actions/user/addressActions";
+import { getOrders } from "../../redux/actions/user/userOrderActions";
+import { getWishlist } from "../../redux/actions/user/wishlistActions";
+import { logout } from "../../redux/actions/userActions";
+import "./profile-page.css";
+
+const accountTabs = [
+  ["Profile", "/dashboard/profile"],
+  ["My orders", "/my-orders"],
+  ["Wishlist", "/wishlist"],
+  ["Addresses", "/dashboard/addresses"],
+  ["Account settings", "/dashboard/profile"],
+];
+
+const formatDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+};
 
 const ProfilePage = () => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { user } = useSelector((state) => state.user);
-
+  const { addresses: savedAddresses } = useSelector((state) => state.address || {});
+  const { wishlist = [] } = useSelector((state) => state.wishlist || {});
+  const { userOrders: loadedOrders, totalAvailableOrders } = useSelector((state) => state.userOrders || {});
+  const addresses = Array.isArray(savedAddresses) ? savedAddresses : [];
+  const userOrders = Array.isArray(loadedOrders) ? loadedOrders : [];
   const [showEditProfile, setShowEditProfile] = useState(false);
-  const toggleEditProfile = () => {
-    setShowEditProfile(!showEditProfile);
+  const [showAddressModal, setShowAddressModal] = useState(false);
+
+  useEffect(() => {
+    dispatch(getAddresses());
+    dispatch(getOrders("limit=1"));
+    dispatch(getWishlist());
+  }, [dispatch]);
+
+  const name = useMemo(
+    () => [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Your name",
+    [user]
+  );
+  const orderCount = totalAvailableOrders ?? userOrders.length ?? 0;
+  const primaryAddress = addresses[0];
+  const addressLine = primaryAddress
+    ? [primaryAddress.address, primaryAddress.city, primaryAddress.regionState, primaryAddress.pinCode].filter(Boolean).join(", ")
+    : "No saved address yet";
+
+  const handleSignOut = async () => {
+    await dispatch(logout());
+    navigate("/");
   };
 
   return (
-    <>
-      {showEditProfile && (
-        <Modal tab={<EditProfile closeToggle={toggleEditProfile} />} />
-      )}
-      <div className="bg-white rounded-2xl shadow-lg border border-gray-100 w-full sm:mx-5 lg:mx-0">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h1 className="text-xl font-bold text-gray-900">Profile Settings</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage your personal information</p>
+    <main className="profile-page">
+      {showEditProfile && <Modal tab={<EditProfile closeToggle={() => setShowEditProfile(false)} />} />}
+      {showAddressModal && <Modal tab={<Address closeToggle={() => setShowAddressModal(false)} />} />}
+
+      <section className="profile-shell">
+        <div className="profile-breadcrumb">Home <span>/</span> My profile</div>
+        <div className="profile-heading-row">
+          <div><p className="profile-eyebrow">Account</p><h1>My profile</h1></div>
+          <span className="profile-order-pill">{orderCount} orders</span>
         </div>
-        <div className="p-6">
-          {/* Profile Header */}
-          <div className="flex flex-col sm:flex-row items-start gap-6 mb-8">
-            <div className="flex-shrink-0">
-              {/* <div className="w-20 h-20 mx-auto sm:mx-0">
-                <ProfileImage user={user} />
-              </div> */}
-            </div>
-            <div className="flex-1 text-center sm:text-left">
-              <h2 className="text-2xl font-bold text-gray-900 mb-1">
-                {user?.firstName} {user?.lastName}
-              </h2>
-              <p className="text-gray-500 mb-3">{user?.email}</p>
-              <div className="flex items-center justify-center sm:justify-start gap-2">
-                {user?.isEmailVerified ? (
-                  <div className="flex items-center gap-1 text-green-600 text-sm">
-                    <TiTick className="w-4 h-4" />
-                    <span>Verified Account</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1 text-red-600 text-sm">
-                    <AiOutlineClose className="w-4 h-4" />
-                    <span>Unverified Account</span>
-                  </div>
-                )}
+
+        <nav className="profile-tabs" aria-label="Account navigation">
+          {accountTabs.map(([label, href], index) => <Link key={label} className={index === 0 ? "is-active" : ""} to={href}>{label}</Link>)}
+        </nav>
+
+        <div className="profile-layout">
+          <div className="profile-main-column">
+            <section className="profile-panel profile-personal-panel">
+              <div className="profile-panel-heading">
+                <h2>Personal Information</h2>
+                <button className="profile-lime-button" type="button" onClick={() => setShowEditProfile(true)}><Edit3 size={15} /> Edit profile</button>
               </div>
-            </div>
-            <button
-              onClick={toggleEditProfile}
-              className="bg-black text-white px-6 py-2 rounded-xl hover:bg-gray-800 transition-colors duration-200 font-medium text-sm"
-            >
-              Edit Profile
-            </button>
+              <div className="profile-info-grid">
+                <div className="profile-info-cell"><span>Full name</span><strong>{name}</strong></div>
+                <div className="profile-info-cell"><span>Phone number</span><strong>{user?.phoneNumber || "Not added"}</strong></div>
+              </div>
+            </section>
+
+            <section className="profile-panel">
+              <h2>Email Address</h2>
+              <div className="profile-wide-row">
+                <div><span>Primary email</span><strong>{user?.email || "Not added"}</strong>{user?.isEmailVerified && <em><Check size={12} /> Verified</em>}</div>
+                <button type="button" onClick={() => setShowEditProfile(true)}>Change email</button>
+              </div>
+            </section>
+
+            <section className="profile-panel">
+              <h2>Password &amp; Security</h2>
+              <div className="profile-wide-row">
+                <div><span>Current password</span><strong className="profile-password">••••••••••••</strong></div>
+                <button type="button" onClick={() => setShowEditProfile(true)}>Change password</button>
+              </div>
+            </section>
+
+            <section className="profile-panel profile-address-panel">
+              <div className="profile-panel-heading">
+                <h2>Saved Addresses</h2>
+                <button className="profile-outline-button" type="button" onClick={() => setShowAddressModal(true)}><Plus size={15} /> Add new</button>
+              </div>
+              {primaryAddress ? (
+                <div className="profile-address-card">
+                  <div className="profile-address-name"><strong>Home</strong><span>Default</span></div>
+                  <p>{primaryAddress.firstName} {primaryAddress.lastName}</p><p>{addressLine}</p>{primaryAddress.country && <p>{primaryAddress.country}</p>}
+                  <div className="profile-address-actions"><Link to="/dashboard/addresses">Edit</Link><Link to="/dashboard/addresses">Delete</Link></div>
+                </div>
+              ) : <div className="profile-empty-address"><MapPin size={18} /> Add your first delivery address</div>}
+            </section>
           </div>
 
-          {/* Profile Information Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Personal Information */}
-            <div className="bg-gray-50 rounded-xl p-5">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <AiOutlineUser className="w-5 h-5" />
-                Personal Information
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">First Name</label>
-                  <p className="text-gray-900 font-medium mt-1">{user?.firstName || "-"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Last Name</label>
-                  <p className="text-gray-900 font-medium mt-1">{user?.lastName || "-"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Date of Birth</label>
-                  <p className="text-gray-900 font-medium mt-1">
-                    {user?.dateOfBirth
-                      ? getPassedDateOnwardDateForInput(user?.dateOfBirth)
-                      : "-"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Contact Information */}
-            <div className="bg-gray-50 rounded-xl p-5">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <AiOutlineMail className="w-5 h-5" />
-                Contact Information
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Email Address</label>
-                  <p className="text-gray-900 font-medium mt-1">{user?.email || "-"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Phone Number</label>
-                  <p className="text-gray-900 font-medium mt-1">{user?.phoneNumber || "-"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Account Status</label>
-                  <div className="mt-1">
-                    {user?.isEmailVerified ? (
-                      <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-medium">
-                        <TiTick className="w-4 h-4" />
-                        Verified
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm font-medium">
-                        <AiOutlineClose className="w-4 h-4" />
-                        Not Verified
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <aside className="profile-side-column">
+            <section className="profile-panel profile-overview-panel">
+              <h2>Account Overview</h2>
+              <div className="profile-overview-list"><div><span>Account since</span><strong>{formatDate(user?.createdAt)}</strong></div><div><span>Total orders</span><strong>{orderCount}</strong></div><div><span>Wishlist items</span><strong>{wishlist.length}</strong></div></div>
+            </section>
+            <nav className="profile-quick-links" aria-label="Account shortcuts"><Link to="/my-orders">My orders <ArrowRight size={20} /></Link><Link to="/wishlist">Wishlist <ArrowRight size={20} /></Link><Link to="/dashboard/addresses">Saved addresses <ArrowRight size={20} /></Link></nav>
+            <button className="profile-signout" type="button" onClick={handleSignOut}><LogOut size={15} /> Sign out</button>
+          </aside>
         </div>
-      </div>
-    </>
+      </section>
+    </main>
   );
 };
 

@@ -20,9 +20,9 @@ app.use(logger("dev"));
 // Setting up CORS
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://aesthetique.vercel.app",
-  "https://www.bmaesthetique.com"
-];
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL
+].filter(Boolean);
 
 const corsOptions = {
   origin: (origin, callback) => {

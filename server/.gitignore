@@ -30,5 +30,8 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local legacy media quarantine
+_legacy-media-archive/
+
 
 # public

@@ -90,6 +90,12 @@ export const getImageUrl = (imageUrl, baseUrl) => {
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
     return imageUrl;
   }
+
+  // Preview/catalog items can reference assets served directly by Vite.
+  // Do not turn local paths such as /images/home/executive.jpg into API URLs.
+  if (imageUrl.startsWith('/') || imageUrl.startsWith('data:') || imageUrl.startsWith('blob:')) {
+    return imageUrl;
+  }
   
   // Normalize baseUrl and handle whether it already contains '/api'
   const normalizedBase = (baseUrl || '').replace(/\/$/, '');

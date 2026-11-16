@@ -14,7 +14,7 @@ import { getUserDataFirst } from "./redux/actions/userActions";
 // import Error404 from "./page/public/Error404";
 
 // Components
-import Navbar from "./components/Navbar";
+import Navbar from "./components/SiteNavbar";
 // import CategorySection from "./components/CategoryBar";
 import Footer from "./components/Footer";
 
@@ -27,11 +27,10 @@ import ForgetPassword from "./page/auth/ForgetPassword";
 // User
 import Dashboard from "./page/Dashboard";
 import ProductDetails from "./page/user/ProductDetails";
-import Cart from "./page/user/Cart";
+import Cart from "./page/user/PitbullCart";
 import Checkout from "./page/user/Checkout";
-import OrderHistory from "./page/user/OrderHistory";
+import { MyOrders as OrderHistory, MyOrderDetails as OrderDetail } from "./page/user/orders/OrderPages";
 import ProfilePage from "./page/user/ProfilePage";
-import OrderDetail from "./page/user/OrderDetails/OrderDetail";
 import ProfileDashboard from "./page/user/profileDashboard";
 import Dash from "./page/user/profileDashboard/pages/Dash";
 import Wallet from "./page/user/profileDashboard/pages/wallet";
@@ -82,7 +81,7 @@ import Home from "./page/user/others/Home";
 import Collectionsold from "./page/user/others/Collectionsold";
 import Collections from "./page/user/others/Collection";
 import Contact from "./page/user/others/Contact";
-import SingleProduct from "./page/user/others/SingleProduct";
+import SingleProduct from "./page/user/others/PitbullProduct";
 import SingleProduct2 from "./page/user/others/SingleProduct2";
 import LoginDemo from "./page/user/others/LoginDemo";
 import Home2 from "./page/user/others/Home2";
@@ -171,7 +170,7 @@ function App() {
           <Route path="/collection" element={<Collectionsold />} />
           <Route path="/collections" element={<Collections />} />
           {/* <Route path="/productnew" element={<SingleProduct2 />} /> */}
-          <Route path="/product" element={<ProductDetails />} />
+          <Route path="/product" element={<SingleProduct />} />
           <Route path="/home" element={<Dashboard />} />
           <Route path="/track-order/:id?" element={<TrackOrderPublic />} />
 
@@ -199,11 +198,14 @@ function App() {
 
           <Route
             path="/order-confirmation"
-            element={<ProtectedRoute element={<OrderConfirmation/>
-          } />}
+            element={<OrderConfirmation />}
           />
 
           <Route path="/buy-now" element={<BuyNow />} />
+          <Route path="/my-orders" element={<OrderHistory />} />
+          <Route path="/my-orders/:id" element={<OrderDetail />} />
+          <Route path="/dashboard/order-history" element={<OrderHistory />} />
+          <Route path="/dashboard/order-history/detail/:id" element={<OrderDetail />} />
 
           <Route
             path="/dashboard"
@@ -211,8 +213,6 @@ function App() {
           >
             <Route index element={<Dash />} />
             <Route path="profile" element={<ProfilePage />} />
-            <Route path="order-history" element={<OrderHistory />} />
-            <Route path="order-history/detail/:id" element={<OrderDetail />} />
             <Route path="wallet" element={<Wallet />} />
             <Route path="addresses" element={<Addresses />} />
             <Route path="track-order" element={<TrackOrder />} />

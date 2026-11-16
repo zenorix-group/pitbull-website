@@ -98,7 +98,7 @@ router.get('/share/product/:id', async (req, res) => {
   
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="${product.name} | BM Aesthetique">
+  <meta property="og:title" content="${product.name} | ${process.env.BRAND_NAME || "PITBULL"}">
   <meta property="og:description" content="${product.description ? product.description.replace(/["\n\r]/g, ' ').slice(0, 150) : "Premium aesthetic product"}">
   <meta property="og:image" content="${imageUrl}">
   <meta property="og:image:secure_url" content="${secureImageUrl}">
@@ -109,11 +109,11 @@ router.get('/share/product/:id', async (req, res) => {
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${product.name} | BM Aesthetique">
+  <meta name="twitter:title" content="${product.name} | ${process.env.BRAND_NAME || "PITBULL"}">
   <meta name="twitter:description" content="${product.description ? product.description.replace(/["\n\r]/g, ' ').slice(0, 150) : "Premium aesthetic product"}">
   <meta name="twitter:image" content="${imageUrl}">
 
-  <title>${product.name} | BM Aesthetique</title>
+  <title>${product.name} | ${process.env.BRAND_NAME || "PITBULL"}</title>
   
   <script>
     // Redirect browser to actual frontend product page

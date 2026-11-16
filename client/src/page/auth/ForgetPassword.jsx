@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 // use same background image as Login page for visual consistency
 import LoginImg from "../../assets/others/about.jpg";
-import Logo from "../../assets/TrendKart.png";
+import Logo from "../../assets/pitbull-logo.png";
 import { Link } from "react-router-dom";
 
 import OTPEmailSection from "./components/OTPEmailSection";

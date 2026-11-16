@@ -77,6 +77,8 @@ const getProducts = async (req, res) => {
       },
       {
         name: 1,
+        category: 1,
+        attributes: 1,
         imageURL: 1,
         moreImageURL: 1,
         price: 1,

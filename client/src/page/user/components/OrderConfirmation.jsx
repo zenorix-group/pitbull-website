@@ -1,53 +1,29 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { TiTick } from "react-icons/ti";
-import date from "date-and-time";
-import { BsArrowRight } from "react-icons/bs";
-import { useLocation } from "react-router-dom";
+import React, { useEffect } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Check, Truck, Package, Home, ArrowRight } from 'lucide-react';
+import { OrderItems, OrderTotals } from './CheckoutDesign';
+import { confirmationExample } from './checkout-reference';
+import { previewCheckoutOrder } from '../others/preview-products';
+import './checkout-design.css';
 
-const OrderConfirmation = () => {
-  const location = useLocation();
-  const orderData = location.state;
-
-  return (
-    <div className="bg-gray-100 min-h-screen flex flex-col items-center justify-center">
-      <div className="bg-white p-8 rounded text-center">
-        <div className="mb-6">
-          <div className="flex justify-center text-9xl text-green-600 animate-pulse">
-            <TiTick className="" />
-          </div>
-          <h2 className="text-3xl font-semibold text-green-600 mb-2">
-            Order Confirmed!
-          </h2>
-          <p className="text-gray-700">
-            Thank you for your order. Your order has been successfully placed.
-          </p>
-        </div>
-        <div className="mb-8">
-          <div className="py-3 border-b">
-            <h3 className="text-lg font-semibold mb-2">Order Details</h3>
-            <p>Order ID: {orderData.orderId}</p>
-            <p>Order Total: {orderData.totalPrice}</p>
-            <p>
-              <Link
-                to={`/dashboard/order-history/detail/${
-                  orderData.orderId || orderData._id
-                }`}
-                className="flex items-center justify-center gap-2 text-sm py-2 text-blue-500 hover:underline"
-              >
-                View Details <BsArrowRight />
-              </Link>
-            </p>
-          </div>
-          {/* <h1 className="text-lg font-semibold my-2">Expected Delivery Date</h1>
-          <p>{date.format(new Date(orderData.deliveryDate), "MMM DD YYYY")}</p> */}
-        </div>
-        <Link to="/" className="text-blue-500 hover:underline">
-          Continue Shopping
-        </Link>
-      </div>
-    </div>
-  );
-};
-
-export default OrderConfirmation;
+export default function OrderConfirmation() {
+  const location = useLocation(); const [params] = useSearchParams();
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+  const preview = params.get('preview') === '1';
+  const order = preview ? location.state?.previewOrder || previewCheckoutOrder(params) || confirmationExample : location.state;
+  if (!order?.orderId && !order?._id) return <main className="oc-page"><section className="co-panel oc-missing"><h1>No order confirmation to display</h1><p>Complete checkout to see your order here. If you already placed an order, sign in to view your order history.</p><Link className="co-primary" to="/dashboard/order-history">View order history</Link><p><Link to="/collections">Continue shopping →</Link></p></section></main>;
+  const address = order.address || {};
+  const currentStatus = String(order.status || 'order placed').toLowerCase();
+  const statusIndex = /deliver/.test(currentStatus) ? 3 : /ship/.test(currentStatus) ? 2 : /process/.test(currentStatus) ? 1 : 0;
+  const steps = [{ label:'Order Placed', Icon:Check },{ label:'Processing', Icon:Package },{ label:'Shipped', Icon:Truck },{ label:'Delivered', Icon:Home }];
+  const deliveryDate = order.deliveryDate && !Number.isNaN(new Date(order.deliveryDate).getTime()) ? new Date(order.deliveryDate).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}) : null;
+  const viewOrder = preview ? '#order-summary' : order.authenticated ? `/dashboard/order-history/detail/${order._id || order.orderId}` : '#order-summary';
+  return <main className="oc-page">
+    {preview && <div className="co-preview">Design preview · Example confirmation only. No order has been placed or email sent. <Link to={`/checkout?${params.toString()}`}>Back to checkout preview</Link></div>}
+    <section className="co-panel oc-hero"><div className="oc-check"><Check /></div><p className="oc-eyebrow">{preview ? 'ORDER CONFIRMED · PREVIEW' : 'ORDER CONFIRMED'}</p><h1>Thank you for your order.</h1><p>{preview ? 'This is how your confirmation will look after placing an order.' : 'Your order has been successfully placed and is now being processed.'}</p><div className="oc-number">Order Number: <strong>#{order.orderId || order._id}</strong></div>{order.email && <p className="oc-email">{preview ? 'Example order email: ' : 'Order contact email: '}<span>{order.email}</span>.</p>}</section>
+    <section className="co-panel oc-status"><h2>Order Status</h2><ol className="oc-tracker">{steps.map(({label,Icon},i)=><li key={label} className={i <= statusIndex ? 'active' : ''} aria-current={i === statusIndex ? 'step' : undefined}><span><Icon /></span>{label}</li>)}</ol></section>
+    <div className="oc-bottom"><section className="co-panel" id="order-summary"><h2>Order Summary</h2>{order.items?.length ? <OrderItems items={order.items} currency={order.currency} detailed /> : <p>View your order details in your order history.</p>}<OrderTotals subtotal={order.subtotal ?? order.totalPrice} shipping={order.shipping ?? 0} tax={order.tax ?? 0} discount={order.discount ?? 0} total={order.totalPrice} currency={order.currency} taxIncluded={order.taxIncluded} /></section>
+    <aside className="oc-side"><section className="co-panel oc-delivery"><h2>Delivery Details</h2><span>Estimated delivery</span><p>{preview ? '28–30 August · Example' : deliveryDate || 'To be confirmed'}</p><span>Shipping address</span>{address.address ? <address>{[address.firstName,address.lastName].filter(Boolean).join(' ')}<br />{address.address}<br />{address.pinCode} {address.city}{address.regionState && `, ${address.regionState}`}<br />{address.country}</address> : <p>See your order details for the delivery address.</p>}</section>
+    <section className="co-panel oc-actions">{viewOrder.startsWith('#') ? <a className="co-primary" href={viewOrder}>View order <ArrowRight size={18}/></a> : <Link className="co-primary" to={viewOrder}>View order <ArrowRight size={18}/></Link>}<Link className="co-secondary" to="/collections">Continue shopping</Link><p>Need help? <Link to="/contact-us">CONTACT SUPPORT →</Link></p></section></aside></div>
+  </main>;
+}

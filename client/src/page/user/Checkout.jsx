@@ -1,25 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import CheckoutDesign from "./components/CheckoutDesign";
+import { getAddresses } from "../../redux/actions/user/addressActions";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { TiTick } from "react-icons/ti";
-import { BsArrowRight } from "react-icons/bs";
 import axios from "axios";
 import { URL } from "../../Common/api";
-import logo from "../../assets/others/bm-logo.png";
 import { config } from "../../Common/configurations";
-import CheckoutCartRow from "./components/CheckoutCartRow";
-import AddressCheckoutSession from "./components/AddressCheckoutSession";
-import TotalAndSubTotal from "./components/TotalAndSubTotal";
-import Loading from "../../components/Loading";
 import { clearCartOnOrderPlaced, setShipping, calculateTotalPrice } from "../../redux/reducers/user/cartSlice";
-import CheckoutPaymentOption from "./components/CheckoutPaymentOption";
-import VoucherCodeSection from "./components/VoucherCodeSection";
 import { getShippingCharge } from "../../Common/shippingCharges";
 import { getCart } from "../../redux/actions/user/cartActions";
 import { cartToItems, trackBeginCheckout, trackPurchase } from "../../lib/analytics";
 
 const Checkout = () => {
+  const [params] = useSearchParams();
+  const preview = params.get("preview") === "1";
+  const checkoutDetailsRef = useRef({});
+  const checkoutAddressRef = useRef({});
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -34,13 +32,14 @@ const Checkout = () => {
 
   // Fetch cart on mount (in case user navigated directly to checkout)
   useEffect(() => {
-    dispatch(getCart());
-  }, []);
+    if (!preview) dispatch(getCart());
+    if (user && !preview) dispatch(getAddresses());
+  }, [dispatch, preview, user]);
 
   // Recalculate total price whenever cart items change
   useEffect(() => {
-    dispatch(calculateTotalPrice());
-  }, [cart]);
+    if (!preview) dispatch(calculateTotalPrice());
+  }, [cart, preview, dispatch]);
 
   let offer = 0;
 
@@ -55,10 +54,10 @@ const Checkout = () => {
   // begin_checkout: once, when the cart has loaded with items
   const checkoutTracked = useRef(false);
   useEffect(() => {
-    if (checkoutTracked.current || loading || !cart || cart.length === 0) return;
+    if (preview || checkoutTracked.current || loading || !cart || cart.length === 0) return;
     checkoutTracked.current = true;
     trackBeginCheckout(cartToItems(cart), totalPrice);
-  }, [cart, loading]);
+  }, [cart, loading, preview]);
 
   // purchase: call with the saved order, before the cart is cleared
   const firePurchase = (order) =>
@@ -77,7 +76,8 @@ const Checkout = () => {
 
   // Recalculate shipping charge whenever the selected address changes
   useEffect(() => {
-    if (!user && guestAddress) {
+    if (preview) return;
+    if (guestAddress) {
       // Guest flow: use the inline address object
       dispatch(setShipping(getShippingCharge(guestAddress.pinCode || null, totalPrice)));
     } else if (selectedAddress && addresses && addresses.length > 0) {
@@ -88,10 +88,10 @@ const Checkout = () => {
         dispatch(setShipping(getShippingCharge(null, totalPrice)));
       }
     }
-  }, [selectedAddress, addresses, guestAddress, user]);
+  }, [selectedAddress, addresses, guestAddress, user, totalPrice, dispatch, preview]);
 
   // Payment Selection
-  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [selectedPayment, setSelectedPayment] = useState("razorPay");
   const handleSelectedPayment = (e) => {
     setSelectedPayment(e.target.value);
   };
@@ -101,9 +101,6 @@ const Checkout = () => {
   // Page switching
   const [orderPlacedLoading, setOrderPlacedLoading] = useState(false);
 
-  // Order confirmation state
-  const [orderConfirmed, setOrderConfirmed] = useState(false);
-  const [orderData, setOrderData] = useState({});
 
   // ── Helper: build guest order items from localStorage cart ──
   const buildGuestItems = () => {
@@ -123,7 +120,7 @@ const Checkout = () => {
         items,
         address: guestAddress,
         paymentMode,
-        notes: additionalNotes,
+        notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
         guestEmail: guestAddress?.email || "",
         guestPhone: guestAddress?.phoneNumber || "",
       };
@@ -153,49 +150,10 @@ const Checkout = () => {
       localStorage.removeItem("guest_cart");
       try { window.dispatchEvent(new Event("guest_cart_updated")); } catch (e) { }
 
-      setOrderData(formattedOrderData);
-      setOrderConfirmed(true);
+      navigate("/order-confirmation", { state: { ...formattedOrderData, currency: "INR", items: cart, subtotal: totalPrice, shipping: order.shipping ?? shipping, tax: order.tax ?? tax, discount: offer, email: guestAddress?.email || user?.email, address: checkoutAddressRef.current.address || guestAddress || addresses.find(a => a._id === selectedAddress), authenticated: !!user, status: order.status || "Order Placed" } });
       setOrderPlacedLoading(false);
     } catch (error) {
       console.error("Guest order error:", error);
-      toast.error(error.response?.data?.error || "Something went wrong. Please try again.");
-      setOrderPlacedLoading(false);
-    }
-  };
-
-  // ── Logged-in: Cash on Delivery order ──
-  const saveOrderOnCashOnDelivery = async () => {
-    setOrderPlacedLoading(true);
-
-    try {
-      const orderResponse = await axios.post(
-        `${URL}/user/order`,
-        {
-          notes: additionalNotes,
-          address: selectedAddress,
-          paymentMode: "cashOnDelivery",
-        },
-        config
-      );
-
-      const { order } = orderResponse.data;
-
-      const formattedOrderData = {
-        orderId: order.orderId || order._id,
-        _id: order._id,
-        totalPrice: order.totalPrice.toFixed(2),
-        deliveryDate: order.deliveryDate,
-      };
-
-      toast.success("Order Placed Successfully!");
-      firePurchase(order);
-      dispatch(clearCartOnOrderPlaced());
-
-      setOrderData(formattedOrderData);
-      setOrderConfirmed(true);
-      setOrderPlacedLoading(false);
-    } catch (error) {
-      console.error("Order placement error:", error);
       toast.error(error.response?.data?.error || "Something went wrong. Please try again.");
       setOrderPlacedLoading(false);
     }
@@ -209,8 +167,8 @@ const Checkout = () => {
       const orderResponse = await axios.post(
         `${URL}/user/order`,
         {
-          notes: additionalNotes,
-          address: selectedAddress,
+          notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
+          address: checkoutAddressRef.current.id || selectedAddress,
           paymentMode: selectedPayment,
         },
         config
@@ -235,8 +193,7 @@ const Checkout = () => {
       firePurchase(order);
       dispatch(clearCartOnOrderPlaced());
 
-      setOrderData(formattedOrderData);
-      setOrderConfirmed(true);
+      navigate("/order-confirmation", { state: { ...formattedOrderData, currency: "INR", items: cart, subtotal: totalPrice, shipping: order.shipping ?? shipping, tax: order.tax ?? tax, discount: offer, email: guestAddress?.email || user?.email, address: checkoutAddressRef.current.address || guestAddress || addresses.find(a => a._id === selectedAddress), authenticated: !!user, status: order.status || "Order Placed" } });
       setOrderPlacedLoading(false);
     } catch (error) {
       console.error("Order placement error:", error);
@@ -247,7 +204,9 @@ const Checkout = () => {
 
   // ── Initiate Razorpay payment ──
   const initiateRazorPayPayment = async () => {
+    setOrderPlacedLoading(true);
     try {
+      if (!window.Razorpay) throw new Error("Payment service is unavailable.");
       // Use public endpoints for guests, user endpoints for logged-in
       const keyUrl = user ? `${URL}/user/razor-key` : `${URL}/public/razor-key`;
       const orderUrl = user ? `${URL}/user/razor-order` : `${URL}/public/razor-order`;
@@ -257,8 +216,8 @@ const Checkout = () => {
       } = await axios.get(keyUrl, config);
 
       const payload = {
-        address: user ? selectedAddress : guestAddress,
-        notes: additionalNotes,
+        address: user ? (checkoutAddressRef.current.id || selectedAddress) : guestAddress,
+        notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
         paymentMode: "razorPay",
         isGuest: !user,
         guestEmail: guestAddress?.email || "",
@@ -286,7 +245,7 @@ const Checkout = () => {
         key: key,
         amount: parseInt(finalTotal * 100),
         currency: "INR",
-        name: "BM AESTHETIQUE",
+        name: "PITBULL",
         description: "Order Payment",
         order_id: order.id,
         handler: function (response) {
@@ -302,13 +261,14 @@ const Checkout = () => {
           contact: prefillContact,
         },
         notes: {
-          address: "BM Aesthetique",
+          address: "PITBULL",
         },
         theme: {
           color: "#2b2b30",
         },
       };
 
+      options.modal = { ondismiss: () => setOrderPlacedLoading(false) };
       const razor = new window.Razorpay(options);
       razor.open();
 
@@ -324,7 +284,10 @@ const Checkout = () => {
   };
 
   // ── Place order button handler ──
-  const placeOrder = async () => {
+  const placeOrder = async (details = {}) => {
+    if (orderPlacedLoading) return;
+    const { deliveryAddress, ...billingDetails } = details;
+    checkoutDetailsRef.current = billingDetails;
     if (cart.length === 0) {
       toast.error("Add product to cart");
       return;
@@ -335,9 +298,20 @@ const Checkout = () => {
       toast.error("Please add a delivery address");
       return;
     }
-    if (user && !selectedAddress) {
-      toast.error("Delivery address not found");
-      return;
+    if (user) {
+      if (!deliveryAddress?.address) return toast.error("Please enter a delivery address.");
+      setOrderPlacedLoading(true);
+      try {
+        const saved = addresses.find(a => ["firstName", "lastName", "address", "city", "regionState", "pinCode", "country", "email", "phoneNumber"].every(k => String(a[k] || "") === String(deliveryAddress[k] || "")));
+        const address = saved || (await axios.post(`${URL}/user/address`, deliveryAddress, { ...config, timeout: 15000 })).data.address;
+        if (!address?._id) throw new Error("Unable to save delivery address.");
+        checkoutAddressRef.current = { id: address._id, address };
+        setSelectedAddress(address._id);
+      } catch (err) {
+        toast.error(err.response?.data?.error || "Unable to save delivery address. Please try again.");
+        setOrderPlacedLoading(false);
+        return;
+      }
     }
 
     if (!selectedPayment) {
@@ -358,125 +332,7 @@ const Checkout = () => {
     toast.error("Invalid payment method selected.");
   };
 
-  if (orderConfirmed && orderData) {
-    return (
-      <div className="bg-gray-100 min-h-screen flex flex-col items-center justify-center">
-        <div className="bg-white p-8 rounded text-center">
-          <div className="mb-6">
-            <div className="flex justify-center text-9xl text-green-600 animate-pulse">
-              <TiTick />
-            </div>
-            <h2 className="text-3xl font-semibold text-green-600 mb-2">
-              Order Confirmed!
-            </h2>
-            <p className="text-gray-700">
-              Thank you for your order. Your order has been successfully placed.
-            </p>
-          </div>
-          <div className="mb-8">
-            <div className="py-3 border-b">
-              <h3 className="text-lg font-semibold mb-2">Order Details</h3>
-              <p>Order ID: {orderData.orderId}</p>
-              <p>Order Total: ₹{orderData.totalPrice}</p>
-              {user && (
-                <p>
-                  <Link
-                    to={`/dashboard/order-history/detail/${orderData._id}`}
-                    className="flex items-center justify-center gap-2 text-sm py-2 text-blue-500 hover:underline"
-                  >
-                    View Details <BsArrowRight />
-                  </Link>
-                </p>
-              )}
-            </div>
-          </div>
-          <Link to="/" className="text-blue-500 hover:underline">
-            Continue Shopping
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {orderPlacedLoading ? (
-        <Loading />
-      ) : (
-        <div className="pt-20 px-4 lg:px-8 pb-16 bg-gray-50 min-h-screen">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            <div className="col-span-1 lg:col-span-12 mb-2 lg:mb-0">
-              <h1 className="text-2xl font-bold text-gray-800">Checkout</h1>
-              <p className="text-sm text-gray-500 mt-1">Review your items, choose delivery address and payment method.</p>
-            </div>
-
-            {/* 1. Delivery Address: Mobile order-1, Desktop Col 1-7 */}
-            <div className="col-span-1 lg:col-span-7 order-1 bg-white shadow-sm rounded-lg p-6 border border-gray-100">
-              <AddressCheckoutSession
-                selectedAddress={selectedAddress}
-                setSelectedAddress={setSelectedAddress}
-                guestAddress={guestAddress}
-                setGuestAddress={setGuestAddress}
-              />
-            </div>
-
-            {/* 2. Voucher Section: Mobile order-2, Desktop Col 8-12 */}
-            <div className="col-span-1 lg:col-span-5 order-2 bg-white shadow-sm rounded-lg p-6 border border-gray-100">
-              <h4 className="text-sm font-medium text-gray-700 mb-2">Have a voucher?</h4>
-              <VoucherCodeSection />
-            </div>
-
-            {/* 3. Payment Options: Mobile order-3, Desktop Col 1-7 */}
-            <div className="col-span-1 lg:col-span-7 order-3 bg-white shadow-sm rounded-lg p-6 border border-gray-100">
-              <h2 className="text-lg font-semibold mb-3">Payment Options</h2>
-              <CheckoutPaymentOption
-                handleSelectedPayment={handleSelectedPayment}
-                selectedPayment={selectedPayment}
-              />
-            </div>
-
-            {/* 4. Order Summary: Mobile order-4, Desktop Col 8-12 */}
-            <div className="col-span-1 lg:col-span-5 order-4 bg-white shadow-sm rounded-lg p-6 border border-gray-100">
-              <h3 className="font-semibold text-lg mb-3">Order Summary</h3>
-              <div className="divide-y divide-gray-100 space-y-3 mb-3">
-                <div className="pt-1 pb-3">
-                  {cart && cart.map((item, index) => (
-                    <CheckoutCartRow item={item} key={index} />
-                  ))}
-                </div>
-              </div>
-
-              <TotalAndSubTotal addressAdded={!!selectedAddress || (!user && !!guestAddress)} />
-
-              <button
-                className="mt-6 w-full bg-black text-white uppercase font-semibold text-sm py-3 rounded-md hover:bg-gray-900 transition-colors"
-                onClick={placeOrder}
-              >
-                Place order
-              </button>
-            </div>
-          </div>
-
-          {/* Full width Additional Notes */}
-          <div className="max-w-6xl mx-auto mt-6">
-            <div className="bg-white shadow-sm rounded-lg p-6 border border-gray-100">
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Delivery instructions (optional)</h3>
-              <textarea
-                aria-label="Delivery instructions"
-                placeholder="Delivery instructions (optional) — e.g. gate code, preferred drop-off spot"
-                className="w-full h-40 px-4 py-3 outline-none rounded-lg resize-none border border-gray-100 bg-gray-50"
-                value={additionalNotes}
-                onChange={(e) => {
-                  setAdditionalNotes(e.target.value);
-                }}
-              ></textarea>
-            </div>
-          </div>
-
-        </div>
-      )}
-    </>
-  );
+  return <CheckoutDesign {...{preview, user, addresses, cart, totalPrice, shipping, tax, offer, finalTotal, loading, error, orderPlacedLoading, selectedAddress, setSelectedAddress, guestAddress, setGuestAddress, additionalNotes, setAdditionalNotes, selectedPayment, handleSelectedPayment, placeOrder, appliedCoupons}} />;
 };
 
 export default Checkout;

@@ -1,5 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
+import { authErrorMessage } from "../../Common/auth-errors";
 import {
   config,
   handleError,
@@ -42,12 +43,12 @@ export const loginUser = createAsyncThunk(
       const { data } = await axios.post(
         `${URL}/auth/login`,
         userCredentials,
-        config
+        { ...config, timeout: 10000 }
       );
 
       return data;
     } catch (error) {
-      return handleError(error, rejectWithValue);
+      return rejectWithValue(authErrorMessage(error, "signin"));
     }
   }
 );
@@ -59,12 +60,12 @@ export const googleLoginOrSignUp = createAsyncThunk(
       const { data } = await axios.post(
         `${URL}/auth/google`,
         { token: userCredentials.credential },
-        config
+        { ...config, timeout: 10000 }
       );
 
       return data;
     } catch (error) {
-      return handleError(error, rejectWithValue);
+      return rejectWithValue(authErrorMessage(error, "google"));
     }
   }
 );
@@ -92,12 +93,12 @@ export const signUpUser = createAsyncThunk(
       const { data } = await axios.post(
         `${URL}/auth/signup`,
         userCredentials,
-        configMultiPart
+        { ...configMultiPart, timeout: 10000 }
       );
 
       return data;
     } catch (error) {
-      return handleError(error, rejectWithValue);
+      return rejectWithValue(authErrorMessage(error, "signup"));
     }
   }
 );

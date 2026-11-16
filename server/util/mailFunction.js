@@ -137,8 +137,8 @@ const sendEnquiryMail = async (email, enquiryData) => {
               </div>
               <div class="footer">
                   <p>Best regards,</p>
-                  <p>TrendKart</p>
-                  <p>&copy; 2024 TrendKart. All rights reserved.</p>
+                  <p>PITBULL</p>
+                  <p>&copy; ${new Date().getFullYear()} PITBULL. All rights reserved.</p>
               </div>
           </div>
       </body>
@@ -195,8 +195,8 @@ Attributes: ${attributes ? JSON.stringify(attributes) : "N/A"}
 To view more details, visit: http://localhost:5173/manager/enquiries
 
 Best regards,
-TrendKart
-© 2024 TrendKart. All rights reserved.
+PITBULL
+© ${new Date().getFullYear()} PITBULL. All rights reserved.
 `;
 
   const url = "https://graph.facebook.com/v21.0/164359763435616/messages";
@@ -301,15 +301,15 @@ const sendOTPMail = async (email, otp) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">BM AESTHETIQUE</div>
+        <div class="brand">PITBULL</div>
         <div class="lead">Hello,</div>
-        <p class="muted">We received a request to reset the password for your <strong>BM Aesthetique</strong> account.</p>
+        <p class="muted">We received a request to reset the password for your <strong>PITBULL</strong> account.</p>
         <p class="muted">Please use the verification code below to proceed with resetting your password. This code is valid for <strong>5 minutes</strong>.</p>
         <div class="code">${escapeHtml(String(otp))}</div>
         <p class="muted">If you did not request a password reset, please ignore this email. Your account remains secure and no changes have been made.</p>
-        <p class="muted">If you need assistance, contact our support team at <a class="support" href="mailto:help.bmaesthetique@gmail.com">help.bmaesthetique@gmail.com</a> — we’re happy to help.</p>
-        <p style="margin-top:12px">Warm regards,<br/><strong>BM Aesthetique</strong></p>
-        <p style="font-size:12px;color:#9ca3af;margin-top:12px">&copy; ${new Date().getFullYear()} BM Aesthetique. All rights reserved.</p>
+        <p class="muted">If you need assistance, contact our support team at <a class="support" href="mailto:${process.env.SUPPORT_EMAIL || 'support@example.com'}">${process.env.SUPPORT_EMAIL || 'support@example.com'}</a> — we’re happy to help.</p>
+        <p style="margin-top:12px">Warm regards,<br/><strong>PITBULL</strong></p>
+        <p style="font-size:12px;color:#9ca3af;margin-top:12px">&copy; ${new Date().getFullYear()} PITBULL. All rights reserved.</p>
       </div>
     </body>
     </html>`
@@ -396,7 +396,7 @@ const sendManagerNoti = async (email) => {
     
     <body>
         <div className="container">
-            <h2>TrendKart.</h2>
+            <h2>PITBULL.</h2>
             <div className="header">
                 <h1>Email Verification</h1>
             </div>
@@ -408,8 +408,8 @@ const sendManagerNoti = async (email) => {
             </div>
             <div className="footer">
                 <p>Best regards,</p>
-                <p>TrendKart</p>
-                <p>&copy; 2023 TrendKart. All rights reserved.</p>
+                <p>PITBULL</p>
+                <p>&copy; ${new Date().getFullYear()} PITBULL. All rights reserved.</p>
             </div>
         </div>
     </body>
@@ -486,7 +486,7 @@ const passwordChangedMail = async (email) => {
     
     <body>
         <div className="container">
-            <h2>TrendKart.</h2>
+            <h2>PITBULL.</h2>
             <div className="header">
               <h1>Email Authentication Notification</h1>
             </div>
@@ -497,8 +497,8 @@ const passwordChangedMail = async (email) => {
             </div>
             <div className="footer">
               <p>Best regards,</p>
-              <p>TrendKart</p>
-              <p>&copy; 2023 TrendKart. All rights reserved.</p>
+              <p>PITBULL</p>
+              <p>&copy; ${new Date().getFullYear()} PITBULL. All rights reserved.</p>
             </div>
         </div>
     </body>
@@ -514,7 +514,9 @@ const passwordChangedMail = async (email) => {
  */
 const sendOrderShippedMail = async (email, data = {}, attachments = []) => {
   const { customerName = 'Customer', address = '', trackingLink = '', productName = '', orderId = '' } = data;
-  const subject = 'BM Aesthetique — Your order has been dispatched';
+  const brandName = process.env.BRAND_NAME || 'PITBULL';
+  const supportEmail = process.env.SUPPORT_EMAIL || 'support@example.com';
+  const subject = `${brandName} — Your order has been dispatched`;
   // Build a small items table if provided
   const itemsRowsHtml = (data.products || [])
     .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
@@ -542,7 +544,7 @@ const sendOrderShippedMail = async (email, data = {}, attachments = []) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">BM Aesthetique</div>
+        <div class="brand">${brandName}</div>
         <div class="lead">Hi ${escapeHtml(customerName)},</div>
         <p class="lead">Good news — your order${orderId ? ` <strong>#${escapeHtml(orderId)}</strong>` : ''} has been dispatched and is on its way to the delivery address below.</p>
         <div class="meta">
@@ -551,8 +553,8 @@ const sendOrderShippedMail = async (email, data = {}, attachments = []) => {
           <p style="margin-top:8px"><strong>Product</strong>: ${escapeHtml(productName) || 'Item'}</p>
         </div>
         ${trackingLink ? `<p><strong>Tracking ID:</strong> <span style="font-family:monospace;background:#f3f4f6;padding:2px 6px;border-radius:4px;">${escapeHtml(trackingLink)}</span></p>` : '<p class="muted">No tracking ID available.</p>'}
-        <p class="muted">If you have any questions, reply to this email or contact our support at <strong>help.bmaesthetique@gmail.com</strong>.</p>
-        <div class="footer">Warm regards,<br/>BM Aesthetique</div>
+        <p class="muted">If you have any questions, reply to this email or contact our support at <strong>${supportEmail}</strong>.</p>
+        <div class="footer">Warm regards,<br/>${brandName}</div>
       </div>
     </body>
     </html>`
@@ -573,10 +575,11 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
     productName = '',
     address = '',
     deliveryDate = '',
-    contactDetails = 'help.bmaesthetique@gmail.com',
+    contactDetails = process.env.SUPPORT_EMAIL || 'support@example.com',
   } = data;
 
-  const subject = 'BM Aesthetique — Your Order Has Been Delivered';
+  const brandName = process.env.BRAND_NAME || 'PITBULL';
+  const subject = `${brandName} — Your Order Has Been Delivered`;
   const itemsRowsHtml = (data.products || [])
     .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
@@ -602,7 +605,7 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">BM Aesthetique</div>
+        <div class="brand">${brandName}</div>
         <div class="lead">Hello ${escapeHtml(customerName)},</div>
         <p class="lead">We trust you are doing well. We're pleased to confirm that your order has been successfully delivered to the address provided at the time of purchase.</p>
         <div class="list">
@@ -611,10 +614,10 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
           <p><strong>Delivery Address:</strong> ${escapeHtml(address) || 'N/A'}</p>
           <p><strong>Delivery Date:</strong> ${escapeHtml(deliveryDate) || 'N/A'}</p>
         </div>
-        <p class="muted">Thank you for choosing BM Aesthetique. We value your trust and look forward to serving you again.</p>
+        <p class="muted">Thank you for choosing ${brandName}. We value your trust and look forward to serving you again.</p>
         <div class="footer">
           <p>Sincerely,</p>
-          <p><strong>BM Aesthetique Team</strong></p>
+          <p><strong>${brandName} Team</strong></p>
           <p class="muted">Contact: ${escapeHtml(contactDetails)}</p>
         </div>
       </div>
@@ -632,7 +635,9 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
  */
 const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
   const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '' } = data;
-  const subject = 'BM Aesthetique — Order Confirmed';
+  const brandName = process.env.BRAND_NAME || 'PITBULL';
+  const supportEmail = process.env.SUPPORT_EMAIL || 'support@example.com';
+  const subject = `${brandName} — Order Confirmed`;
   const itemsRowsHtml = (data.products || [])
     .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
@@ -658,7 +663,7 @@ const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">BM Aesthetique</div>
+        <div class="brand">${brandName}</div>
         <div class="lead">Hi ${escapeHtml(customerName)},</div>
         <p class="lead">Thanks for your order${orderNumber ? ` <strong>#${escapeHtml(orderNumber)}</strong>` : ''}. We are processing it and will notify you when it ships.</p>
         <div class="meta">
@@ -675,8 +680,8 @@ const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
           </a>
         </div>
 
-        <p class="muted">If you have any questions, reply to this email or contact our support at <strong>help.bmaesthetique@gmail.com</strong>.</p>
-        <div class="footer">Warm regards,<br/>BM Aesthetique</div>
+        <p class="muted">If you have any questions, reply to this email or contact our support at <strong>${supportEmail}</strong>.</p>
+        <div class="footer">Warm regards,<br/>${brandName}</div>
       </div>
     </body>
     </html>`
@@ -730,7 +735,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
     </head>
     <body>
       <div class="card">
-        <div class="brand">BM Aesthetique - Admin Notification</div>
+        <div class="brand">${process.env.BRAND_NAME || 'PITBULL'} - Admin Notification</div>
         <p class="lead">A new order has been placed on the website.</p>
         
         <div class="section">
@@ -763,7 +768,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
 
         <div class="footer">
           <p>This is an automated notification from your store system.</p>
-          <p>&copy; ${new Date().getFullYear()} BM Aesthetique. All rights reserved.</p>
+          <p>&copy; ${new Date().getFullYear()} ${process.env.BRAND_NAME || 'PITBULL'}. All rights reserved.</p>
         </div>
       </div>
     </body>
@@ -846,8 +851,8 @@ const sendOrderCancelledMail = async (email, cancellationData) => {
               </div>
               <div class="footer">
                   <p>Best regards,</p>
-                  <p>TrendKart</p>
-                  <p>&copy; 2024 TrendKart. All rights reserved.</p>
+                  <p>${process.env.BRAND_NAME || 'PITBULL'}</p>
+                  <p>&copy; ${new Date().getFullYear()} ${process.env.BRAND_NAME || 'PITBULL'}. All rights reserved.</p>
               </div>
           </div>
       </body>
@@ -1019,7 +1024,7 @@ const sendAdminOrderCancelledMail = async (email, cancellationData) => {
               </div>
               <div class="footer">
                   <p>Thank you,</p>
-                  <p>TrendKart System</p>
+                  <p>${process.env.BRAND_NAME || 'PITBULL'} System</p>
               </div>
           </div>
       </body>
@@ -1103,7 +1108,7 @@ const sendAdminReturnRequestMail = async (email, returnData) => {
               </div>
               <div class="footer">
                   <p>Thank you,</p>
-                  <p>TrendKart System</p>
+                  <p>${process.env.BRAND_NAME || 'PITBULL'} System</p>
               </div>
           </div>
       </body>

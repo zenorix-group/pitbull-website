@@ -52,7 +52,7 @@ const AboutUs = ({ id = "about2" }) => {
                data-aos-duration="1000">
             <img
               src={aboutusimg}
-              alt="BM Aesthetique Golden Glow Products"
+              alt="PITBULL safety footwear"
               className="w-full max-w-lg lg:max-w-xl object-cover rounded-2xl"
             />
           </div>

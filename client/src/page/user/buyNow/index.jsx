@@ -288,7 +288,7 @@ const BuyNow = () => {
       key: key,
       amount: parseInt(finalTotal * 100),
       currency: "INR",
-      name: "TrendKart",
+      name: "PITBULL",
       description: "Test Transaction",
       // No logo passed to Razorpay (intentionally left blank to avoid PNA/CORS issues)
       order_id: order.id,

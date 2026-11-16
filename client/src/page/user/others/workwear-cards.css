@@ -1,0 +1,59 @@
+/* Workwear reference: 329px wide, with equal 343px image and text panels. */
+.ph-home .ph-workwear-ranges { gap: 24px; }
+.ph-home .ph-workwear-ranges .ph-range {
+  border: 1px solid #2c312c;
+  border-radius: 34px;
+  background: #0b0f0c;
+  box-shadow: 0 20px 55px #0008;
+}
+.ph-home .ph-workwear-ranges .ph-range-image {
+  aspect-ratio: 329 / 343;
+  background: #fbfcfa;
+}
+.ph-home .ph-workwear-ranges .ph-range-image > img { width: 80%; height: 80%; object-fit: contain; }
+.ph-home .ph-workwear-ranges .ph-range:first-child .ph-range-image > img { width: 49%; height: auto; }
+.ph-home .ph-workwear-ranges .ph-range:first-child .ph-range-image::after {
+  content: '';
+  position: absolute;
+  bottom: 11%;
+  left: 16%;
+  width: 68%;
+  height: 5%;
+  background: radial-gradient(ellipse,#00000014,transparent 70%);
+  filter: blur(4px);
+}
+.ph-home .ph-workwear-ranges .ph-range-copy {
+  min-height: 343px;
+  padding: 56px 23px 27px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg,#ffffff16, #ffffff05 38px,transparent 62px);
+}
+.ph-home .ph-workwear-ranges .ph-range-copy > .ph-eyebrow {
+  font: 900 13px/18px Inter,sans-serif;
+  color: var(--accent);
+  letter-spacing: 1.35px;
+}
+.ph-home .ph-workwear-ranges .ph-range-copy h3 {
+  font: 700 30px/1.04 'Space Grotesk',sans-serif;
+  letter-spacing: -1.3px;
+  margin: 15px 0 13px;
+  text-transform: uppercase;
+}
+.ph-home .ph-workwear-ranges .ph-range-copy p {
+  font: 400 16px/24px Inter,sans-serif;
+  letter-spacing: -.25px;
+  color: #a0a79e;
+  margin: 0 0 30px;
+}
+.ph-home .ph-workwear-ranges .ph-range-copy > a {
+  margin-top: auto;
+  font: 900 13px/18px Inter,sans-serif;
+  letter-spacing: 1.1px;
+  color: var(--accent);
+  gap: 6px;
+}
+@media(max-width:600px) {
+  .ph-home .ph-workwear-ranges { grid-template-columns: 1fr; gap: 24px; }
+  .ph-home .ph-workwear-ranges .ph-range-copy { min-height: 310px; padding-top: 45px; }
+}

@@ -5,13 +5,13 @@ const ReturnPolicy = () => {
     <div className="max-w-4xl mx-auto p-6 md:p-12">
       <h1 className="text-3xl font-bold mb-4">Return & Refund Policy</h1>
 
-      <p className="mb-4">At BM Aesthetique, your satisfaction is important to us. We strive to deliver high-quality skincare products and ensure that your order reaches you in perfect condition. If something isn’t right with your order, we’ll make sure it’s taken care of quickly and fairly.</p>
+      <p className="mb-4">At PITBULL, your satisfaction and safety are important to us. We work to deliver reliable safety footwear and workwear in perfect condition. If something isn’t right with your order, we’ll make sure it’s handled quickly and fairly.</p>
 
       <h2 className="text-xl font-semibold mt-6 mb-2">When You Can Request a Return or Refund</h2>
       <ul className="list-disc list-inside mb-4 space-y-1">
         <li>You received an incorrect product</li>
         <li>The product arrived damaged or leaking</li>
-        <li>The product was delivered past its expiry date</li>
+        <li>The product was delivered with a manufacturing or transport defect</li>
       </ul>
 
       <h2 className="text-xl font-semibold mt-6 mb-2">Eligibility Conditions</h2>
@@ -20,7 +20,7 @@ const ReturnPolicy = () => {
         <li>The product must be <strong>unused, unopened, and in its original packaging</strong></li>
         <li>The item must be returned with all original labels, seals, and packaging intact</li>
       </ul>
-      <p className="mb-4"><em>For hygiene and safety reasons, opened or used skincare products cannot be returned or refunded</em>, unless the issue is due to a manufacturing defect or damage during transit.</p>
+      <p className="mb-4"><em>For safety reasons, worn or used footwear cannot be returned or refunded</em>, unless the issue is due to a manufacturing defect or damage during transit.</p>
 
       <h2 className="text-xl font-semibold mt-6 mb-2">Non-Returnable Items</h2>
       <ul className="list-disc list-inside mb-4 space-y-1">
@@ -38,7 +38,7 @@ const ReturnPolicy = () => {
       </ul>
 
       <h2 className="text-xl font-semibold mt-6 mb-2">How to Submit a Request</h2>
-      <p className="mb-2">Please notify us <strong>within 7 days of receiving your order</strong> by contacting our support team at <a className="text-blue-600 underline" href="mailto:help.bmaesthetique@gmail.com">help.bmaesthetique@gmail.com</a>.</p>
+      <p className="mb-2">Please notify us <strong>within 7 days of receiving your order</strong> by contacting our support team at <a className="text-blue-600 underline" href="mailto:support@example.com">support@example.com</a>.</p>
       <p className="mb-2">Kindly include:</p>
       <ul className="list-disc list-inside mb-4 space-y-1">
         <li>Your order number</li>
@@ -61,7 +61,7 @@ const ReturnPolicy = () => {
       </ul>
 
       <h2 className="text-xl font-semibold mt-6 mb-2">Final Decision</h2>
-      <p>BM Aesthetique reserves the right to approve or reject any return or refund request after reviewing and inspecting the product.</p>
+      <p>PITBULL reserves the right to approve or reject any return or refund request after reviewing and inspecting the product.</p>
     </div>
   );
 };

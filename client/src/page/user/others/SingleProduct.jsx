@@ -98,13 +98,13 @@ const SingleProduct = () => {
   const handleShare = async () => {
     // Generate the main frontend URL for the user to share
     const productUrl = `${window.location.origin}/product/${id}`;
-    const shareText = `Check out ${product.name} on BM Aesthetique\n${productUrl}`;
+    const shareText = `Check out ${product.name} on PITBULL\n${productUrl}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: product.name,
-          text: `Check out ${product.name} on BM Aesthetique`,
+          text: `Check out ${product.name} on PITBULL`,
           url: productUrl,
         });
         console.log('Content shared successfully');
@@ -174,7 +174,7 @@ const SingleProduct = () => {
   // Dynamically update document head tags for sharing previews
   useEffect(() => {
     if (product) {
-      document.title = `${product.name} | BM Aesthetique`;
+      document.title = `${product.name} | PITBULL`;
 
       const setMetaTag = (property, content) => {
         let tag = document.head.querySelector(`meta[property="${property}"]`);
@@ -199,12 +199,12 @@ const SingleProduct = () => {
       // Set Open Graph tags
       setMetaTag("og:title", product.name);
       setMetaTag("og:image", getImageUrl(product.imageURL, URL));
-      setMetaTag("og:description", product.description || "Premium aesthetic products from BM Aesthetique");
+      setMetaTag("og:description", product.description || "Engineered safety footwear from PITBULL");
       setMetaTag("og:url", window.location.href);
       setMetaTag("og:type", "product");
 
       // Set standard description tag
-      setMetaNameTag("description", product.description || "Premium aesthetic products from BM Aesthetique");
+      setMetaNameTag("description", product.description || "Engineered safety footwear from PITBULL");
     }
   }, [product]);
 

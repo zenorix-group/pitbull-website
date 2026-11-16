@@ -216,8 +216,8 @@ const TrackOrder = () => {
               <div className="bg-white border-2 border-dashed border-gray-100 rounded-xl p-6">
                 <h3 className="font-bold text-gray-800 mb-2">Need Help?</h3>
                 <p className="text-sm text-gray-500 mb-4">If you have any questions about your delivery, feel free to contact us.</p>
-                <a href="mailto:help.bmaesthetique@gmail.com" className="text-sm font-bold text-black hover:underline underline-offset-4">
-                  help.bmaesthetique@gmail.com
+                <a href="mailto:support@example.com" className="text-sm font-bold text-black hover:underline underline-offset-4">
+                  support@example.com
                 </a>
               </div>
             </div>

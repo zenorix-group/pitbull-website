@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap');
+
+/* Navigation typography from the supplied Figma specification. */
+.pitbull-nav-shop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 24px;
+  border-radius: 999px;
+  background: #9cff00;
+  color: #050706;
+  font: 900 12.23px/1 Inter, sans-serif;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media(max-width:600px) {
+  .pitbull-nav-shop { padding: 12px 14px; font-size: 10px; letter-spacing: .5px; }
+}
+
+.ph-home .ph-nav nav a,
+.pitbull-navbar nav a,
+.pitbull-mobile-navigation a {
+  font-family: Inter, sans-serif !important;
+  font-weight: 900 !important;
+  font-style: normal !important;
+  font-size: 12.23px !important;
+  line-height: 100% !important;
+  letter-spacing: 1.35px !important;
+  text-transform: uppercase !important;
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+}

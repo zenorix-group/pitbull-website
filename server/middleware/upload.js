@@ -26,7 +26,7 @@ if (useCloudinary) {
 function uploadBufferToCloudinary(buffer, mimetype) {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder: process.env.CLOUDINARY_FOLDER || "aesthetique/products" },
+      { folder: process.env.CLOUDINARY_FOLDER || "pitbull/products" },
       (error, result) => {
         if (error) return reject(error);
         resolve(result);

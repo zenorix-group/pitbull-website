@@ -1,0 +1,19 @@
+/* Original 1512 × 584 exports: no cropping or opaque panels over the artwork. */
+.ph-original-banner { position: relative; width: 100%; aspect-ratio: 1512 / 584; }
+.ph-original-banner-art { display: block; width: 100%; height: auto; }
+.ph-banner-accessible { position: absolute; width: 1px; height: 1px; margin: -1px!important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ph-banner-link { position: absolute; display: block; border-radius: 999px; }
+.ph-banner-link:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.ph-banner-shoes-link { left: 69.64%; top: 73.46%; width: 26.19%; height: 13.18%; }
+.ph-banner-quote-link { left: 63.36%; top: 61.47%; width: 14.35%; height: 10.96%; }
+.ph-banner-products-link { left: 78.9%; top: 61.47%; width: 14.48%; height: 10.96%; }
+.ph-red-banner-content { position: absolute; left: 69.64%; right: 4.17%; top: 45.5%; color: #050706; }
+.ph-home .ph-red-banner-content h2 { font-family: Roboto,Arial,sans-serif; font-size: 3.1746vw; font-weight: 700; line-height: .98; letter-spacing: -.065em; margin: 0 0 1.3228vw; }
+.ph-red-banner-button { display: flex; align-items: center; justify-content: center; gap: .6614vw; min-height: 5.0926vw; width: 100%; border-radius: 999px; background: #ff0621; color: #000; font-family: Manrope,Arial,sans-serif; font-size: 1.5212vw; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.ph-red-banner-button svg { width: 1.455vw; height: 1.455vw; }
+.ph-red-banner-button:focus-visible { outline: 3px solid #000; outline-offset: 4px; }
+@media(max-width:600px) {
+ .ph-red-banner-content { top: 43%; }
+ .ph-home .ph-red-banner-content h2 { font-size: 3.4vw; margin-bottom: 1.5vw; }
+ .ph-red-banner-button { font-size: 1.6vw; min-height: 5.6vw; letter-spacing: .025em; }
+}
