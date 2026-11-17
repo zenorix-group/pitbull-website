@@ -1,5 +1,12 @@
 /* Card reference: 443 × 469, with 40px insets and a 56px customer image. */
-.ph-home .ph-reviews { gap: 30px; align-items: stretch; }
+.ph-home .ph-reviews {
+  gap: 30px;
+  align-items: stretch;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 443px;
+  overflow: hidden;
+}
 .ph-home .ph-reviews article {
   min-height: 469px;
   border: 1px solid #363b37;
@@ -17,14 +24,13 @@
   line-height: 20px;
   letter-spacing: 0;
 }
-.ph-home .ph-stars > span {
+.ph-home .ph-quote-icon {
   position: absolute;
-  top: -3px;
+  top: -2px;
   right: 3px;
-  color: #333a29;
-  font-size: 31px;
-  line-height: 1;
-  letter-spacing: -3px;
+  width: 28px;
+  height: auto;
+  opacity: .72;
 }
 .ph-home .ph-reviews blockquote {
   flex: 1;

@@ -1,9 +1,13 @@
 import path from "path";
+import os from "os";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  // OneDrive can lock Vite's temporary dependency directories while syncing.
+  // Keep the cache in the OS temp directory so the first launch is reliable.
+  cacheDir: path.join(os.tmpdir(), "pitbull-ecom-vite"),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -12,6 +16,8 @@ export default defineConfig({
     },
   },
   server: {
+    // Never silently move to 5174; the app and browser are configured for 5173.
+    strictPort: true,
     watch: {
       ignored: ["**/dist/**", "**/node_modules/**"],
     },
