@@ -75,21 +75,30 @@ app.use("/api/setting", publicRoutes);
 app.use("/api/img", express.static(__dirname + "/public/products/"));
 app.use("/api/off", express.static(__dirname + "/public/official/"));
 
-// Ensure MONGO_URI is defined
-if (!process.env.MONGO_URI) {
-  console.error("MONGO_URI is not set in the environment variables.");
-  process.exit(1);
+const PORT = process.env.PORT || 3000;
+
+// Bind the API port before connecting to MongoDB. This makes startup
+// deterministic and gives the frontend a reachable backend even when the
+// local database configuration is incomplete or temporarily unavailable.
+const server = app.listen(PORT, () => {
+  console.log(`Listening on Port: ${PORT}`);
+});
+
+app.get("/api/health", (_req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    ok: connected,
+    database: connected ? "connected" : "disconnected",
+  });
+});
+
+if (!process.env.MONGO_URI || /<[^>]+>|example\.mongodb\.net/.test(process.env.MONGO_URI)) {
+  console.error("MongoDB is not configured. Set a real MONGO_URI in server/.env.");
+} else {
+  mongoose
+    .connect(process.env.MONGO_URI)
+    .then(() => console.log("MongoDB connected"))
+    .catch((error) => console.error("MongoDB Connection Error:", error.message));
 }
 
-// Connect to MongoDB
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    const PORT = process.env.PORT || 3000;
-    app.listen(PORT, () => {
-      console.log(`Listening on Port: ${PORT} - DB Connected`);
-    });
-  })
-  .catch((error) => {
-    console.error("MongoDB Connection Error:", error.message);
-  });
+module.exports = { app, server };
