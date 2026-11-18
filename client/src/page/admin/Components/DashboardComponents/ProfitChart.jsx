@@ -50,8 +50,8 @@ const ProfitChart = ({ numberOfDates }) => {
               {
                 label: "Profit",
                 data: data,
-                backgroundColor: "#38d64d",
-                borderColor: "#38d64d",
+                backgroundColor: "#a3ff12",
+                borderColor: "#a3ff12",
                 borderWidth: 3,
               },
             ],

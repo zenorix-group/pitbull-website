@@ -26,7 +26,11 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    const isLocalDevelopmentOrigin =
+      process.env.NODE_ENV !== "production" &&
+      /^https?:\/\/localhost:\d+$/.test(origin || "");
+
+    if (!origin || allowedOrigins.includes(origin) || isLocalDevelopmentOrigin) {
       callback(null, true);
     } else {
       callback(new Error("Not allowed by CORS"));
@@ -75,12 +79,12 @@ app.use("/api/setting", publicRoutes);
 app.use("/api/img", express.static(__dirname + "/public/products/"));
 app.use("/api/off", express.static(__dirname + "/public/official/"));
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 // Bind the API port before connecting to MongoDB. This makes startup
 // deterministic and gives the frontend a reachable backend even when the
 // local database configuration is incomplete or temporarily unavailable.
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Listening on Port: ${PORT}`);
 });
 

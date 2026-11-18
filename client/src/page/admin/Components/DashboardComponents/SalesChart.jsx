@@ -48,8 +48,8 @@ const SalesChart = ({ numberOfDates }) => {
               {
                 label: "Revenue",
                 data: data,
-                backgroundColor: "#3B82F6",
-                borderColor: "#3B82F6",
+                backgroundColor: "#a3ff12",
+                borderColor: "#a3ff12",
                 borderWidth: 3,
               },
             ],

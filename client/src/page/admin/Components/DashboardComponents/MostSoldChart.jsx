@@ -39,11 +39,11 @@ const MostSoldChart = ({ numberOfDates }) => {
               data: data,
               // Different color per bar: map a palette to the labels length
               backgroundColor: labels.map((_, i) => {
-                const palette = ["#000000", "#111827", "#374151", "#4B5563", "#6B7280", "#9CA3AF"];
+                const palette = ["#a3ff12", "#83d91b", "#638f24", "#50633a", "#3c4930", "#2a3024"];
                 return palette[i % palette.length];
               }),
               borderColor: labels.map((_, i) => {
-                const borderPalette = ["#374151", "#1F2937", "#4B5563", "#6B7280", "#9CA3AF", "#D1D5DB"];
+                const borderPalette = ["#c3ff61", "#a3ff12", "#86ca2b", "#718e42", "#52613a", "#3c4930"];
                 return borderPalette[i % borderPalette.length];
               }),
               borderWidth: 1,
@@ -68,6 +68,7 @@ const MostSoldChart = ({ numberOfDates }) => {
                 display: false,
               },
               ticks: {
+                color: "#c5ccb9",
                 beginAtZero: true,
                 maxRotation: 0, // Disable rotation for horizontal bar charts
                 callback: function (value, index, values) {

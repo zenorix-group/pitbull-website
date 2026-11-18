@@ -16,8 +16,10 @@ export default defineConfig({
     },
   },
   server: {
-    // Never silently move to 5174; the app and browser are configured for 5173.
-    strictPort: true,
+    host: "0.0.0.0",
+    // Avoid collisions with other local Vite sessions.
+    port: 0,
+    strictPort: false,
     watch: {
       ignored: ["**/dist/**", "**/node_modules/**"],
     },

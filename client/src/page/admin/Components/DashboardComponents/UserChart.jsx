@@ -50,8 +50,8 @@ const UserChart = ({ numberOfDates }) => {
               {
                 label: "User Acquisition",
                 data: data,
-                backgroundColor: "#f28f2c",
-                borderColor: "#f28f2c",
+                backgroundColor: "#d0ff83",
+                borderColor: "#d0ff83",
                 borderWidth: 3,
               },
             ],

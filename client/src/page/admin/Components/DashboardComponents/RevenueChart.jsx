@@ -34,30 +34,30 @@ const RevenueChart = ({ numberOfDates }) => {
     loadData();
   }, [numberOfDates]);
 
-  // Merge a light theme over the base chart options (suitable for white background)
+  // Keep chart labels and grid lines legible on the PITBULL dark admin surface.
   const options = {
     ...lineChartNoGridNoLegend,
     plugins: {
       ...(lineChartNoGridNoLegend.plugins || {}),
       legend: { display: false },
       tooltip: {
-        backgroundColor: "#ffffff",
-        titleColor: "#111827",
-        bodyColor: "#111827",
-        borderColor: "rgba(0,0,0,0.08)",
+        backgroundColor: "#171b14",
+        titleColor: "#f3f5ed",
+        bodyColor: "#d7ddce",
+        borderColor: "rgba(163,255,18,0.24)",
         borderWidth: 1,
       },
     },
     scales: {
       x: {
         ...(lineChartNoGridNoLegend.scales?.x || {}),
-        ticks: { color: "#374151" },
-        grid: { color: "rgba(0,0,0,0.04)" },
+        ticks: { color: "#a3aa98" },
+        grid: { color: "rgba(225,235,214,0.08)" },
       },
       y: {
         ...(lineChartNoGridNoLegend.scales?.y || {}),
-        ticks: { color: "#374151" },
-        grid: { color: "rgba(0,0,0,0.04)" },
+        ticks: { color: "#a3aa98" },
+        grid: { color: "rgba(225,235,214,0.08)" },
       },
     },
   };
@@ -75,16 +75,16 @@ const RevenueChart = ({ numberOfDates }) => {
             {
               label: "Revenue",
               data: data,
-              backgroundColor: "#000000",
-              borderColor: "#000000",
+              backgroundColor: "#a3ff12",
+              borderColor: "#a3ff12",
               borderWidth: 1,
               borderRadius: 3,
             },
             {
               label: "Profit",
               data: profits,
-              backgroundColor: "#374151",
-              borderColor: "#374151",
+              backgroundColor: "#52613a",
+              borderColor: "#52613a",
               borderWidth: 1,
               borderRadius: 3,
             },

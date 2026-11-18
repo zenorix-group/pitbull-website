@@ -6,6 +6,7 @@ import "./product.css";
 import "./components/nav-typography.css";
 import "react-day-picker/dist/style.css";
 import "react-image-crop/dist/ReactCrop.css";
+import "./page/admin/admin-theme.css";
 // import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import { store } from "./redux/store";

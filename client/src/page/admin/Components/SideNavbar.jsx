@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import logo from "../../../assets/others/bm-logo.png";
+import logo from "../../../assets/pitbull-admin-logo.png";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Home,
@@ -79,7 +79,7 @@ const SideNavbar = () => {
   };
 
   const badgeStyle = {
-    backgroundColor: "#ef4444", // red-500
+    backgroundColor: "#a3ff12",
     color: "white",
     fontSize: "10px",
     fontWeight: "bold",
@@ -91,11 +91,11 @@ const SideNavbar = () => {
     justifyContent: "center",
     padding: "0 4px",
     lineHeight: "1",
-    boxShadow: "0 0 0 2px white"
+    boxShadow: "0 0 0 2px #10130f"
   };
 
   return (
-    <div className={`bg-white h-full shrink-0 shadow-md transition-all duration-300 ${isExpanded ? 'w-56' : 'w-14'} flex flex-col`}>
+    <div className={`pitbull-admin-sidebar bg-white h-full shrink-0 shadow-md transition-all duration-300 ${isExpanded ? 'w-56' : 'w-14'} flex flex-col`}>
       <div className="p-3 flex-1 flex flex-col">
         {/* Header */}
         <div className="mb-4">
@@ -104,7 +104,7 @@ const SideNavbar = () => {
             <img
               src={logo}
               alt="logo"
-              className={`opacity-90 ${isExpanded ? 'w-12 h-12' : 'w-8 h-8'} object-contain`}
+              className={`pitbull-admin-logo ${isExpanded ? '' : 'pitbull-admin-logo--compact'} object-contain`}
               style={{ display: "block" }}
             />
           </div>

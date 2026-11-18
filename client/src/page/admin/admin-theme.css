@@ -1,0 +1,303 @@
+.pitbull-admin {
+  --admin-bg: #080a08;
+  --admin-panel: #121510;
+  --admin-panel-raised: #1a1e16;
+  --admin-border: #2a3024;
+  --admin-text: #f3f5ed;
+  --admin-muted: #a3aa98;
+  --admin-lime: #a3ff12;
+  position: relative;
+  isolation: isolate;
+  padding-top: 30px;
+  background: var(--admin-bg) !important;
+  color: var(--admin-text);
+  font-family: "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.pitbull-admin-demo-banner {
+  min-height: 30px;
+  background: rgba(163, 255, 18, 0.1);
+  border-bottom: 1px solid rgba(163, 255, 18, 0.24);
+  color: #caff79;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.pitbull-admin-sidebar-wrap {
+  padding: 12px !important;
+  background: var(--admin-bg);
+}
+
+.pitbull-admin-sidebar {
+  width: 264px;
+  background: #0d100c !important;
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 18px;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.3);
+}
+
+.pitbull-admin-sidebar.w-14 {
+  width: 64px;
+}
+
+.pitbull-admin-sidebar > div {
+  padding: 20px 14px !important;
+}
+
+.pitbull-admin-logo {
+  width: 176px;
+  height: auto;
+  max-height: 48px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.pitbull-admin-logo--compact {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.pitbull-admin-sidebar h2 {
+  color: #f5f7ef !important;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.pitbull-admin-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pitbull-admin-sidebar nav a,
+.pitbull-admin-sidebar nav button {
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #b9c0b1 !important;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.pitbull-admin-sidebar nav a svg,
+.pitbull-admin-sidebar nav button svg {
+  color: #9ba48f;
+  transition: color 160ms ease;
+}
+
+.pitbull-admin-sidebar nav a:hover,
+.pitbull-admin-sidebar nav button:hover {
+  background: #1a1f15 !important;
+  border-color: #303a25;
+  color: #f4f7ec !important;
+}
+
+.pitbull-admin-sidebar nav a:hover svg,
+.pitbull-admin-sidebar nav button:hover svg {
+  color: var(--admin-lime);
+}
+
+.pitbull-admin-sidebar nav a[aria-current="page"] {
+  background: rgba(163, 255, 18, 0.12) !important;
+  border-color: rgba(163, 255, 18, 0.3);
+  color: #d7ff9c !important;
+  box-shadow: inset 3px 0 0 var(--admin-lime);
+}
+
+.pitbull-admin-sidebar nav a[aria-current="page"] svg {
+  color: var(--admin-lime);
+}
+
+.pitbull-admin-sidebar .border-t {
+  border-color: var(--admin-border) !important;
+}
+
+.pitbull-admin-sidebar-wrap button,
+.pitbull-admin-sidebar-wrap button svg {
+  color: #aab19f;
+}
+
+.pitbull-admin-content {
+  min-width: 0;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(163, 255, 18, 0.055), transparent 34%),
+    var(--admin-bg);
+  color: var(--admin-text);
+}
+
+.pitbull-admin-content > * {
+  color: inherit;
+}
+
+.pitbull-admin-content h1,
+.pitbull-admin-content h2,
+.pitbull-admin-content h3,
+.pitbull-admin-content h4 {
+  color: #f4f6ee;
+  letter-spacing: -0.025em;
+}
+
+.pitbull-admin-content h1 {
+  font-weight: 700;
+}
+
+.pitbull-admin-content .bg-gray-50,
+.pitbull-admin-content [class~="bg-gray-50"],
+.pitbull-admin-content [class~="bg-gray-100"] {
+  background-color: #0d100c !important;
+}
+
+.pitbull-admin-content [class~="bg-white"] {
+  background-color: var(--admin-panel) !important;
+  color: var(--admin-text) !important;
+  border-color: var(--admin-border) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+}
+
+.pitbull-admin-content [class~="bg-black"] {
+  background-color: var(--admin-lime) !important;
+  color: #10140b !important;
+}
+
+.pitbull-admin-content [class~="text-black"],
+.pitbull-admin-content [class~="text-gray-900"],
+.pitbull-admin-content [class~="text-gray-800"],
+.pitbull-admin-content [class~="text-gray-700"] {
+  color: #edf0e7 !important;
+}
+
+.pitbull-admin-content [class~="text-gray-600"],
+.pitbull-admin-content [class~="text-gray-500"],
+.pitbull-admin-content [class~="text-gray-400"] {
+  color: var(--admin-muted) !important;
+}
+
+.pitbull-admin-content [class~="border-gray-100"],
+.pitbull-admin-content [class~="border-gray-200"],
+.pitbull-admin-content [class~="border-gray-300"] {
+  border-color: var(--admin-border) !important;
+}
+
+.pitbull-admin-content [class~="divide-gray-100"] > :not([hidden]) ~ :not([hidden]),
+.pitbull-admin-content [class~="divide-gray-200"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--admin-border) !important;
+}
+
+.pitbull-admin-content button {
+  border-radius: 9px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.pitbull-admin-content button:hover:not(:disabled) {
+  border-color: rgba(163, 255, 18, 0.4);
+}
+
+.pitbull-admin-content button[class~="bg-white"],
+.pitbull-admin-content button[class~="bg-gray-50"],
+.pitbull-admin-content button[class~="bg-gray-100"],
+.pitbull-admin-content button[class~="bg-gray-200"],
+.pitbull-admin-content button[class~="bg-gray-300"] {
+  color: #080a08 !important;
+}
+
+.pitbull-admin-content button[class~="bg-white"] {
+  background-color: #f1f2ee !important;
+  border-color: #d6d9d1 !important;
+}
+
+.pitbull-admin-content button[class~="bg-white"]:hover:not(:disabled),
+.pitbull-admin-content button[class~="bg-gray-50"]:hover:not(:disabled),
+.pitbull-admin-content button[class~="bg-gray-100"]:hover:not(:disabled),
+.pitbull-admin-content button[class~="bg-gray-200"]:hover:not(:disabled),
+.pitbull-admin-content button[class~="bg-gray-300"]:hover:not(:disabled) {
+  color: #080a08 !important;
+}
+
+.pitbull-admin-content button[class~="bg-black"]:hover:not(:disabled) {
+  background: #bcff58 !important;
+}
+
+.pitbull-admin-content input,
+.pitbull-admin-content select,
+.pitbull-admin-content textarea {
+  background-color: #090b08;
+  color: #f3f5ed;
+  border-color: #30372a;
+}
+
+.pitbull-admin-content input::placeholder,
+.pitbull-admin-content textarea::placeholder {
+  color: #7f8876;
+}
+
+.pitbull-admin-content input:focus,
+.pitbull-admin-content select:focus,
+.pitbull-admin-content textarea:focus {
+  outline: none;
+  border-color: var(--admin-lime);
+  box-shadow: 0 0 0 3px rgba(163, 255, 18, 0.12);
+}
+
+.pitbull-admin-content table {
+  color: #e7eadf;
+}
+
+.pitbull-admin-content thead,
+.pitbull-admin-content tr[class~="bg-gray-50"] {
+  background: #171b14 !important;
+}
+
+.pitbull-admin-content tbody tr:hover {
+  background: rgba(163, 255, 18, 0.045) !important;
+}
+
+.pitbull-admin-mobile-header {
+  border-bottom: 1px solid var(--admin-border);
+  background: #0d100c;
+}
+
+.pitbull-admin-menu-trigger {
+  color: var(--admin-lime) !important;
+  cursor: pointer;
+}
+
+.pitbull-admin-mobile-drawer {
+  background: #0d100c !important;
+  border-color: var(--admin-border) !important;
+}
+
+.pitbull-admin :focus-visible {
+  outline: 2px solid var(--admin-lime);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+  .pitbull-admin {
+    padding-top: 30px;
+  }
+
+  .pitbull-admin-sidebar-wrap {
+    display: none;
+  }
+
+  .pitbull-admin-content {
+    height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .pitbull-admin-content h1 {
+    font-size: 1.65rem;
+  }
+
+  .pitbull-admin-demo-banner {
+    padding-inline: 8px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+}
