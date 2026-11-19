@@ -1,10 +1,9 @@
 import React from "react";
-import { AiOutlineEdit } from "react-icons/ai";
 import date from "date-and-time";
 import StatusComponent from "../../../../components/StatusComponent";
 import ProfileImage from "../../../../components/ProfileImage";
 
-const TableRow = ({ isLast, admin, toggleBlockUnBlockModal }) => {
+const TableRow = ({ isLast, admin, toggleBlockUnBlockModal, editPermissions }) => {
   const classes = isLast ? "p-4" : "p-4 border-b border-gray-200 ";
 
   return (
@@ -28,19 +27,11 @@ const TableRow = ({ isLast, admin, toggleBlockUnBlockModal }) => {
           : "No Data"}
       </td>
       <td className="admin-table-row">
-        <div className="flex items-center gap-2 text-lg">
-          <span
-            className="hover:text-gray-500"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleBlockUnBlockModal({
-                id: admin._id,
-                status: admin.isActive,
-              });
-            }}
-          >
-            <AiOutlineEdit />
-          </span>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <button type="button" className="underline" onClick={() => editPermissions(admin)}>Edit permissions</button>
+          <button type="button" className="underline" onClick={() => toggleBlockUnBlockModal({ id: admin._id, status: admin.isActive })}>
+            Change status
+          </button>
         </div>
       </td>
     </tr>

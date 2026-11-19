@@ -3,6 +3,7 @@ import { URL } from '@/Common/api';
 import { config, configMultiPart } from '@/Common/configurations';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { homeBannerSlots } from '@/lib/homeBannerSlots';
 
 const HomeBannerManager = () => {
   const [banners, setBanners] = useState({
@@ -118,12 +119,6 @@ const HomeBannerManager = () => {
     );
   }
 
-  const bannerLabels = {
-    banner1: { name: 'Banner 1', location: 'After Products section' },
-    banner2: { name: 'Banner 2', location: 'Below Banner 1, before About Us' },
-    banner3: { name: 'Banner 3', location: 'Between About Us & Contact' }
-  };
- 
   return (
     <div className="w-full bg-white p-5 rounded-lg">
       <div className="flex justify-between items-center mb-6">
@@ -134,17 +129,17 @@ const HomeBannerManager = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {Object.entries(banners).map(([bannerKey, banner]) => (
+        {Object.entries(banners).map(([bannerKey, banner], index) => (
           <div
             key={bannerKey}
             className="border rounded-lg p-4 border-gray-200"
           >
             <div className="flex flex-col mb-4">
               <h3 className="font-semibold text-lg">
-                {bannerLabels[bannerKey].name}
+                Banner {index + 1}
               </h3>
               <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded mt-1 inline-block">
-                📍 {bannerLabels[bannerKey].location}
+                {homeBannerSlots[bannerKey]}
               </span>
             </div>
 
@@ -203,11 +198,9 @@ const HomeBannerManager = () => {
       <div className="mt-6 p-4 bg-blue-50 rounded-md">
         <h4 className="font-semibold text-blue-800 mb-2">Instructions:</h4>
         <ul className="text-sm text-blue-700 space-y-1">
-          <li>• <strong>Banner 1:</strong> Appears after Products section</li>
-          <li>• <strong>Banner 2:</strong> Appears below Banner 1, before About Us</li>
-          <li>• <strong>Banner 3:</strong> Appears between About Us and Contact sections</li>
-          <li>• Upload images for each banner slot (banners without images won't be shown)</li>
-          <li>• Recommended image size: 1600x699px or similar aspect ratio</li>
+          <li>Upload at least one image to publish a banner in its homepage slot.</li>
+          <li>Shoppers can scroll through multiple images in the same slot.</li>
+          <li>Use images around 1600 × 699 pixels.</li>
         </ul>
       </div>
     </div>

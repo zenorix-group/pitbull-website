@@ -6,9 +6,11 @@ const { Schema } = mongoose;
 
 const ALL_FEATURES = [
   "dashboard",
+  "reports",
   "products",
   "categories",
   "orders",
+  "enquiries",
   "payments",
   "coupons",
   "users",
@@ -75,14 +77,22 @@ const UserSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    rewardPoints: { type: Number, default: 0, min: 0, select: false },
+    referralCode: { type: String, unique: true, sparse: true, select: false },
+    referredBy: { type: Schema.Types.ObjectId, ref: "User", select: false },
+    referralRewardedAt: { type: Date, select: false },
   },
   { timestamps: true }
 );
 
+UserSchema.index({ role: 1, createdAt: 1 });
+
 UserSchema.statics.signup = async function (
   userCredentials,
   role,
-  isEmailVerified
+  isEmailVerified,
+  referredBy,
+  { id } = {}
 ) {
   const { email, password, passwordAgain, firstName, lastName } =
     userCredentials;
@@ -144,7 +154,15 @@ UserSchema.statics.signup = async function (
   }
 
   const user = await this.create({
-    ...userCredentials,
+    ...(id && { _id: id }),
+    firstName: userCredentials.firstName,
+    lastName: userCredentials.lastName,
+    email: userCredentials.email,
+    password: userCredentials.password,
+    phoneNumber: userCredentials.phoneNumber,
+    dateOfBirth: userCredentials.dateOfBirth,
+    profileImgURL: userCredentials.profileImgURL,
+    ...(role === "user" && referredBy && { referredBy }),
     isActive: true,
     role,
     isEmailVerified,

@@ -1,5 +1,6 @@
 const Product = require("../../model/productModel");
 const mongoose = require("mongoose");
+const storefrontStatuses = ["published", "low quantity", "out of stock"];
 
 const getProducts = async (req, res) => {
   try {
@@ -7,10 +8,10 @@ const getProducts = async (req, res) => {
 
     let filter = {};
     if (category) filter.category = { $in: category.split(",") };
-    if (search) {
-      // filter.name = { $regex: new RegExp(search, "i") };
-      filter.name = { $regex: new RegExp(search.split('').join('.*'), 'i') };
-
+    if (typeof search === "string" && search.trim()) {
+      const term = search.trim().slice(0, 120);
+      // Escape search text so user input is never interpreted as a pattern.
+      filter.name = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     }
     
     // Rating filter - filter products with rating >= selected minimum
@@ -72,7 +73,8 @@ const getProducts = async (req, res) => {
     const skip = (page - 1) * limit;
     const products = await Product.find(
       {
-        status: { $in: ["published", "low quantity","out of stock"] }, // edited here added out of stock , manageradding
+        status: { $in: storefrontStatuses },
+        isActive: { $ne: false },
         ...filter,
       },
       {
@@ -82,6 +84,8 @@ const getProducts = async (req, res) => {
         imageURL: 1,
         moreImageURL: 1,
         price: 1,
+        currency: 1,
+        status: 1,
         markup: 1,
         numberOfReviews: 1,
         rating: 1,
@@ -95,7 +99,8 @@ const getProducts = async (req, res) => {
       .populate("category", { name: 1 });
 
     const totalAvailableProducts = await Product.countDocuments({
-      status: { $in: ["published", "low quantity"] },
+      status: { $in: storefrontStatuses },
+      isActive: { $ne: false },
       ...filter,
     });
 
@@ -113,10 +118,11 @@ const getProduct = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
-    const product = await Product.findOne({ _id: id })
+    const product = await Product.findOne({ _id: id, status: { $in: storefrontStatuses }, isActive: { $ne: false } })
       .populate("category", { name: 1 })
       .lean();
 
+    if (!product) return res.status(404).json({ error: "Product not found" });
     res.status(200).json({ product });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -132,10 +138,11 @@ const getAvailableQuantity = async (req, res) => {
     }
 
     const stockQuantity = await Product.findOne(
-      { _id: id },
+      { _id: id, status: { $in: storefrontStatuses }, isActive: { $ne: false } },
       { stockQuantity: 1 }
     );
 
+    if (!stockQuantity) return res.status(404).json({ error: "Product not found" });
     res.status(200).json({ stockQuantity: stockQuantity.stockQuantity });
   } catch (error) {
     res.status(400).json({ error: error.message });

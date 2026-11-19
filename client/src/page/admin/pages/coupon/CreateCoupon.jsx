@@ -7,7 +7,7 @@ import { Formik, Form, Field, ErrorMessage } from "formik";
 import ConfirmModal from "../../../../components/ConfirmModal";
 import { AiOutlineSave, AiOutlineClose } from "react-icons/ai";
 import { createCoupon } from "../../../../redux/actions/admin/couponsAction";
-import { getTomorrowOnwardsDateForInput } from "../../../../Common/functions";
+import { getTodayOnwardDateForInput, getTomorrowOnwardsDateForInput } from "../../../../Common/functions";
 import axios from "axios";
 import { URL } from "../../../../Common/api";
 import { config } from "../../../../Common/configurations";
@@ -56,7 +56,9 @@ const CreateCoupon = () => {
     value: 0,
     minimumPurchaseAmount: 0,
     maximumUses: 0,
+    startDate: "",
     expirationDate: "",
+    isFlashSale: false,
     isFirstOrder: false,
     applicableProducts: [],
   };
@@ -77,6 +79,7 @@ const CreateCoupon = () => {
   });
 
   const dateFromTomorrow = getTomorrowOnwardsDateForInput();
+  const dateFromToday = getTodayOnwardDateForInput();
 
   return (
     <>
@@ -276,6 +279,14 @@ const CreateCoupon = () => {
                   name="maximumUses"
                   component="span"
                 />
+              </div>
+              <div className="admin-div">
+                <label htmlFor="startDate" className="admin-label">Promotion start date (optional)</label>
+                <p className="mb-2 text-xs text-gray-500">Leave blank to make the coupon available as soon as it is active.</p>
+                <Field name="startDate" type="date" min={dateFromToday} className="admin-input" />
+                <label className="mt-4 flex items-center gap-2 text-sm font-medium text-gray-800">
+                  <Field name="isFlashSale" type="checkbox" className="h-4 w-4" /> Show in the active flash sale strip
+                </label>
               </div>
               {!values.isFirstOrder && (
                 <div className="admin-div">

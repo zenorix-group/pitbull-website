@@ -35,6 +35,8 @@ const EditProduct = () => {
 
   const [duplicateFetchData, setDuplicateFetchData] = useState({});
   const [fetchedData, setFetchedData] = useState({
+    sku: "",
+    shippingWeightGrams: "",
     name: "",
     description: "",
     longDescription: "",
@@ -361,6 +363,16 @@ const EditProduct = () => {
                   value={fetchedData.name || ""}
                   onChange={handleInputChange}
                 />
+                <p className="admin-label">SKU / Product code</p>
+                <input
+                  type="text"
+                  placeholder="e.g. PB-SAF-001"
+                  className="admin-input"
+                  name="sku"
+                  maxLength={80}
+                  value={fetchedData.sku || ""}
+                  onChange={(event) => setFetchedData((current) => ({ ...current, sku: event.target.value.toUpperCase() }))}
+                />
                 <p className="admin-label">Description (Short, max 125 chars)</p>
                 <textarea
                   name="description"
@@ -663,6 +675,10 @@ const EditProduct = () => {
           <div className="lg:w-2/6">
             <div className="admin-div">
               <h1 className="font-bold">Product Pricing</h1>
+              <label className="admin-label" htmlFor="edit-product-weight">Shipping weight per unit (g)</label>
+              <input id="edit-product-weight" className="admin-input" type="number" min="1" max="100000" step="1"
+                placeholder="Use store default" value={fetchedData.shippingWeightGrams ?? ""}
+                onChange={event => setFetchedData(current => ({ ...current, shippingWeightGrams: event.target.value }))} />
               <p className="admin-label">Selling Price</p>
               <input
                 type="number"

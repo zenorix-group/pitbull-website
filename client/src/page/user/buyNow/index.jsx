@@ -14,7 +14,7 @@ import Loading from "../../../components/Loading";
 import { emptyBuyNowStore } from "../../../redux/reducers/user/buyNowSlice";
 import CheckoutPaymentOption from "../components/CheckoutPaymentOption";
 import { getShippingCharge } from "@common/shippingCharges";
-import { toItem, trackBeginCheckout, trackPurchase } from "../../../lib/analytics";
+import { toItem, trackBeginCheckout, trackConfirmedOrder } from "../../../lib/analytics";
 
 import { Sparkles, X } from "lucide-react";
 
@@ -47,15 +47,6 @@ const BuyNow = () => {
     trackBeginCheckout([toItem(product, quantity)], product.price * quantity);
   }, [product]);
 
-  // purchase: call with the saved order, before the buy-now store is emptied
-  const firePurchase = (order) =>
-    trackPurchase({
-      transactionId: order.orderId || order._id,
-      value: order.totalPrice,
-      items: [toItem(product, order.totalQuantity || quantity)],
-      shipping: order.shipping,
-      coupon: order.couponCode,
-    });
   const [shipping, setShipping] = useState(null);
   let tax = 0;
 
@@ -185,6 +176,7 @@ const BuyNow = () => {
           address: selectedAddress,
           paymentMode: selectedPayment,
           quantity,
+          attributes: product.selectedAttributes || {},
           couponCode: appliedCoupon ? appliedCoupon.code : undefined,
         },
         config
@@ -195,7 +187,7 @@ const BuyNow = () => {
       toast.success("Order Placed");
       setOrderPlacedLoading(false);
       // setConfirmationPage(true);
-      firePurchase(order.data.order);
+      trackConfirmedOrder(order.data.order, order.data.quote);
       dispatch(emptyBuyNowStore());
       navigateToOrderConfirmation(order.data.order);
     } catch (error) {
@@ -206,124 +198,6 @@ const BuyNow = () => {
       toast.error(errorMessage);
       setOrderPlacedLoading(false);
     }
-  };
-
-  // Razor Pay payment
-
-  // Saving the order to db
-  const saveOrder = async (response) => {
-    setOrderPlacedLoading(true);
-
-    try {
-      // Make the first POST request to create the order
-      const orderResponse = await axios.post(
-        `${URL}/user/buy-now/${product._id}`,
-        {
-          notes: additionalNotes,
-          address: selectedAddress,
-          paymentMode: selectedPayment,
-          quantity: 1,
-          couponCode: appliedCoupon ? appliedCoupon.code : undefined,
-        },
-        config
-      );
-
-      const { order } = orderResponse.data;
-
-      // Make the second POST request to verify payment with Razorpay and save that to database
-      await axios.post(
-        `${URL}/user/razor-verify`,
-        { ...response, order: order._id },
-        config
-      );
-
-      // Updating user side
-      // setOrderData(order);
-      toast.success("Order Placed");
-      setOrderPlacedLoading(false);
-      // setConfirmationPage(true);
-      firePurchase(order);
-      dispatch(emptyBuyNowStore());
-      navigateToOrderConfirmation(order);
-    } catch (error) {
-      // Error Handling
-      console.log(error);
-      const errorMessage =
-        error.response?.data?.error ||
-        "Something went wrong. Please try again.";
-      toast.error(errorMessage);
-      setOrderPlacedLoading(false);
-    }
-  };
-
-  // Initiating razor pay payment method or window
-  const initiateRazorPayPayment = async () => {
-    // Getting razor-pay secret key
-    const {
-      data: { key },
-    } = await axios.get(`${URL}/user/razor-key`, { withCredentials: true });
-
-    const payload = {
-      address: selectedAddress,
-      notes: additionalNotes,
-      paymentMode: "razorPay",
-      isGuest: false,
-      isBuyNow: true,
-      productId: product?._id,
-      quantity: quantity,
-      couponCode: appliedCoupon ? appliedCoupon.code : undefined,
-    };
-
-    // making razor-pay order
-    const {
-      data: { order },
-    } = await axios.post(
-      `${URL}/user/razor-order`,
-      { amount: parseInt(finalTotal * 100), payload },
-      config
-    );
-
-    // setting razor pay configurations
-    let options = {
-      key: key,
-      amount: parseInt(finalTotal * 100),
-      currency: "INR",
-      name: "PITBULL",
-      description: "Test Transaction",
-      // No logo passed to Razorpay (intentionally left blank to avoid PNA/CORS issues)
-      order_id: order.id,
-      handler: function (response) {
-        saveOrder(response);
-      },
-      prefill: {
-        name: "Gaurav Kumar",
-        email: "gaurav.kumar@example.com",
-        contact: "9000090000",
-      },
-      notes: {
-        address: "Razor pay Corporate Office",
-      },
-      theme: {
-        color: "#2b2b30",
-      },
-    };
-
-    // enabling razor-pay payment screen
-    const razor = new window.Razorpay(options);
-
-    razor.open();
-
-    // If failed toast it.
-    razor.on("payment.failed", function (response) {
-      toast.error(response.error.code);
-      toast.error(response.error.description);
-      toast.error(response.error.source);
-      toast.error(response.error.step);
-      toast.error(response.error.reason);
-      toast.error(response.error.metadata.order_id);
-      toast.error(response.error.metadata.payment_id);
-      setOrderPlacedLoading(false);
-    });
   };
 
   // Order placing
@@ -348,7 +222,7 @@ const BuyNow = () => {
     }
 
     if (selectedPayment === "razorPay") {
-      initiateRazorPayPayment();
+      navigate("/checkout?buyNow=1", { state: { couponCode: appliedCoupon?.code } });
       return;
     }
 

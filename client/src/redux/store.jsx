@@ -22,7 +22,8 @@ import wishlistReducer from "./reducers/user/wishlistSlice";
 import reviewReducer from "./reducers/user/reviewSlice";
 import buyNowReducer from "./reducers/user/buyNowSlice";
 
-export const store = configureStore({
+export const createAppStore = (preloadedState) => configureStore({
+  preloadedState,
   reducer: {
     user: userReducer,
 
@@ -48,3 +49,5 @@ export const store = configureStore({
     admins: adminReducer,
   },
 });
+
+export const store = createAppStore();

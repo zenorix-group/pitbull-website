@@ -41,8 +41,16 @@ const couponSchema = new Schema(
     expirationDate: {
       type: Date,
       required: function() {
-        return !this.isFirstOrder;
+        return !this.isFirstOrder && !this.rewardOwner;
       },
+    },
+    startDate: {
+      type: Date,
+      default: null,
+    },
+    isFlashSale: {
+      type: Boolean,
+      default: false,
     },
     isActive: {
       type: Boolean,
@@ -52,6 +60,7 @@ const couponSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    rewardOwner: { type: Schema.Types.ObjectId, ref: "User", index: true },
     applicableProducts: {
       type: [{ type: Schema.Types.ObjectId, ref: "Product" }],
       default: [],

@@ -7,6 +7,11 @@ const PendingOrderSchema = new Schema(
     isGuest: { type: Boolean, default: false },
     user: { type: Schema.Types.ObjectId, ref: "User" }, // If logged in
     payload: { type: Schema.Types.Mixed }, // Stores address, items, notes, guestEmail, etc.
+    quote: { type: Schema.Types.Mixed, select: false },
+    completedOrder: { type: Schema.Types.ObjectId, ref: "Order" },
+    capturedPaymentId: String,
+    checkoutIssue: String,
+    recoveryId: { type: Schema.Types.ObjectId, index: true },
   },
   { timestamps: true }
 );

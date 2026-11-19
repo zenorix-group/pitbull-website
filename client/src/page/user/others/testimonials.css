@@ -1,51 +1,82 @@
 /* Card reference: 443 × 469, with 40px insets and a 56px customer image. */
+.ph-home .ph-review-row {
+  --review-gap: 29px;
+  --review-bottom: 12px;
+  position: relative;
+  max-width: 1387px;
+  margin: 40px auto 0;
+}
 .ph-home .ph-reviews {
-  gap: 30px;
+  width: 100%;
+  margin: 0;
+  gap: var(--review-gap);
   align-items: stretch;
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: 443px;
-  overflow: hidden;
+  grid-auto-columns: min(443px, 100%);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: #7aa43b #191d1b;
+  padding-bottom: var(--review-bottom);
+}
+.ph-home .ph-reviews article,
+.ph-home .ph-review-row::after {
+  border: 1px solid #333638;
+  border-radius: 30px;
+  background: #1a1c1d;
+  box-shadow: inset 0 0 0 1px #ffffff03;
 }
 .ph-home .ph-reviews article {
   min-height: 469px;
-  border: 1px solid #363b37;
-  border-radius: 32px;
-  background: #191d1b;
   padding: 39px;
-  box-shadow: inset 0 0 0 1px #ffffff03;
   font-family: Inter, sans-serif;
+  scroll-snap-align: start;
 }
-.ph-home .ph-stars {
-  position: relative;
+.ph-home .ph-testimonials h2 em {
   color: #a6ff00;
-  font-family: Arial, sans-serif;
-  font-size: 17px;
-  line-height: 20px;
-  letter-spacing: 0;
+  font-style: normal;
+}
+.ph-home .ph-reviews:focus-visible {
+  outline: 2px solid #a6ff00;
+  outline-offset: 4px;
+}
+.ph-home .ph-review-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-right: 5px;
+  height: 18px;
+}
+.ph-home .ph-review-rating {
+  display: inline-flex;
+  gap: 3px;
+}
+.ph-home .ph-review-rating > span {
+  width: 13px;
+  height: 13px;
+  background: #a7ff1a;
+  clip-path: polygon(50% 0, 61% 35%, 100% 35%, 69% 58%, 80% 96%, 50% 73%, 20% 96%, 31% 58%, 0 35%, 39% 35%);
 }
 .ph-home .ph-quote-icon {
-  position: absolute;
-  top: -2px;
-  right: 3px;
-  width: 28px;
-  height: auto;
-  opacity: .72;
+  width: 26px;
+  height: 18px;
+  flex: none;
 }
 .ph-home .ph-reviews blockquote {
   flex: 1;
-  margin: 40px 0;
+  margin: 41px 0 38px;
   font-family: Inter, sans-serif;
   font-weight: 400;
-  font-size: 19.5px;
+  font-size: 20px;
   line-height: 29px;
-  letter-spacing: -.015em;
-  color: #dedfdd;
+  letter-spacing: -.02em;
+  color: #e3e2e2;
 }
 .ph-home .ph-review-person {
   position: relative;
-  border-top: 2px solid #2b302c;
-  padding-top: 28px;
+  border-top: 2px solid #2a2d2e;
+  padding-top: 29px;
   gap: 20px;
   align-items: center;
 }
@@ -55,41 +86,38 @@
   top: -2px;
   left: 0;
   width: 38px;
-  height: 2px;
-  background: #9cdd29;
+  height: 1px;
+  background: #a7ff1a;
 }
 .ph-home .ph-review-person img {
   flex-shrink: 0;
-  width: 56px;
-  height: 56px;
+  width: 57px;
+  height: 57px;
   border-radius: 15px;
   object-fit: cover;
 }
 .ph-home .ph-review-person strong {
-  font: 400 14px/21px Inter, sans-serif;
+  font: 500 14px/21px Inter, sans-serif;
   letter-spacing: .09em;
   text-transform: uppercase;
-  color: #f2f3ef;
+  color: #fff;
 }
 .ph-home .ph-review-person span {
   display: block;
-  font: 400 16px/23px Inter, sans-serif;
-  color: #c0c4a7;
+  font: 400 17px/22px Inter, sans-serif;
+  color: #c5c9ac;
 }
-@media(max-width:1100px) {
-  .ph-home .ph-reviews {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: min(86vw, 443px);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 12px;
-    gap: 20px;
+@media(min-width:1520px) {
+  .ph-home .ph-review-row::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto var(--review-bottom) calc(100% + var(--review-gap));
+    width: 443px;
+    pointer-events: none;
   }
-  .ph-home .ph-reviews article { scroll-snap-align: start; }
 }
 @media(max-width:480px) {
+  .ph-home .ph-reviews { grid-auto-columns: min(86vw, 443px); gap: 18px; }
   .ph-home .ph-reviews article { padding: 28px; min-height: 440px; border-radius: 28px; }
   .ph-home .ph-reviews blockquote { margin: 32px 0; font-size: 17px; line-height: 26px; }
   .ph-home .ph-review-person { gap: 15px; padding-top: 25px; }

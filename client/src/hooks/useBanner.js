@@ -12,12 +12,16 @@ export const useBanner = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchBanners = async () => {
       try {
         setLoading(true);
 
         // Fetch only home banners (do not fall back to global banners)
-        const homeRes = await axios.get(`${URL}/public/home-banners`);
+        const homeRes = await axios.get(`${URL}/public/home-banners`, {
+          signal: controller.signal,
+          timeout: 10000,
+        });
         const home = homeRes.data.homeBanners || {};
 
         // Helper to normalize a banner into an object with images[] and other fields
@@ -41,15 +45,17 @@ export const useBanner = () => {
 
         setError(null);
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error('Error fetching home banners:', err);
         setError(err.message);
         setBanners({ banner1: null, banner2: null, banner3: null });
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchBanners();
+    return () => controller.abort();
   }, []);
 
   return { banners, loading, error };

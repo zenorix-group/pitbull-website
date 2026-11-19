@@ -1,4 +1,11 @@
 require("dotenv").config();
+
+if (process.env.NODE_ENV === "production") {
+  const secret = process.env.SECRET?.trim() || "";
+  if (Buffer.byteLength(secret, "utf8") < 32 || /^replace[-_ ]/i.test(secret)) {
+    throw new Error("Set SECRET to a random value of at least 32 bytes before starting production.");
+  }
+}
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
@@ -63,9 +70,6 @@ const superAdminRoutes = require("./routes/superAdmin");
 const publicRoutes = require("./routes/public");
 const authRoutes = require("./routes/auth");
 
-// Auth middleware
-const { requireAuth, requireAdminAuth } = require("./middleware/requireAuth");
-
 // Mounting the routes
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
@@ -81,13 +85,6 @@ app.use("/api/off", express.static(__dirname + "/public/official/"));
 
 const PORT = process.env.PORT || 3001;
 
-// Bind the API port before connecting to MongoDB. This makes startup
-// deterministic and gives the frontend a reachable backend even when the
-// local database configuration is incomplete or temporarily unavailable.
-const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Listening on Port: ${PORT}`);
-});
-
 app.get("/api/health", (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
   res.status(connected ? 200 : 503).json({
@@ -96,12 +93,26 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+if (process.env.SERVE_STOREFRONT === "true") {
+  const { createStorefrontRouter } = require("./routes/storefront");
+  app.use(createStorefrontRouter());
+}
+
+// Keep HTTP available while the database connects.
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Listening on Port: ${PORT}`);
+});
+
 if (!process.env.MONGO_URI || /<[^>]+>|example\.mongodb\.net/.test(process.env.MONGO_URI)) {
   console.error("MongoDB is not configured. Set a real MONGO_URI in server/.env.");
 } else {
   mongoose
     .connect(process.env.MONGO_URI)
-    .then(() => console.log("MongoDB connected"))
+    .then(() => {
+      console.log("MongoDB connected");
+      require("./util/storeRewards").startRewardSettlement();
+      require("./util/cartRecovery").startCartRecovery();
+    })
     .catch((error) => console.error("MongoDB Connection Error:", error.message));
 }
 

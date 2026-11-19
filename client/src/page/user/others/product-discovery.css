@@ -1,0 +1,75 @@
+.pitbull-discovery {
+  width: min(100% - 32px, 1500px);
+  margin-inline: auto;
+  color: #f5f7f2;
+}
+
+.pitbull-discovery-rail {
+  padding-block: clamp(32px, 5vw, 72px);
+}
+
+.pitbull-discovery-rail header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pitbull-discovery-rail h2 {
+  font-size: clamp(1.55rem, 3vw, 2.5rem);
+  font-weight: 700;
+}
+
+.pitbull-discovery-rail button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: #c4c6bc;
+}
+
+.pitbull-discovery-products {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 24px);
+}
+
+.pitbull-discovery-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #34382f;
+  border-radius: 16px;
+  background: #151713;
+}
+
+.pitbull-discovery-card:hover,
+.pitbull-discovery-card:focus-visible {
+  border-color: #a3ff12;
+}
+
+.pitbull-discovery-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #f3f5f0;
+}
+
+.pitbull-discovery-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+  padding: 14px;
+  margin-top: auto;
+}
+
+.pitbull-discovery-copy h3 { grid-column: 1 / -1; font-weight: 700; overflow-wrap: anywhere; }
+.pitbull-discovery-copy > span { grid-column: 1; color: #c4c6bc; }
+.pitbull-discovery-copy > svg { grid-column: 2; grid-row: 2; color: #a3ff12; }
+.pitbull-discovery-stock { font-size: 0.8rem; }
+
+@media (max-width: 700px) {
+  .pitbull-discovery-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pitbull-discovery-copy { padding: 10px; }
+}

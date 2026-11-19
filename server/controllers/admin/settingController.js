@@ -1,4 +1,7 @@
 const Setting = require('../../model/settingModel');
+const { MARKET_SETTING } = require('../../util/storeMarkets');
+const { REWARD_SETTING } = require('../../util/storeRewards');
+const { RECOVERY_SETTING } = require('../../util/cartRecovery');
 
 exports.getSetting = async (req, res) => {
   try {
@@ -14,6 +17,7 @@ exports.getSetting = async (req, res) => {
 exports.upsertSetting = async (req, res) => {
   try {
     const { key } = req.params;
+    if ([MARKET_SETTING, REWARD_SETTING, RECOVERY_SETTING].includes(key)) return res.status(400).json({ error: 'Use the dedicated settings endpoint.' });
     let settingValue = req.body.value;
 
     if (typeof settingValue === 'string') {

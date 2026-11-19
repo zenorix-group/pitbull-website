@@ -35,6 +35,8 @@ const AddProducts = () => {
   ]);
 
   const [name, setName] = useState("");
+  const [sku, setSku] = useState("");
+  const [shippingWeightGrams, setShippingWeightGrams] = useState("");
   const [description, setDescription] = useState("");
   const [longDescription, setLongDescription] = useState("");
   const [stockQuantity, setStockQuantity] = useState("");
@@ -115,6 +117,8 @@ const AddProducts = () => {
     // }
 
     const formData = new FormData();
+    if (sku.trim()) formData.append("sku", sku.trim().toUpperCase());
+    if (shippingWeightGrams) formData.append("shippingWeightGrams", shippingWeightGrams);
     formData.append("name", name);
     formData.append("description", description);
     formData.append("longDescription", longDescription);
@@ -289,6 +293,15 @@ const AddProducts = () => {
                   className="admin-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                />
+                <p className="admin-label">SKU / Product code</p>
+                <input
+                  type="text"
+                  placeholder="e.g. PB-SAF-001"
+                  className="admin-input"
+                  maxLength={80}
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value.toUpperCase())}
                 />
                 <p className="admin-label">Description (Short, max 125 chars)</p>
                 <textarea
@@ -474,6 +487,9 @@ const AddProducts = () => {
           <div className="lg:w-2/6">
             <div className="admin-div">
               <h1 className="font-bold">Product Pricing</h1>
+              <label className="admin-label" htmlFor="add-product-weight">Shipping weight per unit (g)</label>
+              <input id="add-product-weight" className="admin-input" type="number" min="1" max="100000" step="1"
+                placeholder="Use store default" value={shippingWeightGrams} onChange={event => setShippingWeightGrams(event.target.value)} />
               <p className="admin-label">Selling Price</p>
               <input
                 type="number"

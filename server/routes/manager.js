@@ -1,7 +1,9 @@
 const express = require("express");
 const upload = require("../middleware/upload");
+const { requireManagerAuth } = require("../middleware/requireAuth");
 
 const router = express.Router();
+router.use(requireManagerAuth);
 
 const managerController = require("../controllers/manager/managerController");
 

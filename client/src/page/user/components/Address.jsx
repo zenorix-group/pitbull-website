@@ -34,14 +34,10 @@ const Address = ({ closeToggle, onSave }) => {
     country: Yup.string().required("Required"),
     regionState: Yup.string().required("Required"),
     city: Yup.string().required("Required"),
-    pinCode: Yup.number()
-      .required("Required")
-      .moreThan(99999, "Pin code should be at-least 6 digit")
-      .typeError("Pin code should be digits"),
+    pinCode: Yup.string().trim().max(20, "Use a postal code of up to 20 characters"),
     email: Yup.string().email("Invalid Email"),
-    phoneNumber: Yup.number()
-      .typeError("Phone number should be digits")
-      .moreThan(999999999, "Not valid phone number")
+    phoneNumber: Yup.string().trim()
+      .matches(/^\+?[\d ()-]{7,25}$/, "Enter a valid phone number")
       .required("Phone number is required"),
   });
 
@@ -140,7 +136,7 @@ const Address = ({ closeToggle, onSave }) => {
                 name={"city"}
               /> */}
 
-              <InputType name="pinCode" placeholder="Pin Code" title="Pin Code" />
+              <InputType name="pinCode" placeholder="Postal code" title="Postal code" />
             </div>
             <InputType name="email" placeholder="" title="Email" />
             <InputType name="phoneNumber" placeholder="" title="Phone Number" />

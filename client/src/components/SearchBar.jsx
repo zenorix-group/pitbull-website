@@ -5,9 +5,7 @@ import { GrClose } from "react-icons/gr";
 const SearchBar = ({ handleClick, search, setSearch, placeholder, label, autoFocus = false, dark = false, showIcon = true, inPill = false, compact = false }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
-    window.location.href = `${
-      import.meta.env.VITE_FRONTEND_URL
-    }/collections?search=${encodeURIComponent(search)}`;
+    window.location.href = `/collections?search=${encodeURIComponent(search)}`;
   };
 
   return (

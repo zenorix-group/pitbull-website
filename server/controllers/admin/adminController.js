@@ -1,4 +1,31 @@
 const User = require("../../model/userModel");
+const validator = require("validator");
+
+const DEFAULT_ADMIN_PERMISSIONS = [
+  "dashboard:view",
+  "reports:view",
+  "products:view", "products:add", "products:edit", "products:delete",
+  "categories:view", "categories:add", "categories:edit", "categories:delete",
+  "orders:view", "orders:edit",
+  "enquiries:view", "enquiries:edit",
+  "payments:view",
+  "coupons:view", "coupons:add", "coupons:edit", "coupons:delete",
+  "users:view", "users:add", "users:edit", "users:delete",
+  "banners:view", "banners:add", "banners:edit", "banners:delete",
+  "announcements:view", "announcements:add", "announcements:edit", "announcements:delete",
+  "faqs:view", "faqs:add", "faqs:edit", "faqs:delete",
+];
+
+const VALID_ADMIN_PERMISSIONS = new Set(DEFAULT_ADMIN_PERMISSIONS);
+const normalizePermissions = (permissions) => {
+  const values = Array.isArray(permissions) ? permissions : permissions ? [permissions] : [];
+  const normalized = [...new Set(values.map((value) => String(value).trim()).filter(Boolean))];
+  if (normalized.some((permission) => !VALID_ADMIN_PERMISSIONS.has(permission))) {
+    throw new Error("One or more selected permissions are invalid");
+  }
+  if (!normalized.length) throw new Error("Select at least one permission for this staff account");
+  return normalized;
+};
 
 // Getting all Admins to list on super admin dashboard
 const getAdmins = async (req, res) => {
@@ -14,7 +41,7 @@ const getAdmins = async (req, res) => {
 
     let filter = {};
 
-    if (status) {
+    if (status && status !== "all") {
       if (status === "active") {
         filter.isActive = true;
       } else {
@@ -33,14 +60,15 @@ const getAdmins = async (req, res) => {
     }
 
     if (search) {
-      if (search.includes(" ")) {
-        const [firstName, lastName] = search.split(" ");
+      const safeSearch = String(search).trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (safeSearch.includes(" ")) {
+        const [firstName, lastName] = safeSearch.split(" ");
         filter.firstName = { $regex: new RegExp(firstName, "i") };
         filter.lastName = { $regex: new RegExp(lastName, "i") };
       } else {
         filter.$or = [
-          { firstName: { $regex: new RegExp(search, "i") } },
-          { lastName: { $regex: new RegExp(search, "i") } },
+          { firstName: { $regex: new RegExp(safeSearch, "i") } },
+          { lastName: { $regex: new RegExp(safeSearch, "i") } },
         ];
       }
     }
@@ -59,9 +87,6 @@ const getAdmins = async (req, res) => {
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 });
-    if (admins.length === 0) {
-      throw Error(`No ${isActive ? "active" : "blocked"} admin`);
-    }
   const totalAvailableAdmins = await User.countDocuments({ role: "admin", ...filter });
 
     res.status(200).json({ admins, totalAvailableAdmins });
@@ -70,49 +95,70 @@ const getAdmins = async (req, res) => {
   }
 };
 
-const getAdmin = (req, res) => {
-  const { id } = req.params;
-
-  console.log(id);
-
-  res.status(200).json({ msg: `Admin id ${id}` });
+const getAdmin = async (req, res) => {
+  try {
+    const admin = await User.findOne({ _id: req.params.id, role: "admin" }).select("-password");
+    if (!admin) return res.status(404).json({ error: "Admin not found" });
+    return res.status(200).json({ admin });
+  } catch (error) {
+    return res.status(400).json({ error: "Invalid admin ID" });
+  }
 };
 
 // Creating new Admin if needed for Super Admin
   const addAdmin = async (req, res) => {
   try {
-    const userCredentials = req.body;
+    const permissions = normalizePermissions(req.body.permissions);
+    const userCredentials = { ...req.body, permissions };
 
     // create a user with 'admin' role (super-admin endpoint)
     const user = await User.signup(userCredentials, "admin", true);
 
-    res.status(200).json(user);
+    return res.status(201).json(user);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
 };
 
-const updateAdmin = (req, res) => {
-  const { id } = req.params;
+const updateAdmin = async (req, res) => {
+  try {
+    const update = {};
+    for (const field of ["firstName", "lastName"]) {
+      if (req.body[field] !== undefined) update[field] = String(req.body[field]).trim().slice(0, 120);
+    }
+    if (req.body.email !== undefined) {
+      const email = String(req.body.email).trim().toLowerCase();
+      if (!validator.isEmail(email)) return res.status(400).json({ error: "Enter a valid email address" });
+      update.email = email;
+    }
+    if (req.body.phoneNumber !== undefined) update.phoneNumber = req.body.phoneNumber;
+    if (req.body.permissions !== undefined) update.permissions = normalizePermissions(req.body.permissions);
+    if (!Object.keys(update).length) return res.status(400).json({ error: "No updatable fields provided" });
 
-  console.log(id);
-
-  res.status(200).json({ msg: `Admin Number ${id} - updated` });
+    const admin = await User.findOneAndUpdate(
+      { _id: req.params.id, role: "admin" },
+      { $set: update },
+      { new: true, runValidators: true }
+    ).select("-password");
+    if (!admin) return res.status(404).json({ error: "Admin not found" });
+    return res.status(200).json({ admin });
+  } catch (error) {
+    return res.status(400).json({ error: error.message || "Could not update admin" });
+  }
 };
 
 const deleteAdmin = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const admin = await User.findOneAndDelete({ _id: id });
+    if (String(id) === String(req.user._id)) return res.status(400).json({ error: "You cannot delete your own account" });
+    const admin = await User.findOneAndDelete({ _id: id, role: "admin" }).select("-password");
 
-    if (!admin) {
-      throw Error("No Such Admin");
-    }
+    if (!admin) return res.status(404).json({ error: "Admin not found" });
 
-    res.status(200).json({ admin });
+    return res.status(200).json({ admin });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return res.status(400).json({ error: error.message });
   }
 };
 
@@ -120,15 +166,18 @@ const blockOrUnBlock = async (req, res) => {
   try {
     const { id } = req.params;
     const { isActive } = req.body;
+    if (typeof isActive !== "boolean") return res.status(400).json({ error: "isActive must be a boolean" });
+    if (String(id) === String(req.user._id)) return res.status(400).json({ error: "You cannot disable your own account" });
 
-    const admin = await User.findByIdAndUpdate(
-      id,
+    const admin = await User.findOneAndUpdate(
+      { _id: id, role: "admin" },
       { $set: { isActive } },
       { new: true }
-    );
-    res.status(200).json({ admin });
+    ).select("-password");
+    if (!admin) return res.status(404).json({ error: "Admin not found" });
+    return res.status(200).json({ admin });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return res.status(400).json({ error: error.message });
   }
 };
 

@@ -1,10 +1,11 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { commonReduxRequest } from "@common/api";
 import { appJson } from "@common/configurations";
+import { transferGuestShopping } from "@/lib/transferGuestShopping";
 
 export const getWishlist = createAsyncThunk(
   "wishlist/getWishlist",
-  async (rc, { rejectWithValue }) => {
+  async (_arg, { rejectWithValue, getState }) => {
     const token = localStorage.getItem("token");
     if (!token) {
       try {
@@ -17,6 +18,11 @@ export const getWishlist = createAsyncThunk(
       }
     }
 
+    try {
+      await transferGuestShopping(getState().user.user);
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || "Your guest wishlist could not be transferred. Try again.");
+    }
     return commonReduxRequest(
       "get",
       `/user/wishlist`,
@@ -124,7 +130,7 @@ export const addToWishlist = createAsyncThunk(
     return commonReduxRequest(
       "post",
       `/user/wishlist`,
-      formData,
+      { ...formData, product: formData.product?._id || formData.product },
       appJson,
       rejectWithValue
     );

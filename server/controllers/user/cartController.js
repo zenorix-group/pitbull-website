@@ -1,16 +1,19 @@
-const jwt = require("jsonwebtoken");
-const Cart = require("../../model/cartModel");
 const mongoose = require("mongoose");
-const Products = require("../../model/productModel");
+const { Cart, findOrStartList, addCartSelection, checkCartSelection } = require("../../util/shoppingLists");
+const { CheckoutError } = require("../../util/storeMarkets");
+const { isCouponAvailable, couponMatchesBuyer } = require("../../util/couponAvailability");
 
 const getUpdatedCartHelper = async (userId) => {
   let cart = await Cart.findOne({ user: userId })
-    .populate("items.product", {
+    .populate({ path: "items.product", transform: (product, id) => product || { _id: id }, select: {
       name: 1,
       imageURL: 1,
       price: 1,
       markup: 1,
-    });
+      stockQuantity: 1,
+      attributes: 1,
+      status: 1,
+    } });
 
   if (cart && cart.appliedCoupons && cart.appliedCoupons.length > 0) {
     const Coupon = require("../../model/couponModel");
@@ -33,12 +36,9 @@ const getUpdatedCartHelper = async (userId) => {
       let isValid = true;
       let reason = "";
 
-      if (!couponDoc || !couponDoc.isActive) {
+      if (!isCouponAvailable(couponDoc, currentDate) || !couponMatchesBuyer(couponDoc, userId)) {
         isValid = false;
-        reason = "Coupon not found or inactive";
-      } else if (couponDoc.expirationDate && new Date(couponDoc.expirationDate) <= currentDate) {
-        isValid = false;
-        reason = "Coupon expired";
+        reason = "Coupon is inactive, not started, expired, or fully used";
       } else if (couponDoc.isFirstOrder) {
         const existingOrder = await Order.findOne({ user: userId, status: { $ne: "canceled" } });
         const user = await User.findById(userId);
@@ -54,7 +54,7 @@ const getUpdatedCartHelper = async (userId) => {
         let hasMatchingProduct = false;
 
         cart.items.forEach(item => {
-          if (item.product) {
+          if (Number.isFinite(item.product?.price)) {
             const isApplicable = !hasApplicableProducts || couponDoc.applicableProducts.some(
               (pId) => pId.toString() === item.product._id.toString()
             );
@@ -75,7 +75,7 @@ const getUpdatedCartHelper = async (userId) => {
           // Calculate item-level discounts
           let couponTotalDiscount = 0;
           cart.items.forEach(item => {
-            if (item.product) {
+            if (Number.isFinite(item.product?.price)) {
               const isApplicable = !hasApplicableProducts || couponDoc.applicableProducts.some(
                 (pId) => pId.toString() === item.product._id.toString()
               );
@@ -127,329 +127,93 @@ const getUpdatedCartHelper = async (userId) => {
       await cart.save();
       // refetch to get clean populated state
       cart = await Cart.findOne({ user: userId })
-        .populate("items.product", {
+        .populate({ path: "items.product", transform: (product, id) => product || { _id: id }, select: {
           name: 1,
           imageURL: 1,
           price: 1,
           markup: 1,
-        });
+          stockQuantity: 1,
+          attributes: 1,
+          status: 1,
+        } });
     }
   }
 
   return cart;
 };
 
-const getCart = async (req, res) => {
-  try {
-    const token = req.cookies.user_token;
 
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
-
-    const cart = await getUpdatedCartHelper(_id);
-
-    res.status(200).json({ cart });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-// const addToCart = async (req, res) => {
-//   try {
-//     const token = req.cookies.user_token;
-
-//     const { _id } = jwt.verify(token, process.env.SECRET);
-//     const items = req.body;
-
-//     const product = await Products.findById(items.product);
-//     if (!product) {
-//       throw new Error("Product not found");
-//     }
-
-//     if (product.stockQuantity < items.quantity) {
-//       throw new Error("Insufficient stock Quantity");
-//     }
-
-//     let cart = {};
-//     const exists = await Cart.findOne({ user: _id });
-
-//     if (exists) {
-//       const existingProductIndex = exists.items.findIndex((item) =>
-//         item.product.equals(items.product)
-//       );
-
-//       if (existingProductIndex !== -1) {
-//         // Checking if the product quantity exists or not
-//         if (
-//           product.stockQuantity < exists.items[existingProductIndex].quantity
-//         ) {
-//           throw Error("Not enough Quantity");
-//         }
-
-//         cart = await Cart.findOneAndUpdate(
-//           { "items.product": items.product, user: _id },
-//           {
-//             $inc: {
-//               "items.$.quantity": items.quantity,
-//             },
-//           },
-//           { new: true }
-//         );
-//       } else {
-//         // If the product doesn't exist in the cart, add it
-//         cart = await Cart.findOneAndUpdate(
-//           { user: _id },
-//           {
-//             $push: {
-//               items: {
-//                 product: items.product,
-//                 quantity: items.quantity,
-//               },
-//             },
-//           },
-//           { new: true }
-//         );
-//       }
-//     } else {
-//       // If the cart doesn't exist, create a new one with the item
-//       cart = await Cart.create({
-//         user: _id,
-//         items: [{ product: items.product, quantity: items.quantity }],
-//       });
-//     }
-
-//     res.status(200).json({ cart: cart });
-//   } catch (error) {
-//     res.status(400).json({ error: error.message });
-//   }
-// };
-
-const addToCart = async (req, res) => {
-  try {
-    const token = req.cookies.user_token;
-    const { _id } = jwt.verify(token, process.env.SECRET);
-    const { product, quantity, attributes } = req.body; // Destructure attributes from request body
-
-    const productData = await Products.findById(product);
-    if (!productData) {
-      throw new Error("Product not found");
-    }
-
-    if (productData.stockQuantity < quantity) {
-      throw new Error("Insufficient stock Quantity");
-    }
-
-    console.log("attributes");
-    console.log(attributes);
-
-    // Check for sufficient attribute quantity only if attributes are provided
-    if (attributes && Object.keys(attributes).length > 0) {
-      for (let i = 0; i < productData.attributes.length; i++) {
-        const attributeKey = Object.keys(attributes)[i]; // Assuming a single attribute for now
-        // Destructure the Map
-        const attributeValue = attributes[attributeKey];
-
-        const attribute = productData.attributes.find(
-          (attr) => attr.name === attributeKey && attr.value === attributeValue
-        );
-
-        if (attribute) {
-          if (attribute.quantity < quantity) {
-            throw new Error(`Insufficient quantity for the ${attribute.value}`);
-          }
-        }
-        // else {
-        //   throw new Error(`Chose Type`);
-        // }
+function cartAction(action) {
+  return async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      return res.json(await action(req, req.user._id));
+    } catch (error) {
+      if (error instanceof CheckoutError) return res.status(error.status).json({ error: error.message });
+      if (error.code === 11000 || error.name === "VersionError") {
+        return res.status(409).json({ error: "Your cart changed. Reload it and try again." });
       }
+      console.error("Cart request failed:", error.code || error.name);
+      return res.status(503).json({ error: "Your cart is temporarily unavailable." });
     }
+  };
+}
 
-    let cart = await Cart.findOne({ user: _id });
-    if (cart) {
-      const existingProductIndex = cart.items.findIndex(
-        (item) =>
-          item.product.equals(product) &&
-          JSON.stringify(item.attributes || {}) === JSON.stringify(attributes || {})
-      );
+const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 
-      if (existingProductIndex !== -1) {
-        // Update quantity for existing item with same attributes
-        cart.items[existingProductIndex].quantity += quantity;
+const getCart = cartAction(async (_req, user) => ({ cart: await getUpdatedCartHelper(user) }));
+
+const addToCart = cartAction(async (req, user) => {
+  await mongoose.connection.transaction(async (session) => {
+    const cart = await findOrStartList(Cart, user, session);
+    await addCartSelection(cart, req.body);
+    await cart.save({ session });
+  });
+  return { cart: await getUpdatedCartHelper(user) };
+});
+
+const deleteCart = cartAction(async (req, user) => {
+  const { id } = req.params;
+  if (!validId(id)) throw new CheckoutError("Cart not found.", 404);
+  const cartItem = await Cart.findOneAndDelete({ _id: id, user });
+  if (!cartItem) throw new CheckoutError("Cart not found.", 404);
+  return { cartItem };
+});
+
+function changeLine(delta) {
+  return cartAction(async (req, user) => {
+    const { cartId, productId } = req.params;
+    const itemId = req.query.itemId;
+    if (!validId(cartId) || !validId(productId) || (itemId !== undefined && !validId(itemId))) {
+      throw new CheckoutError("Cart item not found.", 404);
+    }
+    await mongoose.connection.transaction(async (session) => {
+      const cart = await Cart.findOne({ _id: cartId, user }).session(session);
+      if (!cart) throw new CheckoutError("Cart not found.", 404);
+      const matches = cart.items.filter(item => String(item.product) === productId &&
+        (itemId === undefined || String(item._id) === itemId));
+      if (!matches.length) throw new CheckoutError("Cart item not found.", 404);
+      if (matches.length > 1) throw new CheckoutError("Choose the specific variant to update.", 409);
+      const line = matches[0];
+      if (delta === 0) {
+        cart.items.pull(line._id);
       } else {
-        // Add new item with attributes
-        cart.items.push({ product, quantity, attributes });
+        const quantity = line.quantity + delta;
+        if (quantity < 1) throw new CheckoutError("Remove the product to take it out of the cart.");
+        if (delta > 0) await checkCartSelection(cart, line, quantity);
+        line.quantity = quantity;
       }
-
-      await cart.save();
-    } else {
-      // Create new cart if it doesn't exist
-      cart = await Cart.create({
-        user: _id,
-        items: [{ product, quantity, attributes }],
-      });
-    }
-
-    const updatedCart = await getUpdatedCartHelper(_id);
-    res.status(200).json({ cart: updatedCart });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-const deleteCart = async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw Error("Invalid ID!!!");
-    }
-
-    const cartItem = await Cart.findOneAndDelete({ _id: id });
-    if (!cartItem) {
-      throw Error("No Such Cart");
-    }
-
-    res.status(200).json({ cartItem });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-const deleteOneProduct = async (req, res) => {
-  try {
-    const { cartId, productId } = req.params;
-    const token = req.cookies.user_token;
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
-      throw Error("Invalid Product !!!");
-    }
-    if (!mongoose.Types.ObjectId.isValid(cartId)) {
-      throw Error("Invalid Cart !!!");
-    }
-
-    const updatedCart = await Cart.findByIdAndUpdate(cartId, {
-      $pull: {
-        items: { product: productId },
-      },
+      await cart.save({ session });
     });
-
-    if (!updatedCart) {
-      throw Error("Invalid Product");
-    }
-
-    const cart = await getUpdatedCartHelper(_id);
-    res.status(200).json({ cart });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-const incrementQuantity = async (req, res) => {
-  try {
-    const { cartId, productId } = req.params;
-    const { attributes, productdata, quantity } = req.body;
-
-    console.log(attributes);
-    console.log(productdata);
-
-    const productData = await Products.findById(productdata);
-
-    let cart = await Cart.findOne({ _id: cartId });
-
-    let [product] = cart.items.filter((item) => {
-      return item.product.toString() === productId;
-    });
-
-    let productOriginalData = await Products.findById(product.product, {
-      stockQuantity: 1,
-    });
-
-    if (product.quantity + 1 > productOriginalData.stockQuantity) {
-      throw Error("Insufficient Products");
-    }
-
-    for (let i = 0; i < productData.attributes.length; i++) {
-      // Check for sufficient attribute quantity
-      const attributeKey = Object.keys(attributes)[i]; // Assuming a single attribute for now
-      const attributeValue = attributes[attributeKey];
-
-      const attribute = productData.attributes.find(
-        (attr) => attr.name === attributeKey && attr.value === attributeValue
-      );
-
-      if (attribute) {
-        if (attribute.quantity < quantity + 1) {
-          throw new Error(
-            `Insufficient quantity for the ${attribute.name} ${attribute.value}`
-          );
-        }
-      } else {
-        throw new Error("Chose any type ");
-      }
-    }
-
-    cart = await Cart.findOneAndUpdate(
-      { "items.product": productId, _id: cartId },
-      {
-        $inc: {
-          "items.$.quantity": 1,
-        },
-      },
-      { new: true }
-    );
-
-    const token = req.cookies.user_token;
-    const { _id } = jwt.verify(token, process.env.SECRET);
-    const updatedCart = await getUpdatedCartHelper(_id);
-
-    return res.status(200).json({ cart: updatedCart });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-const decrementQuantity = async (req, res) => {
-  try {
-    const { cartId, productId } = req.params;
-
-    let cart = await Cart.findOne({ _id: cartId });
-
-    let [product] = cart.items.filter((item) => {
-      return item.product.toString() === productId;
-    });
-
-    if (product.quantity < 2) {
-      throw Error("At-least 1 quantity is required");
-    }
-
-    cart = await Cart.findOneAndUpdate(
-      { "items.product": productId, _id: cartId },
-      {
-        $inc: {
-          "items.$.quantity": -1,
-        },
-      },
-      { new: true }
-    );
-
-    const token = req.cookies.user_token;
-    const { _id } = jwt.verify(token, process.env.SECRET);
-    const updatedCart = await getUpdatedCartHelper(_id);
-
-    return res.status(200).json({ cart: updatedCart });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
+    return { cart: await getUpdatedCartHelper(user) };
+  });
+}
 
 module.exports = {
   getCart,
   addToCart,
   deleteCart,
-  deleteOneProduct,
-  incrementQuantity,
-  decrementQuantity,
+  deleteOneProduct: changeLine(0),
+  incrementQuantity: changeLine(1),
+  decrementQuantity: changeLine(-1),
 };

@@ -13,6 +13,7 @@ const DescReview = ({ product: initialProduct, id }) => {
   const [newReview, setNewReview] = useState({ 
     name: user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : "",
     email: user?.email || "",
+    orderNumber: "",
     rating: 0, 
     title: "",
     body: ""
@@ -112,7 +113,8 @@ const DescReview = ({ product: initialProduct, id }) => {
       }));
 
       setReviews(processedReviews);
-      updateRatingCounts(processedReviews);
+      setRatingCount(data.breakdown);
+      setProduct((current) => ({ ...current, rating: data.rating, numberOfReviews: data.totalReviews }));
       
       // Find the user's review if it exists
       const userReview = processedReviews.find(review => review.isUserReview);
@@ -129,32 +131,6 @@ const DescReview = ({ product: initialProduct, id }) => {
     }
   };
 
-  const updateRatingCounts = (reviewList) => {
-    const ratingCounts = Array(5).fill(0);
-    reviewList.forEach((review) => {
-      if (review.rating >= 1 && review.rating <= 5) {
-        ratingCounts[review.rating - 1]++;
-      }
-    });
-    setRatingCount(ratingCounts);
-    
-    if (reviewList.length > 0) {
-      const totalRating = reviewList.reduce((sum, review) => sum + review.rating, 0);
-      const newRating = totalRating / reviewList.length;
-      setProduct(prev => ({
-        ...prev,
-        rating: parseFloat(newRating.toFixed(1)),
-        numberOfReviews: reviewList.length
-      }));
-    } else {
-      setProduct(prev => ({
-        ...prev,
-        rating: 0,
-        numberOfReviews: 0
-      }));
-    }
-  };
-
   const handleAddReview = async (e) => {
     e.preventDefault();
 
@@ -163,8 +139,8 @@ const DescReview = ({ product: initialProduct, id }) => {
       return;
     }
 
-    if (!newReview.email.trim()) {
-      setError("Please enter your email");
+    if (!user && (!newReview.email.trim() || !newReview.orderNumber.trim())) {
+      setError("Enter the order number and email used at checkout.");
       return;
     }
   
@@ -191,6 +167,7 @@ const DescReview = ({ product: initialProduct, id }) => {
       formData.append("product", id);
       formData.append("name", newReview.name.trim());
       formData.append("email", newReview.email.trim());
+      if (!user) formData.append("orderNumber", newReview.orderNumber.trim());
       formData.append("rating", newReview.rating);
       formData.append("title", newReview.title);
       formData.append("body", newReview.body);
@@ -199,7 +176,7 @@ const DescReview = ({ product: initialProduct, id }) => {
         formData.append("images", img.file);
       });
 
-      const { data } = await axios.post(
+      await axios.post(
         `${URLapi}/user/review/${product._id}`,
         formData,
         {
@@ -216,16 +193,11 @@ const DescReview = ({ product: initialProduct, id }) => {
         }
       );
   
-      const updatedReviews = [...reviews, {...data.review, isUserReview: data.review.user?._id === user?._id}];
-      setReviews(updatedReviews);
-      updateRatingCounts(updatedReviews);
-      if (user) {
-        setUserHasReviewed(true);
-        setUserReviewId(data.review._id);
-      }
+      await loadReviews();
       setNewReview({
         name: user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : "",
         email: user?.email || "",
+        orderNumber: "",
         rating: 0,
         title: "",
         body: ""
@@ -233,7 +205,6 @@ const DescReview = ({ product: initialProduct, id }) => {
       // Revoke the object URLs to avoid memory leak
       selectedImages.forEach((img) => window.URL.revokeObjectURL(img.preview));
       setSelectedImages([]);
-      setError(null);
     } catch (error) {
       console.error("Error adding review:", error);
       setError(error.response?.data?.error || "Failed to add review");
@@ -253,13 +224,7 @@ const DescReview = ({ product: initialProduct, id }) => {
         withCredentials: true,
       });
       
-      const updatedReviews = reviews.filter(review => review._id !== reviewId);
-      setReviews(updatedReviews);
-      updateRatingCounts(updatedReviews);
-      
-      // Reset user review state after deletion
-      setUserHasReviewed(false);
-      setUserReviewId(null);
+      await loadReviews();
       
     } catch (error) {
       console.error("Error deleting review:", error);
@@ -474,9 +439,9 @@ const DescReview = ({ product: initialProduct, id }) => {
                         required
                       />
                     </div>
-                    <div>
+                    {!user && <div>
                       <label className="block mb-1.5 font-semibold text-xs sm:text-sm text-gray-700">
-                        Your Email <span className="text-red-500">*</span>
+                        Checkout email <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="email"
@@ -488,7 +453,12 @@ const DescReview = ({ product: initialProduct, id }) => {
                         className="w-full p-2.5 text-xs sm:text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-red-500 bg-white"
                         required
                       />
-                    </div>
+                    </div>}
+                    {!user && <label className="block text-sm">
+                      Order number
+                      <input required maxLength={25} className="w-full rounded-lg border p-2.5" value={newReview.orderNumber}
+                        onChange={(event) => setNewReview({ ...newReview, orderNumber: event.target.value })} />
+                    </label>}
                   </div>
                   <div className="">
                     <label className="block mb-2 font-semibold sm:text-lg text-center text-gray-700">
@@ -521,6 +491,7 @@ const DescReview = ({ product: initialProduct, id }) => {
                     <input
                       type="text"
                       value={newReview.title}
+                      maxLength={100}
                       onChange={(e) =>
                         setNewReview({ ...newReview, title: e.target.value })
                       }
@@ -558,6 +529,7 @@ const DescReview = ({ product: initialProduct, id }) => {
                     <div className="w-full border border-gray-300 rounded-lg overflow-hidden focus-within:border-black bg-white">
                       <textarea
                         value={newReview.body}
+                        maxLength={1000}
                         onChange={(e) =>
                           setNewReview({ ...newReview, body: e.target.value })
                         }
@@ -568,7 +540,7 @@ const DescReview = ({ product: initialProduct, id }) => {
                       ></textarea>
                       
                       {/* Action bar on the bottom left inside/below the text box */}
-                      <div className="flex flex-col border-t border-gray-200 p-2 bg-gray-50">
+                      {user && <div className="flex flex-col border-t border-gray-200 p-2 bg-gray-50">
                         {/* Selected Previews */}
                         {selectedImages.length > 0 && (
                           <div className="flex flex-wrap gap-2 mb-2">
@@ -594,7 +566,7 @@ const DescReview = ({ product: initialProduct, id }) => {
                               <span className="font-medium text-xs sm:text-sm">Add Photo ({selectedImages.length}/3)</span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,image/webp"
                                 multiple
                                 onChange={handleImageChange}
                                 className="hidden"
@@ -604,7 +576,7 @@ const DescReview = ({ product: initialProduct, id }) => {
                             <span className="text-[11px] sm:text-xs text-gray-400 font-medium">Max 3 photos added</span>
                           )}
                         </div>
-                      </div>
+                      </div>}
                     </div>
                   </div>
 

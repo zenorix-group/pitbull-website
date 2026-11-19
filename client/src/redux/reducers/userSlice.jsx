@@ -9,35 +9,11 @@ import {
 } from "../actions/userActions";
 import toast from "react-hot-toast";
 
-const demoMode = import.meta.env.VITE_DEMO_MODE === "true";
-const demoAdmin = {
-  _id: "demo-admin",
-  firstName: "Demo",
-  lastName: "Admin",
-  email: "demo@pitbull.local",
-  role: "superAdmin",
-  isActive: true,
-  isEmailVerified: true,
-  isFirstLogin: false,
-  permissions: [
-    "dashboard",
-    "products",
-    "categories",
-    "orders",
-    "payments",
-    "coupons",
-    "users",
-    "banners",
-    "announcements",
-    "faqs",
-  ],
-};
-
 const userSlice = createSlice({
   name: "user",
   initialState: {
     loading: false,
-    user: demoMode ? demoAdmin : null,
+    user: null,
     error: null,
   },
   reducers: {
@@ -130,7 +106,7 @@ const userSlice = createSlice({
       .addCase(signUpUser.fulfilled, (state, { payload }) => {
         state.loading = false;
         state.error = null;
-        state.user = payload;
+        state.user = payload.user || payload;
         localStorage.setItem("token", "authenticated");
       })
       .addCase(signUpUser.rejected, (state, { payload }) => {

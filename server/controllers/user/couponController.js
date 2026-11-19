@@ -2,18 +2,20 @@ const Coupon = require("../../model/couponModel");
 const jwt = require("jsonwebtoken");
 const Cart = require("../../model/cartModel");
 const mongoose = require("mongoose");
+const { isCouponAvailable, couponMatchesBuyer } = require("../../util/couponAvailability");
 
 const getCoupons = async (req, res) => {
   try {
     const currentDate = new Date();
 
     const coupons = await Coupon.find({
+      rewardOwner: null,
       isActive: true,
-      $or: [
-        { expirationDate: { $exists: false } },
-        { expirationDate: null },
-        { expirationDate: { $gt: currentDate } }
-      ]
+      $and: [
+        { $or: [{ startDate: { $exists: false } }, { startDate: null }, { startDate: { $lte: currentDate } }] },
+        { $or: [{ expirationDate: { $exists: false } }, { expirationDate: null }, { expirationDate: { $gt: currentDate } }] },
+        { $or: [{ maximumUses: null }, { maximumUses: { $exists: false } }, { maximumUses: 0 }, { $expr: { $lt: ["$used", "$maximumUses"] } }] },
+      ],
     });
 
     return res.status(200).json({ coupons });
@@ -28,24 +30,17 @@ const applyCoupon = async (req, res) => {
     const currentDate = new Date();
 
     const coupon = await Coupon.findOne({
-      code: { $regex: new RegExp(`^${code.trim()}$`, "i") },
+      code: typeof code === "string" ? code.trim().toUpperCase() : "",
     });
 
     if (!coupon) {
       throw Error("Coupon not found!!");
     }
 
-    if (!coupon.isActive) {
-      throw Error("Coupon is inactive");
-    }
-
-    if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) {
-      throw Error("Coupon has expired");
-    }
-
-    if (coupon.maximumUses !== null && coupon.maximumUses !== undefined && coupon.used >= coupon.maximumUses) {
-      throw Error("Coupon Usage Limit Reached");
-    }
+    if (!coupon.isActive) throw Error("Coupon is inactive");
+    if (coupon.startDate && new Date(coupon.startDate) > currentDate) throw Error("This promotion has not started yet");
+    if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) throw Error("Coupon has expired");
+    if (Number(coupon.maximumUses) > 0 && coupon.used >= coupon.maximumUses) throw Error("Coupon Usage Limit Reached");
 
     const token = req.cookies.user_token;
     if (!token) {
@@ -57,6 +52,7 @@ const applyCoupon = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(_id)) {
       throw Error("Invalid ID!!!");
     }
+    if (!couponMatchesBuyer(coupon, _id)) throw Error("Coupon not found.");
 
     const User = require("../../model/userModel");
     const user = await User.findById(_id);
@@ -251,12 +247,13 @@ const getFirstOrderCoupon = async (req, res) => {
 
     const currentDate = new Date();
     const coupons = await Coupon.find({
+      rewardOwner: null,
       isFirstOrder: true,
       isActive: true,
     });
 
     const coupon = coupons.find(
-      (c) => !c.expirationDate || new Date(c.expirationDate) > currentDate
+      (c) => isCouponAvailable(c, currentDate)
     ) || null;
 
     return res.status(200).json({ coupon });
@@ -270,24 +267,17 @@ const checkCoupon = async (req, res) => {
     const { code, subTotal } = req.body;
     const currentDate = new Date();
     const coupon = await Coupon.findOne({
-      code: { $regex: new RegExp(`^${code.trim()}$`, "i") },
+      code: typeof code === "string" ? code.trim().toUpperCase() : "",
     });
 
     if (!coupon) {
       throw Error("Coupon not found!!");
     }
 
-    if (!coupon.isActive) {
-      throw Error("Coupon is inactive");
-    }
-
-    if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) {
-      throw Error("Coupon has expired");
-    }
-
-    if (coupon.maximumUses !== null && coupon.maximumUses !== undefined && coupon.used >= coupon.maximumUses) {
-      throw Error("Coupon Usage Limit Reached");
-    }
+    if (!coupon.isActive) throw Error("Coupon is inactive");
+    if (coupon.startDate && new Date(coupon.startDate) > currentDate) throw Error("This promotion has not started yet");
+    if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) throw Error("Coupon has expired");
+    if (Number(coupon.maximumUses) > 0 && coupon.used >= coupon.maximumUses) throw Error("Coupon Usage Limit Reached");
 
     const token = req.cookies.user_token;
     if (!token) {
@@ -299,6 +289,7 @@ const checkCoupon = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(_id)) {
       throw Error("Invalid ID!!!");
     }
+    if (!couponMatchesBuyer(coupon, _id)) throw Error("Coupon not found.");
 
     const User = require("../../model/userModel");
     const user = await User.findById(_id);
@@ -391,6 +382,7 @@ const getProductCoupons = async (req, res) => {
     const prodObjectId = new mongoose.Types.ObjectId(productId);
 
     const coupons = await Coupon.find({
+      rewardOwner: null,
       isActive: true,
       $or: [
         { expirationDate: { $exists: false } },
@@ -398,6 +390,13 @@ const getProductCoupons = async (req, res) => {
         { expirationDate: { $gt: currentDate } }
       ],
       $and: [
+        {
+          $or: [
+            { startDate: { $exists: false } },
+            { startDate: null },
+            { startDate: { $lte: currentDate } },
+          ],
+        },
         {
           $or: [
             { maximumUses: null },

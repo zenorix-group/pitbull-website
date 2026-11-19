@@ -21,15 +21,13 @@ const CartProductRow = ({ item, toggleProductConfirm }) => {
       incrementCount({
         cartId,
         productId: item.product._id,
-        attributes: item.attributes,
-        productdata: item.product,
-        quantity: item.quantity,
+        itemId: item._id,
       })
     );
   };
 
   const dispatchDecrement = (item) => {
-    dispatch(decrementCount({ cartId, productId: item.product._id }));
+    dispatch(decrementCount({ cartId, productId: item.product._id, itemId: item._id }));
   };
 
   if (!item || !item.product) {
@@ -135,7 +133,7 @@ const CartProductRow = ({ item, toggleProductConfirm }) => {
           </div>
 
           <button
-            onClick={() => toggleProductConfirm(item.product._id)}
+            onClick={() => toggleProductConfirm(item)}
             className="mt-2 p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
           >
             <AiOutlineDelete className="text-lg sm:text-xl" />

@@ -1,66 +1,48 @@
 const jwt = require("jsonwebtoken");
-const User = require("../model/userModel");
 const mongoose = require("mongoose");
+const User = require("../model/userModel");
 
-const requireAuth = async (req, res, next) => {
+const getToken = (req) => {
+  const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  return req.cookies?.user_token || bearer || null;
+};
+
+const authenticate = (allowedRoles) => async (req, res, next) => {
   try {
-    const token = req.cookies.user_token || req.headers.authorization?.split(" ")[1];
-console.log(token)
-if (!token) {
-  return res.status(401).json({ error: "Unauthorized: No token provided" });
-}
-
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
-    const user = await User.findOne({ _id });
-
-    if (!user) {
-      throw Error("Cannot find such a user");
+    const token = getToken(req);
+    if (!token) return res.status(401).json({ error: "Authentication required" });
+    if (!process.env.SECRET) {
+      return res.status(503).json({ error: "Authentication is not configured" });
     }
 
-    if (!user.isActive) {
-      res.status(401);
-      throw Error("User is blocked by admin");
+    const payload = jwt.verify(token, process.env.SECRET);
+    if (!mongoose.Types.ObjectId.isValid(payload?._id)) {
+      return res.status(401).json({ error: "Invalid authentication token" });
     }
 
-    next();
+    const user = await User.findById(payload._id).select("-password");
+    if (!user || !user.isActive) {
+      return res.status(403).json({ error: "This account is unavailable" });
+    }
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+      return res.status(403).json({ error: "You do not have access to this area" });
+    }
+
+    req.user = user;
+    return next();
   } catch (error) {
-    res.status(404).json({ error: error.message });
+    return res.status(401).json({ error: "Authentication failed" });
   }
 };
 
-const requireAdminAuth = async (req, res, next) => {
-  try {
-    const token = req.cookies.user_token;
+const requireAuth = authenticate();
+const requireAdminAuth = authenticate(["admin", "superAdmin"]);
+const requireSuperAdminAuth = authenticate(["superAdmin"]);
+const requireManagerAuth = authenticate(["manager", "superAdmin"]);
 
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
-    const user = await User.findOne({ _id });
-
-    if (!user) {
-      throw Error("Cannot find such a user");
-    }
-
-    if (!user.isActive) {
-      res.status(401);
-      throw Error("User is blocked by admin");
-    }
-
-    if (user.role !== "admin" && user.role !== "superAdmin") {
-      throw Error("Unauthorized access");
-    }
-
-    next();
-  } catch (error) {
-    res.status(404).json({ error: error.message });
-  }
+module.exports = {
+  requireAuth,
+  requireAdminAuth,
+  requireSuperAdminAuth,
+  requireManagerAuth,
 };
-
-module.exports = { requireAuth, requireAdminAuth };

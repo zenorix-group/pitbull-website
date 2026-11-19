@@ -1,54 +1,54 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 import { URL } from "../../Common/api";
-import { config } from "../../Common/configurations";
 import { getImageUrl } from "../../Common/functions";
 import Loading from "../../components/Loading";
+import CourierStatus from "@/page/user/components/CourierStatus";
+import { storeEmail } from "@/lib/storeContact";
 import { TiTick } from "react-icons/ti";
-import { BsBoxSeam, BsTruck, BsCheck2Circle, BsXCircle } from "react-icons/bs";
+import { BsBoxSeam, BsTruck, BsCheck2Circle } from "react-icons/bs";
 
 const TrackOrder = () => {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
-  const [loading, setLoading] = useState(id ? true : false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [searchInput, setSearchInput] = useState("");
-  const navigate = useNavigate();
+  const [searchInput, setSearchInput] = useState(id || "");
+  const [email, setEmail] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
 
-  const fetchOrder = async (orderId) => {
+  const handleSearch = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    const orderId = searchInput.trim().replace(/^#/, "");
+    if (!orderId || !email.trim()) return;
     setLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${URL}/public/order/${orderId}`, config);
+      const checkoutEmail = email.trim();
+      const response = await axios.post(`${URL}/public/order/${encodeURIComponent(orderId)}`, {
+        email: checkoutEmail,
+      }, { timeout: 12000 });
       setOrder(response.data.order);
-      setLoading(false);
+      setVerifiedEmail(checkoutEmail);
     } catch (err) {
-      setError(err.response?.data?.error || "Order not found");
+      setError(err.response?.data?.error || "Could not look up your order. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (id) {
-      fetchOrder(id);
-    } else {
-      setOrder(null);
-      setError(null);
-      setLoading(false);
-    }
+    setSearchInput(id || "");
+    setOrder(null);
+    setVerifiedEmail("");
+    setError(null);
   }, [id]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (!searchInput.trim()) return;
-    navigate(`/track-order/${searchInput.trim()}`);
-  };
 
   if (loading) return <Loading />;
 
-  // Initial Search State (when no ID is in URL)
-  if (!id && !order) {
+  if (!order) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
@@ -56,42 +56,34 @@ const TrackOrder = () => {
             <BsBoxSeam />
           </div>
           <h2 className="text-2xl font-bold text-gray-800 text-center mb-2">Track Your Order</h2>
-          <p className="text-gray-500 text-center mb-8">Enter your order number to see its current status and delivery details.</p>
+          <p className="text-gray-500 text-center mb-8">Enter your order number and the email you used at checkout.</p>
           
           <form onSubmit={handleSearch} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-1 ml-1">Order Number</label>
-              <input 
-                type="text" 
+              <label htmlFor="tracking-order" className="block text-xs font-bold text-gray-600 uppercase mb-1 ml-1">Order Number</label>
+              <input
+                id="tracking-order"
+                type="text"
                 placeholder="e.g. 1013"
+                required
+                maxLength={25}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-black outline-none transition-all"
               />
+            </div>
+            <div>
+              <label htmlFor="tracking-email" className="block text-xs font-bold text-gray-600 uppercase mb-1 ml-1">Checkout email</label>
+              <input id="tracking-email" type="email" required autoComplete="email" maxLength={254}
+                value={email} onChange={(event) => setEmail(event.target.value)}
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-black outline-none transition-all" />
             </div>
             <button type="submit" className="w-full bg-black text-white py-3 rounded-xl font-bold hover:bg-gray-800 transition-all transform active:scale-[0.98]">
               Track Now
             </button>
           </form>
 
-          {error && <p className="text-red-500 text-sm mt-4 text-center">{error}</p>}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-sm text-center">
-          <div className="text-red-500 text-6xl mb-4 flex justify-center">
-            <BsXCircle />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Oops!</h2>
-          <p className="text-gray-600 mb-6">{error}</p>
-          <Link to="/" className="inline-block bg-black text-white px-6 py-2 rounded-md font-medium hover:bg-gray-800 transition-colors">
-            Return Home
-          </Link>
+          {error && <p role="alert" className="text-red-600 text-sm mt-4 text-center">{error}</p>}
         </div>
       </div>
     );
@@ -106,9 +98,9 @@ const TrackOrder = () => {
 
   const currentStatusIndex = order ? steps.findIndex((s) => s.status === order.status) : 0;
 
-  if (!order && !error) {
-    return <Loading />;
-  }
+  const money = amount => new Intl.NumberFormat(undefined, {
+    style: "currency", currency: order.currency || "INR",
+  }).format(amount || 0);
 
   return (
     <div className="min-h-screen bg-gray-50 pt-24 pb-16 px-4">
@@ -175,9 +167,9 @@ const TrackOrder = () => {
                     </div>
                     <div className="flex-1">
                       <h4 className="text-sm font-semibold text-gray-800 line-clamp-1">{item.productId?.name || "Product"}</h4>
-                      <p className="text-xs text-gray-500">Qty: {item.quantity} × ₹{item.price}</p>
+                      <p className="text-xs text-gray-500">Qty: {item.quantity} × {money(item.price)}</p>
                     </div>
-                    <p className="text-sm font-bold text-gray-800">₹{item.totalPrice}</p>
+                    <p className="text-sm font-bold text-gray-800">{money(item.price * item.quantity)}</p>
                   </div>
                 ))}
               </div>
@@ -185,15 +177,15 @@ const TrackOrder = () => {
               <div className="mt-8 pt-6 border-t border-gray-50 space-y-2">
                 <div className="flex justify-between text-sm text-gray-500">
                   <span>Subtotal</span>
-                  <span>₹{order.subTotal}</span>
+                  <span>{money(order.subTotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-gray-500">
                   <span>Shipping</span>
-                  <span>{order.shipping === 0 ? "Free" : `₹${order.shipping}`}</span>
+                  <span>{order.shipping === 0 ? "Free" : money(order.shipping)}</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold text-gray-900 pt-2">
                   <span>Total Amount</span>
-                  <span>₹{order.subTotal !== undefined ? Math.max(0, (Number(order.subTotal) || 0) - (Number(order.discount) || 0) + (Number(order.shipping) || 0) + (Number(order.tax) || 0)) : order.totalPrice}</span>
+                  <span>{money(order.totalPrice)}</span>
                 </div>
               </div>
             </div>
@@ -201,30 +193,29 @@ const TrackOrder = () => {
             {/* Delivery Info */}
             <div>
               <div className="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-100">
-                <h3 className="font-bold text-gray-800 mb-3">Delivery Address</h3>
+                <h3 className="font-bold text-gray-800 mb-3">Delivery Destination</h3>
                 <div className="text-sm text-gray-600 leading-relaxed">
-                  <p className="font-semibold text-gray-800 mb-1">{order.address?.firstName} {order.address?.lastName}</p>
-                  <p>{order.address?.address}</p>
-                  <p>{order.address?.city}, {order.address?.regionState}</p>
-                  <p>{order.address?.country} - {order.address?.pinCode}</p>
-                  <p className="mt-2 flex items-center gap-2">
-                    <span className="text-gray-400 font-medium text-xs">Phone:</span> {order.address?.phoneNumber}
-                  </p>
+                  <p>{[order.address?.city, order.address?.regionState, order.address?.country].filter(Boolean).join(", ")}</p>
+                  {order.trackingAvailable && <CourierStatus orderId={order._id} checkoutEmail={verifiedEmail} />}
                 </div>
               </div>
 
               <div className="bg-white border-2 border-dashed border-gray-100 rounded-xl p-6">
                 <h3 className="font-bold text-gray-800 mb-2">Need Help?</h3>
                 <p className="text-sm text-gray-500 mb-4">If you have any questions about your delivery, feel free to contact us.</p>
-                <a href="mailto:support@example.com" className="text-sm font-bold text-black hover:underline underline-offset-4">
-                  support@example.com
+                <a href={`mailto:${storeEmail}`} className="text-sm font-bold text-black hover:underline underline-offset-4">
+                  {storeEmail}
                 </a>
               </div>
             </div>
           </div>
         </div>
         
-        <div className="mt-8 text-center">
+        <div className="mt-8 flex flex-wrap justify-center gap-6">
+           <button className="text-sm font-medium underline" onClick={() => {
+             setOrder(null);
+             setVerifiedEmail("");
+           }}>Track another order</button>
            <Link to="/" className="text-sm font-medium text-gray-500 hover:text-black transition-colors">
              &larr; Back to Shop
            </Link>

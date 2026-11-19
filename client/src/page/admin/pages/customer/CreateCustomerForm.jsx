@@ -13,10 +13,12 @@ const CreateCustomerForm = ({ onClose }) => {
   // granular actions per feature
   const FEATURES = [
     { key: "dashboard", label: "Dashboard", actions: ["view"] },
+    { key: "reports", label: "Reports", actions: ["view"] },
     { key: "products", label: "Products", actions: ["view", "add", "edit", "delete"] },
     { key: "categories", label: "Categories", actions: ["view", "add", "edit", "delete"] },
     { key: "orders", label: "Orders", actions: ["view", "edit"] },
-    { key: "payments", label: "Payments", actions: ["view", "clear"] },
+    { key: "enquiries", label: "Business Enquiries", actions: ["view", "edit"] },
+    { key: "payments", label: "Payments", actions: ["view"] },
     { key: "coupons", label: "Voucher Codes", actions: ["view", "add", "edit", "delete"] },
     { key: "users", label: "Users", actions: ["view", "add", "edit", "delete"] },
     { key: "banners", label: "Banners", actions: ["view", "add", "edit", "delete"] },
@@ -33,6 +35,11 @@ const CreateCustomerForm = ({ onClose }) => {
 
     if (!firstName || !email || !password || !role) {
       setError("First name, email, password and role are required");
+      return;
+    }
+
+    if (role === "admin" && currentUser?.role === "superAdmin" && selectedPermissions.length === 0) {
+      setError("Select at least one permission for this staff account");
       return;
     }
 
@@ -137,8 +144,7 @@ const CreateCustomerForm = ({ onClose }) => {
             className="mt-1 block w-full rounded-md border border-gray-200 px-4 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black"
           >
             <option value="user">user</option>
-            <option value="superAdmin">superAdmin</option>
-            <option value="admin">admin</option>
+            {currentUser?.role === "superAdmin" && <option value="admin">admin</option>}
           </select>
         </label>
 

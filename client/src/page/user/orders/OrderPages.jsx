@@ -9,6 +9,7 @@ import {getImageUrl} from '../../../Common/functions';
 import {addPreviewCartItem} from '../../../Common/preview-cart';
 import {getPreviewProduct} from '../others/preview-products';
 import {money} from '../components/checkout-reference';
+import CourierStatus from '../components/CourierStatus';
 import {sampleOrders,normalizeOrder,statusLabel,orderNumber,dateText} from './order-data';
 import './orders.css';
 
@@ -65,6 +66,10 @@ export function MyOrders(){
 export function MyOrderDetails(){
   const user=useSelector(s=>s.user.user),{id}=useParams(),[params]=useSearchParams(),preview=params.get('preview')==='1';
   const [order,setOrder]=useState(null),[state,setState]=useState('loading'),[retry,setRetry]=useState(0),[invoiceBusy,setInvoiceBusy]=useState(false),[buying,setBuying]=useState(false);
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const [returnBusy, setReturnBusy] = useState(false);
+  const [returnError, setReturnError] = useState("");
+  const returnDialog = useRef(null);
   const dialog=useRef(null),navigate=useNavigate();
   useEffect(()=>{
     if(!user&&!preview)return;window.scrollTo(0,0);
@@ -77,16 +82,61 @@ export function MyOrderDetails(){
   const stages=['Order placed','Processing','Shipped','Out for delivery','Delivered'];
   const statusIndex=({pending:0,processing:1,shipped:2,'out for delivery':3,delivered:4})[order.status]??-1;
   const delivered=order.statusHistory?.findLast(h=>h.status==='delivered')?.date;
+  const deliveryTime = Date.parse(delivered || order.deliveryDate);
+  const canRequestReturn = !preview && order.status === "delivered" &&
+    Number.isFinite(deliveryTime) && Date.now() - deliveryTime <= 7 * 86400000;
   const address=order.address||{},billing=order.billing||{};
   const listHref=`/my-orders${preview?'?preview=1':''}`;
+  const submitReturn = async (event) => {
+    event.preventDefault();
+    if (returnBusy) return;
+    const reason = new FormData(event.currentTarget).get("reason").trim();
+    if (!reason) {
+      setReturnError("Enter the reason for your return.");
+      return;
+    }
+    setReturnBusy(true);
+    setReturnError("");
+    try {
+      const { data } = await axios.post(`${URL}/user/request-return/${encodeURIComponent(order._id)}`,
+        { reason }, { withCredentials: true, timeout: 12000 });
+      setOrder((current) => ({ ...current, status: data.order.status, statusHistory: data.order.statusHistory }));
+      returnDialog.current?.close();
+      toast.success("Return request submitted.");
+    } catch (error) {
+      setReturnError(error.response?.data?.error || "Could not submit your return request. Check the order status before trying again.");
+    } finally {
+      setReturnBusy(false);
+    }
+  };
   const invoice=async()=>{if(preview){toast('Invoices are available for real orders. This is a design preview.');return;}setInvoiceBusy(true);try{const response=await axios.get(`${URL}/user/order-invoice/${order._id}`,{responseType:'blob',withCredentials:true,timeout:15000});if(!response.headers['content-type']?.includes('application/pdf'))throw new Error('Invoice unavailable');const href=window.URL.createObjectURL(response.data),link=document.createElement('a');link.href=href;link.download=`PITBULL-${orderNumber(order)}-invoice.pdf`;link.click();setTimeout(()=>window.URL.revokeObjectURL(href),1000);}catch{toast.error('The invoice could not be downloaded. Please try again.');}finally{setInvoiceBusy(false);}};
   return <main className="po-page po-details"><nav className="po-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><Link to={listHref}>My orders</Link><span>/</span><span>Order #{orderNumber(order)}</span></nav>{preview&&<PreviewNote/>}<header className="po-detail-heading"><h1>Order#{orderNumber(order)}</h1><div><Status status={order.status}/><span>Placed on {dateText(order.createdAt)}</span><i>•</i><strong>Total: {money(order.totalPrice,order.currency)}</strong></div><button className="po-invoice" onClick={invoice} disabled={invoiceBusy}><Download size={15}/>{invoiceBusy?'Downloading…':'Invoice'}</button></header>
-    <div className="po-detail-grid"><div className="po-detail-main"><section className="po-panel po-delivery" id="delivery-status"><h2>Delivery Status</h2>{statusIndex>=0?<ol className="po-progress" style={{'--progress':`${statusIndex/4*100}%`}}>{stages.map((label,i)=><li key={label} className={i<=statusIndex?'is-complete':''} aria-current={i===statusIndex?'step':undefined}><span>{i<=statusIndex?<Check size={17}/>:i+1}</span><small>{label}</small></li>)}</ol>:<p className="po-special-status">{statusLabel(order.status)}</p>}<div className="po-tracking-summary"><div><p>{order.status==='delivered'?<>Delivered{delivered&&<> on <strong>{dateText(delivered)}</strong></>}</>:<>Estimated delivery: <strong>{dateText(order.deliveryDate)}</strong></>}</p><span>Tracking: {order.trackingId || 'Not yet assigned'}</span></div><button className="po-secondary" disabled={!order.trackingId||order.status==='delivered'} onClick={()=>dialog.current.showModal()}>Track shipment</button></div></section>
+    <div className="po-detail-grid"><div className="po-detail-main"><section className="po-panel po-delivery" id="delivery-status"><h2>Delivery Status</h2>{statusIndex>=0?<ol className="po-progress" style={{'--progress':`${statusIndex/4*100}%`}}>{stages.map((label,i)=><li key={label} className={i<=statusIndex?'is-complete':''} aria-current={i===statusIndex?'step':undefined}><span>{i<=statusIndex?<Check size={17}/>:i+1}</span><small>{label}</small></li>)}</ol>:<p className="po-special-status">{statusLabel(order.status)}</p>}<div className="po-tracking-summary"><div><p>{order.status==='delivered'?<>Delivered{delivered&&<> on <strong>{dateText(delivered)}</strong></>}</>:<>Estimated delivery: <strong>{dateText(order.deliveryDate)}</strong></>}</p><span>Tracking: {order.shipment?.awb || order.trackingId || 'Not yet assigned'}</span></div><button className="po-secondary" disabled={!order.shipment?.awb&&!order.trackingId} onClick={()=>{setTrackingOpen(true);dialog.current.showModal();}}>Track shipment</button></div></section>
     <section className="po-panel po-detail-products"><h2>Items in this order</h2>{order.products.map((item,i)=><article className="po-detail-item" key={i}><div className="po-detail-art">{imageFor(item.productId)?<img src={imageFor(item.productId)} alt={item.productId?.name}/>:<Package size={32}/>}</div><div className="po-detail-item-copy"><h3>{item.productId?.name||'Product unavailable'}</h3><p>{Object.entries(item.attributes).map(([k,v])=>`${k}: ${v}`).join(' | ')} | QTY: {item.quantity}</p><div><Link className="po-secondary" to={item.productId?._id?`/product/${item.productId._id}`:'/collections'}>View product</Link><button className="po-primary" disabled={buying} onClick={()=>buyAgain(order,navigate,setBuying,item)}>{buying?'Adding…':'Buy again'}</button></div></div><strong>{money(item.price*item.quantity,order.currency)}</strong></article>)}</section></div>
-    <aside className="po-detail-side"><section className="po-panel po-payment"><h2>Payment summary</h2><dl><div><dt>Subtotal</dt><dd>{money(order.subTotal,order.currency)}</dd></div>{order.discount>0&&<div className="po-discount"><dt>Discount</dt><dd>−{money(order.discount,order.currency)}</dd></div>}<div><dt>Shipping</dt><dd>{order.shipping===0?'FREE':money(order.shipping,order.currency)}</dd></div><div><dt>{preview?'Taxes (VAT included)':'Tax'}</dt><dd>{preview?'Included':money(order.tax,order.currency)}</dd></div></dl><div className="po-payment-total"><span>Total</span><strong>{money(order.totalPrice,order.currency)}</strong></div><p className={`po-payment-state ${order.paymentStatus==='success'?'is-paid':''}`}><BadgeCheck size={16}/>{order.paymentStatus==='success'?'Payment completed':order.paymentStatus==='refunded'?'Payment refunded':'Payment status not confirmed'}</p></section>
+    <aside className="po-detail-side"><section className="po-panel po-payment"><h2>Payment summary</h2><dl><div><dt>Subtotal</dt><dd>{money(order.subTotal,order.currency)}</dd></div>{order.discount>0&&<div className="po-discount"><dt>Discount</dt><dd>−{money(order.discount,order.currency)}</dd></div>}<div><dt>Shipping</dt><dd>{order.shipping===0?'FREE':money(order.shipping,order.currency)}</dd></div><div><dt>{preview || order.taxIncluded ? 'Tax included' : 'Tax'}</dt><dd>{preview?'Included':money(order.tax,order.currency)}</dd></div></dl><div className="po-payment-total"><span>Total</span><strong>{money(order.totalPrice,order.currency)}</strong></div><p className={`po-payment-state ${order.paymentStatus==='success'?'is-paid':''}`}><BadgeCheck size={16}/>{order.paymentStatus==='success'?'Payment completed':order.paymentStatus==='refunded'?'Payment refunded':'Payment status not confirmed'}</p></section>
     <section className="po-panel po-address"><h2>Delivery address</h2>{address.address?<address><strong>{[address.firstName,address.lastName].filter(Boolean).join(' ')}</strong><br/>{address.address}<br/>{address.pinCode} {address.city}{address.regionState&&`, ${address.regionState}`}<br/>{address.country}</address>:<p>Address details are unavailable.</p>}</section>
     <section className="po-panel po-billing"><h2>Billing info</h2><p>{billing.billingType==='business'?'Business':'Individual'} – {billing.company||[address.firstName,address.lastName].filter(Boolean).join(' ')||'Not provided'}</p><small>{billing.billingType==='business'?'VAT / Tax ID':'CF'}: {billing.vatId||billing.fiscalCode||'Not provided'}</small>{billing.sameBilling===false&&billing.billingAddress&&<p>{billing.billingAddress}</p>}</section>
-    <section className="po-panel po-help"><h2>Need help?</h2><p>Contact our technical support team regarding this order.</p><Link className="po-secondary" to={`/contact-us?order=${encodeURIComponent(orderNumber(order))}`}><Headphones size={15}/>Contact support</Link><Link className="po-faq" to="/contact-us">View FAQ</Link></section></aside></div>
-    <dialog ref={dialog} className="po-track-dialog"><button aria-label="Close shipment details" onClick={()=>dialog.current.close()}><X size={20}/></button><Truck size={30}/><h2>Shipment status</h2><p>{statusLabel(order.status)}</p><p>Tracking number: <strong>{order.trackingId}</strong></p><p>{preview?'This tracking information is sample data.':'Use this tracking number with your courier. Contact support for help with shipment updates.'}</p></dialog>
+    <section className="po-panel po-help">
+      <h2>Need help?</h2><p>Contact the PITBULL team about this order.</p>
+      {canRequestReturn && <button className="po-primary" onClick={() => {
+        setReturnError("");
+        returnDialog.current.querySelector("form").reset();
+        returnDialog.current.showModal();
+      }}>Request a return</button>}
+      <Link className="po-secondary" to={`/contact-us?order=${encodeURIComponent(orderNumber(order))}`}><Headphones size={15}/>Contact support</Link>
+      <Link className="po-faq" to="/return-policy">Shipping and returns</Link>
+    </section></aside></div>
+    <dialog ref={returnDialog} className="po-track-dialog po-return-dialog" aria-labelledby="po-return-title"
+      onCancel={(event) => { if (returnBusy) event.preventDefault(); }}>
+      <button type="button" aria-label="Close return request" disabled={returnBusy} onClick={() => returnDialog.current.close()}><X size={20}/></button>
+      <h2 id="po-return-title">Request a return</h2>
+      <form onSubmit={submitReturn}>
+        <label htmlFor="po-return-reason">Reason for returning order #{orderNumber(order)}</label>
+        <textarea id="po-return-reason" name="reason" rows={4} maxLength={1000} required disabled={returnBusy} />
+        {returnError && <p role="alert">{returnError}</p>}
+        <button className="po-primary" type="submit" disabled={returnBusy}>{returnBusy ? "Submitting…" : "Submit return request"}</button>
+      </form>
+    </dialog>
+    <dialog ref={dialog} onClose={()=>setTrackingOpen(false)} className="po-track-dialog"><button aria-label="Close shipment details" onClick={()=>dialog.current.close()}><X size={20}/></button><Truck size={30}/><h2>Shipment status</h2><p>{statusLabel(order.status)}</p><p>Tracking number: <strong>{order.shipment?.awb || order.trackingId}</strong></p>{order.shipment?.awb && <CourierStatus orderId={order._id} active={trackingOpen} />}<p>{preview?'This tracking information is sample data.':'Use this tracking number with your courier. Contact support for help with shipment updates.'}</p></dialog>
   </main>;
 }

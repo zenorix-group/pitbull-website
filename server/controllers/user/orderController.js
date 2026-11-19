@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const Cart = require("../../model/cartModel");
+const { isCouponAvailable } = require("../../util/couponAvailability");
 const mongoose = require("mongoose");
 const Address = require("../../model/addressModel");
 const Order = require("../../model/orderModel");
@@ -141,7 +142,8 @@ const createOrder = async (req, res) => {
       return res.status(400).json({ error: "Cash on Delivery is currently unavailable." });
     }
 
-    const addressData = await Address.findOne({ _id: address });
+    const addressData = await Address.findOne({ _id: address, user: _id });
+    if (!addressData) throw new Error("Select a delivery address from your account.");
 
     const cart = await Cart.findOne({ user: _id }).populate("items.product", {
       name: 1,
@@ -158,11 +160,7 @@ const createOrder = async (req, res) => {
         let isValid = true;
 
         if (appliedCoupon) {
-          if (!appliedCoupon.isActive) {
-            isValid = false;
-          } else if (appliedCoupon.expirationDate && new Date(appliedCoupon.expirationDate) <= currentDate) {
-            isValid = false;
-          } else if (appliedCoupon.maximumUses !== null && appliedCoupon.maximumUses !== undefined && appliedCoupon.used >= appliedCoupon.maximumUses) {
+          if (!isCouponAvailable(appliedCoupon, currentDate)) {
             isValid = false;
           } else if (appliedCoupon.isFirstOrder) {
             const User = require("../../model/userModel");
@@ -531,7 +529,7 @@ const cancelOrder = async (req, res) => {
     const { id } = req.params;
     const { reason } = req.body;
 
-    let find = {};
+    const find = { user: req.user._id };
 
     if (mongoose.Types.ObjectId.isValid(id)) {
       find._id = id;
@@ -539,9 +537,11 @@ const cancelOrder = async (req, res) => {
       find.orderId = id;
     }
 
-    const orderDetails = await Order.findOne(find).populate(
-      "products.productId"
-    );
+    const orderDetails = await Order.findOne(find).populate("products.productId").populate("user", "email firstName lastName");
+    if (!orderDetails) return res.status(404).json({ error: "Order not found." });
+    if (orderDetails.currency && orderDetails.currency !== "INR") {
+      return res.status(409).json({ error: "Contact store support to cancel this order and arrange a refund in the original currency." });
+    }
 
     // Do not allow cancellation if order has already been shipped or beyond
     const nonCancellableStatuses = [
@@ -575,11 +575,11 @@ const cancelOrder = async (req, res) => {
       find,
       {
         $set: {
-          status: "cancelled",
+          status: "canceled",
         },
         $push: {
           statusHistory: {
-            status: "cancelled",
+            status: "canceled",
             date: Date.now(),
             reason: reason,
           },
@@ -612,17 +612,12 @@ const cancelOrder = async (req, res) => {
     }
 
     // Determine admin email dynamically based on role
-    const adminEmail = req.user?.email; // Assuming req.user contains the logged-in user's details
-    const adminName = req.user?.role === 'superadmin' ? 'Super Admin' : 'Admin';
-
-    if (!adminEmail) {
-      console.error('Admin email not found. Cannot send admin notification.');
-      return;
-    }
+    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+    const adminName = "Admin";
 
     // Send admin order notification
     try {
-      await sendAdminOrderCancelledMail(adminEmail, {
+      if (adminEmail) await sendAdminOrderCancelledMail(adminEmail, {
         adminName,
         orderNumber: orderDetails?.orderId || orderDetails?._id,
         customerName: `${orderDetails?.user?.firstName || ''} ${orderDetails?.user?.lastName || ''}`.trim(),
@@ -713,8 +708,11 @@ const cancelOrder = async (req, res) => {
 const requestReturn = async (req, res) => {
   try {
     const { id } = req.params;
-    const { reason } = req.body;
-    let find = {};
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    if (!reason || reason.length > 1000) {
+      return res.status(400).json({ error: "Enter a return reason of up to 1,000 characters." });
+    }
+    const find = { user: req.user._id, status: "delivered" };
 
     if (mongoose.Types.ObjectId.isValid(id)) {
       find._id = id;
@@ -725,7 +723,7 @@ const requestReturn = async (req, res) => {
     // Find the order first to validate delivery date
     const order = await Order.findOne(find);
     if (!order) {
-      throw new Error("Order not found");
+      return res.status(404).json({ error: "Delivered order not found." });
     }
 
     // Determine delivered date from statusHistory (use latest 'delivered' entry if present)
@@ -773,10 +771,16 @@ const requestReturn = async (req, res) => {
       { new: true }
     );
 
+    if (!updated) {
+      return res.status(409).json({ error: "Your order status changed. Refresh the order to see the latest status." });
+    }
+
+    res.status(200).json({ order: updated });
+
     // Send return request email
     try {
-      const recipient = order?.user?.email;
-      const customerName = `${order?.user?.firstName || ''} ${order?.user?.lastName || ''}`.trim();
+      const recipient = req.user.email;
+      const customerName = [req.user.firstName, req.user.lastName].filter(Boolean).join(" ");
       const productName = order?.products?.[0]?.productId?.name || '';
 
       if (recipient) {
@@ -794,13 +798,14 @@ const requestReturn = async (req, res) => {
 
     // Send admin return request email
     try {
-      const adminEmail = req.user?.email; // Assuming req.user contains the logged-in user's details
-      const adminName = req.user?.role === 'superadmin' ? 'Super Admin' : 'Admin';
+      const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+      if (!adminEmail) return;
+      const adminName = "PITBULL team";
 
       await sendAdminReturnRequestMail(adminEmail, {
         adminName,
         orderNumber: order?.orderId || order?._id,
-        customerName: `${order?.user?.firstName || ''} ${order?.user?.lastName || ''}`.trim(),
+        customerName: [req.user.firstName, req.user.lastName].filter(Boolean).join(" "),
         productName: order?.products?.[0]?.productId?.name || '',
         reasonForReturn: reason,
         returnDate: new Date().toISOString(),
@@ -808,10 +813,9 @@ const requestReturn = async (req, res) => {
     } catch (err) {
       console.error('Failed to send admin return request email', err);
     }
-
-    res.status(200).json({ order: updated });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error("Return request failed:", error);
+    if (!res.headersSent) res.status(500).json({ error: "Could not submit your return request." });
   }
 };
 
@@ -913,7 +917,7 @@ const buyNow = async (req, res) => {
 
     // Request Body
 
-    const addressData = await Address.findOne({ _id: address });
+    const addressData = await Address.findOne({ _id: address, user: _id });
     if (!addressData) {
       throw Error("Address cannot be found");
     }
@@ -935,17 +939,10 @@ const buyNow = async (req, res) => {
         throw Error("Coupon not found!!");
       }
 
-      if (!coupon.isActive) {
-        throw Error("Coupon is inactive");
-      }
-
-      if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) {
-        throw Error("Coupon has expired");
-      }
-
-      if (coupon.maximumUses !== null && coupon.maximumUses !== undefined && coupon.used >= coupon.maximumUses) {
-        throw Error("Coupon Usage Limit Reached");
-      }
+      if (!coupon.isActive) throw Error("Coupon is inactive");
+      if (coupon.startDate && new Date(coupon.startDate) > currentDate) throw Error("This promotion has not started yet");
+      if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) throw Error("Coupon has expired");
+      if (Number(coupon.maximumUses) > 0 && coupon.used >= coupon.maximumUses) throw Error("Coupon Usage Limit Reached");
 
       if (coupon.isFirstOrder) {
         const User = require("../../model/userModel");

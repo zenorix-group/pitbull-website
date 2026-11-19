@@ -1,120 +1,59 @@
 const Address = require("../../model/addressModel");
 const mongoose = require("mongoose");
-const jwt = require("jsonwebtoken");
 
-const getAddresses = async (req, res) => {
-  try {
-    const token = req.cookies.user_token;
+const fields = ["firstName", "lastName", "companyName", "address", "country", "regionState", "city", "pinCode", "email", "phoneNumber"];
 
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid user Id!!!");
+function addressInput(body) {
+  const input = {};
+  for (const field of fields) {
+    if (!Object.hasOwn(body, field)) continue;
+    const value = body[field];
+    if (typeof value === "string" || (field === "pinCode" && typeof value === "number")) {
+      input[field] = String(value).trim();
+    } else {
+      throw new Error("Address fields must contain text.");
     }
-
-    const addresses = await Address.find({ user: _id });
-
-    if (!addresses) {
-      throw Error("No address found");
-    }
-
-    res.status(200).json({ addresses });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
   }
-};
+  return input;
+}
 
-const getAddress = async (req, res) => {
+async function getAddresses(req, res) {
   try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw Error("Invalid Address Id!!!");
-    }
-
-    const address = await Address.findOne({ _id: id });
-
-    if (!address) {
-      throw Error("Address not found");
-    }
-
-    res.status(200).json({ address });
+    const addresses = await Address.find({ user: req.user._id });
+    return res.json({ addresses });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error("Could not load customer addresses:", error.message);
+    return res.status(503).json({ error: "Addresses are temporarily unavailable." });
   }
-};
+}
 
-const deleteAddress = async (req, res) => {
+function withOwnedAddress(action) {
+  return async (req, res) => {
+    const id = req.params.id;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: "Address not found" });
+    try {
+      const address = await action({ _id: id, user: req.user._id }, req.body);
+      if (!address) return res.status(404).json({ error: "Address not found" });
+      return res.json({ address });
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
+  };
+}
+
+const getAddress = withOwnedAddress(filter => Address.findOne(filter));
+const deleteAddress = withOwnedAddress(filter => Address.findOneAndDelete(filter));
+const updateAddress = withOwnedAddress((filter, body) => Address.findOneAndUpdate(
+  filter, { $set: addressInput(body || {}) }, { new: true, runValidators: true }
+));
+
+async function createAddress(req, res) {
   try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw Error("Invalid Address Id!!!");
-    }
-
-    const address = await Address.findByIdAndDelete(id);
-
-    res.status(200).json({ address });
+    const address = await Address.create({ ...addressInput(req.body || {}), user: req.user._id });
+    return res.json({ address });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return res.status(400).json({ error: error.message });
   }
-};
+}
 
-const createAddress = async (req, res) => {
-  try {
-    const token = req.cookies.user_token;
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid user Id!!!");
-    }
-    const body = req.body;
-
-    const address = await Address.create({ ...body, user: _id });
-
-    res.status(200).json({ address });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-const updateAddress = async (req, res) => {
-  try {
-    const body = req.body;
-
-    const token = req.cookies.user_token;
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid user Id!!!");
-    }
-
-    const exists = await Address.findOne({ user: _id });
-    if (!exists) {
-      throw Error("Address doesn't exists");
-    }
-
-    const address = await Address.findOneAndUpdate(
-      { user: _id },
-      {
-        $set: {
-          ...body,
-        },
-      },
-      {
-        new: true,
-      }
-    );
-    res.status(200).json({ address });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-};
-
-module.exports = {
-  getAddresses,
-  getAddress,
-  createAddress,
-  deleteAddress,
-  updateAddress,
-};
+module.exports = { getAddresses, getAddress, deleteAddress, createAddress, updateAddress };

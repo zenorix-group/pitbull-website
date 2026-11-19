@@ -1,19 +1,10 @@
-const jwt = require("jsonwebtoken");
-const User = require("../model/userModel");
-
 // permission: a string like 'products:add' or 'categories:edit'
 const requirePermission = (permission) => {
   return async (req, res, next) => {
     try {
-      const token = req.cookies && req.cookies.user_token;
-      if (!token) return res.status(401).json({ error: "Not authenticated" });
-
-      const { _id } = jwt.verify(token, process.env.SECRET);
-      const user = await User.findById(_id, { password: 0 });
+      const user = req.user;
       if (!user) return res.status(401).json({ error: "User not found" });
-
-      // attach user to request for handlers that may need it
-      req.user = user;
+      if (!user.isActive) return res.status(403).json({ error: "Account is disabled" });
 
       // superAdmin bypasses permission checks
       if (user.role === "superAdmin") return next();
@@ -22,11 +13,14 @@ const requirePermission = (permission) => {
         return res.status(403).json({ error: "Forbidden" });
       }
 
-      if (user.permissions.includes(permission)) return next();
+      const section = permission.split(":")[0];
+      if (user.permissions.includes(permission) || user.permissions.includes(section)) {
+        return next();
+      }
 
       return res.status(403).json({ error: "Forbidden" });
     } catch (err) {
-      return res.status(401).json({ error: "Authentication failed" });
+      return res.status(500).json({ error: "Permission check failed" });
     }
   };
 };

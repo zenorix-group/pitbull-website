@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AiOutlinePlus } from "react-icons/ai";
-import { FiDownload } from "react-icons/fi";
+import { FiDownload, FiUpload } from "react-icons/fi";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { getProducts } from "../../../../redux/actions/admin/productActions";
@@ -14,6 +14,7 @@ import RangeDatePicker from "../../../../components/RangeDatePicker";
 import ClearFilterButton from "../../Components/ClearFilterButton";
 import Modal from "../../../../components/Modal";
 import ProductExportModal from "../../Components/ExportModal/ProductExportModal";
+import ProductImportModal from "../../Components/ImportModal/ProductImportModal";
 
 const TotalProductsCard = ({ total }) => {
   return (
@@ -37,6 +38,7 @@ const Products = () => {
   // Export modal
   const [showExportModal, setShowExportModal] = useState(false);
   const toggleExportModal = () => setShowExportModal((prev) => !prev);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   // Filteration
   const [startingDate, setStartingDate] = useState("");
@@ -99,6 +101,7 @@ const Products = () => {
       {showExportModal && (
         <Modal tab={<ProductExportModal toggleExportModal={toggleExportModal} />} />
       )}
+      {showImportModal && <Modal tab={<ProductImportModal onClose={() => setShowImportModal(false)} onImported={() => dispatch(getProducts(searchParams.toString()))} />} />}
   <div className="p-5 w-full min-h-screen overflow-x-hidden md:overflow-visible text-sm">
         <SearchBar
           handleClick={handleFilter}
@@ -117,6 +120,13 @@ const Products = () => {
             >
               <AiOutlinePlus />
               Add Product
+            </button>
+            <button
+              className="admin-button-fl w-full md:w-auto bg-lime-300 hover:bg-lime-200 active:bg-lime-400 text-black flex items-center gap-1.5"
+              onClick={() => setShowImportModal(true)}
+            >
+              <FiUpload />
+              Import
             </button>
             <button
               className="admin-button-fl w-full md:w-auto bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-black flex items-center gap-1.5"
@@ -163,7 +173,8 @@ const Products = () => {
               <table className="w-full">
                 <thead className="font-normal">
                   <tr className="border-b border-gray-200">
-                    <th className="admin-table-head w-3/12">Name</th>
+                    <th className="admin-table-head w-2/12">Name</th>
+                    <th className="admin-table-head w-1/12">SKU</th>
                     <th className="admin-table-head w-3/12">Description</th>
                     <th className="admin-table-head w-1/12">Category</th>
                     <th className="admin-table-head w-1/12">Quantity</th>

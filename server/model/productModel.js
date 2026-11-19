@@ -9,6 +9,14 @@ const productsSchema = new Schema(
       required: [true, "Product name is required"],
       trim: true,
     },
+    sku: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 80,
+      sparse: true,
+      unique: true,
+    },
     managerId: {
       type: String,
       required: [false, "Manager ID is required"],
@@ -30,6 +38,7 @@ const productsSchema = new Schema(
       required: [true, "Stock quantity is required"],
       min: [0, "Stock quantity cannot be negative"],
     },
+    shippingWeightGrams: { type: Number, min: 1, max: 100000, validate: value => value == null || Number.isInteger(value) },
     category: {
       type: Schema.Types.ObjectId,
       ref: Category,
@@ -164,7 +173,9 @@ const productsSchema = new Schema(
 productsSchema.index({ name: 1 });
 productsSchema.index({ category: 1 });
 productsSchema.index({ status: 1 });
+productsSchema.index({ status: 1, createdAt: -1, _id: 1 });
 productsSchema.index({ price: 1 });
+productsSchema.index({ stockQuantity: 1, _id: 1 });
 
 const Products = mongoose.model("Products", productsSchema);
 

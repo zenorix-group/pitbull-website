@@ -1,6 +1,7 @@
 const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
+const { randomUUID } = require("node:crypto");
 
 // Use memory storage so we can optionally upload to Cloudinary ourselves.
 const storage = multer.memoryStorage();
@@ -90,12 +91,36 @@ function createHandler(multerHandler) {
   };
 }
 
+const reviewImages = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 3, fields: 8, fieldSize: 8192 },
+}).array("images", 3);
+const receiveReview = createHandler((req, res, next) => {
+  reviewImages(req, res, (error) => {
+    if (error) return res.status(400).json({ error: "Upload up to three review photos of 5 MB each." });
+    if (req.files?.length && !req.user) {
+      return res.status(400).json({ error: "Sign in to attach photos to your review." });
+    }
+    for (const file of req.files || []) {
+      const bytes = file.buffer;
+      let extension;
+      if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) extension = "jpg";
+      if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) extension = "png";
+      if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") extension = "webp";
+      if (!extension) return res.status(400).json({ error: "Use JPEG, PNG or WebP review photos." });
+      file.originalname = `${randomUUID()}.${extension}`;
+    }
+    return next();
+  });
+});
+
 // Export an object that mimics the common multer API used across the codebase
 const upload = {
   any: () => createHandler(uploadMiddleware.any()),
   single: (field) => createHandler(uploadMiddleware.single(field)),
   array: (field, maxCount) => createHandler(uploadMiddleware.array(field, maxCount)),
   fields: (fields) => createHandler(uploadMiddleware.fields(fields)),
+  review: receiveReview,
 };
 
 module.exports = upload;

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   AiOutlineLock,
   AiOutlineUser,
@@ -14,9 +14,12 @@ import * as Yup from "yup";
 import InputWithIcon from "../../../../components/InputWithIcon";
 import PasswordInputWithIcon from "../../../../components/PasswordInputWithIcon";
 import BreadCrumbs from "../../Components/BreadCrumbs";
+import StaffPermissions from "./StaffPermissions";
 
 const CreateAdmin = () => {
   const { loading, error } = useSelector((state) => state.admins);
+  const [selectedPermissions, setSelectedPermissions] = useState([]);
+  const [formError, setFormError] = useState("");
 
   const navigate = useNavigate();
 
@@ -50,33 +53,32 @@ const CreateAdmin = () => {
   const dispatch = useDispatch();
 
   const handleCreateAdmin = async (value) => {
-    const formData = new FormData();
-
-    formData.append("firstName", value.firstName);
-    formData.append("lastName", value.lastName);
-    formData.append("email", value.email);
-    formData.append("password", value.password);
-    formData.append("passwordAgain", value.passwordAgain);
-    formData.append("phoneNumber", value.phoneNumber);
-
-    dispatch(createNewAdmin(formData)).then(() => {
-      navigate(-1);
-    });
+    setFormError("");
+    if (!selectedPermissions.length) {
+      setFormError("Select at least one permission for this staff account.");
+      return;
+    }
+    try {
+      await dispatch(createNewAdmin({ ...value, permissions: selectedPermissions })).unwrap();
+      navigate("/admin/manageAdmins");
+    } catch (createError) {
+      setFormError(createError?.message || (typeof createError === "string" ? createError : "Could not create staff account."));
+    }
   };
 
   return (
   <div className="p-5 w-full min-h-screen overflow-x-hidden md:overflow-visible text-sm">
   <div className="flex flex-col md:flex-row justify-between items-start md:items-center text-sm font-semibold gap-3 md:gap-0">
         <div>
-          <h1 className="font-bold text-2xl">Manage Admins</h1>
+          <h1 className="font-bold text-2xl">Create staff account</h1>
           <BreadCrumbs
-            list={["Dashboard", "Admins List", "Create new Admin"]}
+            list={["Dashboard", "Staff accounts", "Create staff account"]}
           />
         </div>
         <div className="flex flex-wrap gap-3">
           <button
             className="admin-button-fl w-full md:w-auto bg-gray-200 text-blue-700"
-            onClick={() => navigate(-1)}
+            onClick={() => navigate("/admin/manageAdmins")}
           >
             <AiOutlineClose />
             Cancel
@@ -90,8 +92,7 @@ const CreateAdmin = () => {
           </button> */}
         </div>
       </div>
-      <div className="w-2/5 mx-auto">
-        <h1 className="text-2xl my-5 font-bold">Create a new Admin</h1>
+      <div className="mx-auto mt-5 max-w-xl">
         <Formik
           initialValues={initialValues}
           onSubmit={handleCreateAdmin}
@@ -134,14 +135,15 @@ const CreateAdmin = () => {
               name="phoneNumber"
               placeholder="Enter your phone number"
             />
+            <StaffPermissions selected={selectedPermissions} onChange={setSelectedPermissions} disabled={loading} />
             <button
               type="submit"
               className="btn-blue text-white w-full my-3"
               disabled={loading}
             >
-              {loading ? "Loading..." : "Sign Up"}
+              {loading ? "Creating…" : "Create account"}
             </button>
-            {error && <p className="my-2 text-black">{error}</p>}
+            {(formError || error) && <p role="alert" className="my-2 text-red-700">{formError || error}</p>}
           </Form>
         </Formik>
       </div>

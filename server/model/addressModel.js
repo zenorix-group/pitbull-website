@@ -28,7 +28,9 @@ const AddressSchema = new Schema({
     type: String,
   },
   pinCode: {
-    type: Number,
+    type: String,
+    trim: true,
+    maxlength: 20,
   },
   email: {
     type: String,

@@ -3,6 +3,7 @@ import logo from "../../../assets/pitbull-admin-logo.png";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Home,
+  BarChart3,
   Package,
   Grid3X3,
   ShoppingBag,
@@ -16,6 +17,7 @@ import {
   Image,
   Clock,
   Settings as SettingsIcon
+  , BriefcaseBusiness
 } from "lucide-react";
 import { Megaphone } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -34,7 +36,7 @@ const SideNavbar = () => {
   // Fetch unread order count for super admin
   useEffect(() => {
     const fetchUnreadCount = async () => {
-      if (user?.role === "superAdmin") {
+      if (user?.role === "superAdmin" && !user.preview) {
         try {
           const res = await axios.get(`${URL}/admin/unread-orders-count`, {
             withCredentials: true,
@@ -56,6 +58,10 @@ const SideNavbar = () => {
   }, [user, location.pathname]);
 
   const handleLogout = async () => {
+    if (user?.preview) {
+      navigate("/", { replace: true });
+      return;
+    }
     try {
       await dispatch(logout()).unwrap();
     } finally {
@@ -70,8 +76,8 @@ const SideNavbar = () => {
   // Determine if a sidebar item should be visible for the current user
   const isVisible = (key) => {
     if (!user) return false;
-    if (user.role === "superAdmin" || user.role === "admin") return true;
-    if (key === "dashboard" || key === "settings") return true;
+    if (user.role === "superAdmin") return true;
+    if (key === "settings") return false;
     if (!user.permissions || !Array.isArray(user.permissions)) return false;
     // allow section-level permission (e.g., 'products') or action-level ('products:add')
     if (user.permissions.includes(key)) return true;
@@ -158,6 +164,22 @@ const SideNavbar = () => {
               </div>
             )}
           </NavLink>
+
+          {isVisible("reports") && (
+            <NavLink
+              to="/admin/reports"
+              className={({ isActive }) =>
+                `flex items-center rounded-lg text-sm font-medium transition-colors ${isExpanded
+                  ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"
+                } ${isActive ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`
+              }
+              aria-label="Reports"
+              title={!isExpanded ? "Reports" : undefined}
+            >
+              <BarChart3 size={20} className="flex-shrink-0" />
+              {isExpanded && <span>Reports</span>}
+            </NavLink>
+          )}
 
           {isVisible("products") && (
             <NavLink
@@ -356,6 +378,30 @@ const SideNavbar = () => {
             </NavLink>
           )}
 
+          {isVisible("enquiries") && (
+            <NavLink
+              to="/admin/enquiries"
+              className={({ isActive }) =>
+                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
+                  ? 'gap-3 px-4 py-2.5'
+                  : 'justify-center px-2 py-3'
+                } ${isActive
+                  ? "bg-gray-100 text-gray-900"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`
+              }
+              title={!isExpanded ? "Business Enquiries" : ""}
+            >
+              <BriefcaseBusiness size={20} className="flex-shrink-0" />
+              {isExpanded && <span>Business Enquiries</span>}
+              {!isExpanded && (
+                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                  Business Enquiries
+                </div>
+              )}
+            </NavLink>
+          )}
+
           {isVisible("banners") && (
             <NavLink
               to="/admin/banner"
@@ -452,6 +498,26 @@ const SideNavbar = () => {
             </NavLink>
           )}
 
+          {user?.role === "superAdmin" && (
+            <NavLink
+              to="/admin/manageAdmins"
+              aria-label="Staff accounts"
+              title={isExpanded ? undefined : "Staff accounts"}
+              className={`flex items-center rounded-lg text-sm font-medium ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
+            >
+              <Users size={20} className="flex-shrink-0" />
+              {isExpanded && <span>Staff accounts</span>}
+            </NavLink>
+          )}
+          <NavLink
+            to="/admin/help"
+            aria-label="Staff guide"
+            title={isExpanded ? undefined : "Staff guide"}
+            className={`flex items-center rounded-lg text-sm font-medium ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
+          >
+            <HelpCircle size={20} className="flex-shrink-0" />
+            {isExpanded && <span>Staff guide</span>}
+          </NavLink>
         </nav>
 
         {/* Bottom section with logout */}
@@ -465,7 +531,7 @@ const SideNavbar = () => {
             title={!isExpanded ? "Logout" : ""}
           >
             <LogOut size={20} className="flex-shrink-0" />
-            {isExpanded && <span>Logout</span>}
+            {isExpanded && <span>{user?.preview ? "Back to storefront" : "Logout"}</span>}
             {!isExpanded && (
               <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                 Logout

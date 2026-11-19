@@ -142,6 +142,8 @@ const PendingOrders = () => {
                   </div>
                 )}
 
+                {selectedOrder.checkoutIssue && <p role="alert" className="text-sm text-red-600">{selectedOrder.checkoutIssue}</p>}
+                {selectedOrder.capturedPaymentId && <p className="text-sm text-gray-600">Captured payment {selectedOrder.capturedPaymentId}</p>}
                 {/* Additional Notes */}
                 {selectedOrder.payload?.notes && (
                   <div>
@@ -164,7 +166,7 @@ const PendingOrders = () => {
                   className="px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-xl transition-colors flex items-center gap-1.5"
                 >
                   <AiOutlineCheck size={16} />
-                  Confirm Order
+                  Verify payment and confirm
                 </button>
               </div>
             </div>

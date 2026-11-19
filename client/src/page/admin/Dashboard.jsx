@@ -1,22 +1,18 @@
-import React, { useEffect } from "react";
+import React from "react";
 import SideNavbar from "./Components/SideNavbar";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 import SmallDeviceNavbar from "./Components/SmallDeviceNavbar";
 
 const Dashboard = () => {
-  const { user } = useSelector((state) => state.user);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!user) {
-      navigate("/");
-    }
-  }, [user]);
+  const { user, loading } = useSelector((state) => state.user);
+  if (!user && (loading || localStorage.getItem("token"))) return <p role="status">Checking your session…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!["admin", "superAdmin"].includes(user.role)) return <Navigate to="/" replace />;
 
   return (
     <div className="pitbull-admin flex lg:flex-row flex-col h-screen overflow-hidden bg-gray-50">
-      {import.meta.env.VITE_DEMO_MODE === "true" && (
+      {user.preview && (
         <div className="pitbull-admin-demo-banner fixed top-0 left-0 right-0 z-50 px-4 py-2 text-center text-xs font-semibold shadow-sm">
           DEMO PREVIEW — authentication and database actions are disabled
         </div>

@@ -57,6 +57,7 @@ const TableRow = ({ index, length, product }) => {
         </div>
         <p className="line-clamp-1">{product.name}</p>
       </td>
+      <td className="admin-table-row text-xs font-mono">{product.sku || "—"}</td>
       <td className="admin-table-row">
         <div className="line-clamp-2">{product.description}</div>
       </td>

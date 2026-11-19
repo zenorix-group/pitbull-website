@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { commonRequest, URL } from "@/Common/api";
 import { getImageUrl } from "@/Common/functions";
@@ -234,7 +235,7 @@ const Settings = () => {
   return (
     <div className="p-6 bg-gray-50 min-h-screen space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-black text-white rounded-2xl shadow-sm">
             <SettingsIcon size={24} />
@@ -245,6 +246,16 @@ const Settings = () => {
           </div>
         </div>
       </div>
+
+      <Link to="/admin/settings/markets" className="inline-flex rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-900">
+        Delivery markets
+      </Link>
+      <Link to="/admin/settings/rewards" className="ml-2 inline-flex rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-900">
+        Rewards and referrals
+      </Link>
+      <Link to="/admin/settings/cart-recovery" className="ml-2 inline-flex rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-900">
+        Cart recovery
+      </Link>
 
       {/* Settings Controls (Toggles) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

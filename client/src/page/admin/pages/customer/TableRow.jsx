@@ -48,7 +48,7 @@ const TableRow = ({ isLast, customer, toggleBlockUnBlockModal }) => {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              toggleBlockUnBlockModal({ id: customer._id, status: customer.isActive, role: customer.role });
+              toggleBlockUnBlockModal({ id: customer._id, status: customer.isActive, role: customer.role, permissions: customer.permissions || [] });
             }}
             className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
             aria-label="Edit user"

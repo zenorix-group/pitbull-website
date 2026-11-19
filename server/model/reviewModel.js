@@ -26,6 +26,11 @@ const reviewSchema = new Schema(
       ref: Product,
       required: [true, "Product reference is required"],
     },
+    order: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+    },
+    verifiedPurchase: { type: Boolean, default: false },
     rating: {
       type: Number,
       required: [true, "Rating is required"],
@@ -58,5 +63,9 @@ const reviewSchema = new Schema(
     timestamps: true
   }
 );
+
+reviewSchema.index({ product: 1, createdAt: -1, _id: -1 });
+reviewSchema.index({ product: 1, user: 1 });
+reviewSchema.index({ product: 1, order: 1 });
 
 module.exports = mongoose.model("Review", reviewSchema);

@@ -31,7 +31,9 @@ const AddressSchema = new Schema({
     type: String,
   },
   pinCode: {
-    type: Number,
+    type: String,
+    trim: true,
+    maxlength: 20,
   },
   email: {
     type: String,
@@ -133,6 +135,31 @@ const OrderSchema = new Schema(
     guestPhone: {
       type: String,
     },
+    currency: {
+      type: String,
+      default: "INR",
+    },
+    marketCountry: {
+      type: String,
+    },
+    shipment: {
+      provider: String,
+      courierId: Number,
+      carrier: String,
+      estimatedDays: Number,
+      awb: String,
+    },
+    exchangeRate: {
+      type: Number,
+    },
+    taxIncluded: {
+      type: Boolean,
+      default: false,
+    },
+    taxRate: {
+      type: Number,
+    },
+    rewardsProcessedAt: Date,
     trackingId: {
       type: String,
       default: ""
@@ -233,59 +260,34 @@ const OrderSchema = new Schema(
   { timestamps: true }
 );
 
-// Order ID generation + Invoice Number (B2C/XXX/YY-YY)
-OrderSchema.pre("save", async function (next) {
-  if (!this.isNew) {
-    return next();
-  }
+OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ status: 1, rewardsProcessedAt: 1, createdAt: 1 });
+OrderSchema.index({ "address.email": 1, createdAt: -1 });
+OrderSchema.index({ user: 1, createdAt: -1 });
+OrderSchema.index({ "shipment.awb": 1 }, {
+  unique: true, partialFilterExpression: { "shipment.awb": { $type: "string" } },
+});
 
-  try {
-    // ── orderId (numeric, sequential, never resets) ──
-    const counter = await Counter.findOne({ model: "Order", field: "orderId" });
+async function allocateSequence(model, field, first, session) {
+  const counter = await Counter.findOneAndUpdate(
+    { model },
+    [{ $set: { field, count: { $add: [{ $ifNull: ["$count", first - 1] }, 1] } } }],
+    { upsert: true, new: true, session, setDefaultsOnInsert: false },
+  );
+  return counter.count;
+}
 
-    if (counter) {
-      this.orderId = counter.count + 1;
-      counter.count += 1;
-      await counter.save();
-    } else {
-      await Counter.create({ model: "Order", field: "orderId" });
-      this.orderId = 1000;
-    }
+OrderSchema.pre("save", async function assignOrderNumbers() {
+  if (!this.isNew) return;
+  const session = this.$session();
+  this.orderId = await allocateSequence("Order", "orderId", 1000, session);
 
-    // ── invoiceNumber — B2C/XXX/YY-YY (resets every April 1) ──
-    const now = new Date();
-    const month = now.getMonth(); // 0-indexed (0 = Jan, 3 = Apr)
-    const year = now.getFullYear();
-    // Financial year starts April 1
-    // If month >= 3 (April+), FY = year – (year+1), e.g. 2025-26
-    // If month < 3 (Jan-Mar), FY = (year-1) – year, e.g. 2025-26 for Jan 2026
-    const fyStart = month >= 3 ? year : year - 1;
-    const fyEnd = fyStart + 1;
-    const fyLabel = `${String(fyStart).slice(-2)}-${String(fyEnd).slice(-2)}`; // e.g. "25-26"
-    const counterKey = `Invoice_FY_${fyLabel}`; // unique per financial year
-
-    let invCounter = await Counter.findOne({ model: counterKey, field: "invoiceSeq" });
-
-    let seq;
-    if (invCounter) {
-      seq = invCounter.count + 1;
-      invCounter.count = seq;
-      await invCounter.save();
-    } else {
-      // First invoice of this financial year — start at 1
-      seq = 1;
-      await Counter.create({ model: counterKey, field: "invoiceSeq", count: 1 });
-    }
-
-    // Pad sequence to 3 digits (001, 002, … 999, 1000+)
-    const seqStr = String(seq).padStart(3, "0");
-    const prefix = "BMCW";
-    this.invoiceNumber = `${prefix}/${seqStr}/${fyLabel}`;
-
-    return next();
-  } catch (error) {
-    return next(error);
-  }
+  // Invoice numbering starts over on April 1 each year.
+  const now = new Date();
+  const fiscalYear = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
+  const fiscalLabel = `${String(fiscalYear).slice(-2)}-${String(fiscalYear + 1).slice(-2)}`;
+  const invoice = await allocateSequence(`Invoice_FY_${fiscalLabel}`, "invoiceSeq", 1, session);
+  this.invoiceNumber = `BMCW/${String(invoice).padStart(3, "0")}/${fiscalLabel}`;
 });
 
 module.exports = mongoose.model("Order", OrderSchema);

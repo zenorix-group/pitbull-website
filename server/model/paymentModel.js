@@ -25,6 +25,8 @@ const paymentSchema = new Schema(
     razorpay_signature: {
       type: String,
     },
+    amount: Number,
+    currency: String,
     status: {
       type: String,
       required: true,
@@ -40,4 +42,5 @@ const paymentSchema = new Schema(
   { timestamps: true }
 );
 
+paymentSchema.index({ order: 1, status: 1 });
 module.exports = mongoose.model("Payment", paymentSchema);

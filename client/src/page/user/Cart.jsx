@@ -87,16 +87,16 @@ const Cart = () => {
   };
 
   // Deleting one product
-  const [productId, setProductId] = useState("");
+  const [selectedItem, setSelectedItem] = useState(null);
   const dispatchDeleteProduct = () => {
-    dispatch(deleteOneProduct({ cartId, productId }));
+    dispatch(deleteOneProduct({ cartId, productId: selectedItem.product._id, itemId: selectedItem._id }));
     toggleProductConfirm("");
   };
 
   // Modal for deleting one product from cart
   const [showProductConfirm, setShowProductConfirm] = useState(false);
-  const toggleProductConfirm = (id) => {
-    setProductId(id);
+  const toggleProductConfirm = (item) => {
+    setSelectedItem(item || null);
     setShowProductConfirm(!showProductConfirm);
   };
 

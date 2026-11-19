@@ -159,123 +159,46 @@ const sendEnquiryMail = async (email, enquiryData) => {
   console.log("Enquiry email sent successfully: ", mailResponse);
 };
 
-const sendEnquiryWhtspMsg = async (email, enquiryData) => {
-  const {
-    name,
-    description,
-    stockQuantity,
-    category,
-    imageURL,
-    price,
-    markup,
-    status,
-    attributes,
-    moreImageURL,
-  } = enquiryData;
-  console.log(enquiryData);
+const sendEnquiryWhtspMsg = async (recipient, enquiryData = {}) => {
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!recipient || !accessToken || !phoneNumberId) {
+    console.warn("WhatsApp notification skipped: provider configuration is missing.");
+    return { skipped: true };
+  }
 
-  const textMessage = `
-Product Enquiry Details
-
-Dear User,
-
-Thank you for your enquiry regarding our product. Below are the details:
-
-Enquiry for: ${name}
-
-Name: ${name}
-Description: ${description}
-Category: ${category}
-Price: Rs. ${price}
-Stock Quantity: ${stockQuantity}
-Status: ${status}
-Markup: ${markup}
-Attributes: ${attributes ? JSON.stringify(attributes) : "N/A"}
-
-To view more details, visit: http://localhost:5173/manager/enquiries
-
-Best regards,
-PITBULL
-© ${new Date().getFullYear()} PITBULL. All rights reserved.
-`;
-
-  const url = "https://graph.facebook.com/v21.0/164359763435616/messages";
-  const token =
-    "EAAKBFCWuzvUBOwezh1JszG2bcTmdhUkBFl8EjyJUSKJpyL3IMrhdSIk4zr233eFOmkCzCGTs7piJfEG9VPjtYPZCObFwZBXZCP9TZCq9AFuj997UocyWkglTztvKyc87XFdO3ZCteC39sqAiryGmy2YchZBgE7wdEgZAM02YyhpZB6XhmbWCIPJbUjyutBlvffGd76EvqMok8ZBxpXytf09CCfZAV3pM2R";
+  const { name = "Product", description = "", category = "", price = 0 } = enquiryData;
   const data = {
     messaging_product: "whatsapp",
-    to: "918921992747",
+    to: String(recipient).replace(/[^0-9]/g, ""),
     type: "template",
     template: {
-      name: "product_enquiry",
-      language: { code: "en" },
-      components: [
-        {
-          type: "body",
-          parameters: [
-            { type: "text", parameter_name: "name", text: name },
-            { type: "text", parameter_name: "description", text: description },
-            { type: "text", parameter_name: "category", text: category },
-            { type: "text", parameter_name: "price", text: `Rs. ${price}` },
-            // {
-            //   type: "text",
-            //   parameter_name: "product_description",
-            //   text: description,
-            // },
-            // {
-            //   type: "text",
-            //   parameter_name: "product_category",
-            //   text: category,
-            // },
-            // {
-            //   type: "text",
-            //   parameter_name: "product_price",
-            //   text: `Rs. ${price}`,
-            // },
-            // {
-            //   type: "text",
-            //   parameter_name: "product_stock",
-            //   text: stockQuantity.toString(),
-            // },
-            // { type: "text", parameter_name: "product_status", text: status },
-            // { type: "text", parameter_name: "product_markup", text: markup },
-            // {
-            //   type: "text",
-            //   parameter_name: "product_attributes",
-            //   text: attributes ? JSON.stringify(attributes) : "N/A",
-            // },
-          ],
-        },
-      ],
+      name: process.env.WHATSAPP_ENQUIRY_TEMPLATE || "product_enquiry",
+      language: { code: process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en" },
+      components: [{
+        type: "body",
+        parameters: [
+          { type: "text", parameter_name: "name", text: String(name) },
+          { type: "text", parameter_name: "description", text: String(description) },
+          { type: "text", parameter_name: "category", text: String(category) },
+          { type: "text", parameter_name: "price", text: String(price) },
+        ],
+      }],
     },
   };
 
   try {
-    const response = await axios.post(url, data, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
-    console.log("Message sent:", response.data);
-  } catch (error) {
-    console.error(
-      "Error sending message:",
-      error.response ? error.response.data : error.message
+    const response = await axios.post(
+      `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+      data,
+      { headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" } }
     );
+    return response.data;
+  } catch (error) {
+    console.error("WhatsApp notification failed:", error.response?.data || error.message);
+    return { error: true };
   }
-
-  // EAAKBFCWuzvUBOwezh1JszG2bcTmdhUkBFl8EjyJUSKJpyL3IMrhdSIk4zr233eFOmkCzCGTs7piJfEG9VPjtYPZCObFwZBXZCP9TZCq9AFuj997UocyWkglTztvKyc87XFdO3ZCteC39sqAiryGmy2YchZBgE7wdEgZAM02YyhpZB6XhmbWCIPJbUjyutBlvffGd76EvqMok8ZBxpXytf09CCfZAV3pM2R
-  /*
-curl -i -X POST `
-  https://graph.facebook.com/v21.0/164359763435616/messages `
-  -H 'Authorization: Bearer EAAKBFCWuzvUBOwezh1JszG2bcTmdhUkBFl8EjyJUSKJpyL3IMrhdSIk4zr233eFOmkCzCGTs7piJfEG9VPjtYPZCObFwZBXZCP9TZCq9AFuj997UocyWkglTztvKyc87XFdO3ZCteC39sqAiryGmy2YchZBgE7wdEgZAM02YyhpZB6XhmbWCIPJbUjyutBlvffGd76EvqMok8ZBxpXytf09CCfZAV3pM2R' `
-  -H 'Content-Type: application/json' `
-  -d '{ \"messaging_product\": \"whatsapp\", \"to\": \"918921992747\", \"type\": \"template\", \"template\": { \"name\": \"hello_world\", \"language\": { \"code\": \"en_US\" } } }'
-*/
-  //   console.log("Enquiry email sent successfully: ", mailResponse);
 };
-
 const sendOTPMail = async (email, otp) => {
   const subject = "Password Reset Code";
 
@@ -634,7 +557,7 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
  * data: { customerName, orderNumber, productName, totalPrice }
  */
 const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
-  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '' } = data;
+  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '', currency = 'INR' } = data;
   const brandName = process.env.BRAND_NAME || 'PITBULL';
   const supportEmail = process.env.SUPPORT_EMAIL || 'support@example.com';
   const subject = `${brandName} — Order Confirmed`;
@@ -669,7 +592,7 @@ const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
         <div class="meta">
           <p><strong>Summary</strong></p>
           <p class="muted">Product: ${escapeHtml(productName) || 'Multiple items'}</p>
-          <p class="muted">Total: ₹${escapeHtml(String(totalPrice)) || 'N/A'}</p>
+          <p class="muted">Total: ${escapeHtml(currency)} ${escapeHtml(String(totalPrice)) || 'N/A'}</p>
           ${data.address ? `<p style="margin-top:10px"><strong>Shipping Address</strong></p><p class="muted">${escapeHtml(data.address)}</p>` : ''}
         </div>
         
@@ -700,6 +623,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
     customerName = 'Customer',
     orderNumber = '',
     totalPrice = '',
+    currency = 'INR',
     products = [],
     address = ''
   } = data;
@@ -710,7 +634,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
     .map((p) => `<tr>
       <td style="padding: 10px; border-bottom: 1px solid #eee;">${escapeHtml(p.name || 'N/A')}</td>
       <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${escapeHtml(String(p.quantity || '0'))}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${escapeHtml(String(p.price || '0'))}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${escapeHtml(currency)} ${escapeHtml(String(p.price || '0'))}</td>
     </tr>`)
     .join("");
 
@@ -742,7 +666,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
           <p><strong>Order Details:</strong></p>
           <p>Order Number: #${escapeHtml(orderNumber)}</p>
           <p>Customer Name: ${escapeHtml(customerName)}</p>
-          <p>Total Revenue: ₹${escapeHtml(String(totalPrice))}</p>
+          <p>Order total: ${escapeHtml(currency)} ${escapeHtml(String(totalPrice))}</p>
         </div>
 
         <div class="section">

@@ -30,6 +30,7 @@ const generateProductCSV = async (req, res) => {
     // Headers — detailed product fields
     const headers = [
       "Product ID",
+      "SKU",
       "Name",
       "Category",
       "Short Description",
@@ -62,6 +63,7 @@ const generateProductCSV = async (req, res) => {
 
       const row = [
         product._id ? product._id.toString() : "",
+        product.sku || "",
         product.name || "",
         product.category?.name || "",
         product.description || "",
@@ -130,6 +132,7 @@ const generateProductExcel = async (req, res) => {
 
     worksheet.columns = [
       { header: "Product ID", key: "_id", width: 26 },
+      { header: "SKU", key: "sku", width: 18 },
       { header: "Name", key: "name", width: 28 },
       { header: "Category", key: "category", width: 18 },
       { header: "Short Description", key: "description", width: 35 },
@@ -167,6 +170,7 @@ const generateProductExcel = async (req, res) => {
 
       worksheet.addRow({
         _id: product._id ? product._id.toString() : "",
+        sku: product.sku || "",
         name: product.name || "",
         category: product.category?.name || "",
         description: product.description || "",

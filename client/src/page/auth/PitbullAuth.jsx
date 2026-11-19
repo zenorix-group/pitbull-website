@@ -40,7 +40,7 @@ function AuthContent({ signup = false, googleUnavailable = false }) {
   const authLink = path => redirect && safeRedirect !== '/' ? `${path}?${new URLSearchParams({redirect:safeRedirect})}` : path;
   useEffect(() => { window.scrollTo(0, 0); dispatch(updateError('')); return () => { dispatch(updateError('')); }; }, [dispatch, signup]);
   useEffect(() => { if (user) navigate(['admin','superAdmin'].includes(user.role) ? '/admin/' : safeRedirect, { replace: true }); }, [user, safeRedirect, navigate]);
-  const initialValues = { firstName:'', lastName:'', email:signup ? '' : readRememberedEmail(), phoneNumber:'', password:'', terms:false };
+  const initialValues = { firstName:'', lastName:'', email:signup ? '' : readRememberedEmail(), phoneNumber:'', password:'', terms:false, referralCode:signup ? params.get('ref')?.slice(0,12) || '' : '' };
   const schema = Yup.object({
     email: Yup.string().trim().email('Enter a valid email address.').required('Email address is required.'),
     password: signup ? Yup.string().min(8, 'Use at least 8 characters.').matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).+$/, 'Include uppercase and lowercase letters, a number and a symbol.').required('Password is required.') : Yup.string().required('Password is required.'),
@@ -52,6 +52,7 @@ function AuthContent({ signup = false, googleUnavailable = false }) {
       if (signup) {
         const data = new FormData();
         for (const name of ['firstName','lastName','email','password','phoneNumber']) data.append(name, name === 'phoneNumber' ? values[name].replace(/\D/g,'') : name === 'password' ? values[name] : values[name].trim());
+        if (values.referralCode.trim()) data.append('referralCode', values.referralCode.trim());
         await dispatch(signUpUser(data)).unwrap();
       } else {
         await dispatch(loginUser({email:values.email.trim(), password:values.password})).unwrap();
@@ -59,9 +60,9 @@ function AuthContent({ signup = false, googleUnavailable = false }) {
       }
     } catch { /* The authentication reducer displays the server error below. */ }
   };
-  const googleSuccess = async response => {
+  const googleSuccess = async (response, referralCode) => {
     if (!response?.credential) { setGoogleError('Google sign-in could not complete. Please try again.'); return; }
-    setGoogleError(''); try { await dispatch(googleLoginOrSignUp(response)).unwrap(); } catch { /* Server errors are displayed below. */ }
+    setGoogleError(''); try { await dispatch(googleLoginOrSignUp({ ...response, referralCode })).unwrap(); } catch { /* Server errors are displayed below. */ }
   };
   return <main className={`pa-page ${signup ? 'pa-signup' : 'pa-signin'}`}>
     <section className="pa-card" aria-labelledby="pa-title">
@@ -75,13 +76,14 @@ function AuthContent({ signup = false, googleUnavailable = false }) {
             {signup && <div className="pa-name-fields">{field('firstName','First name','John','text','given-name')}{field('lastName','Last name','Doe','text','family-name')}</div>}
             {field('email','Email address','john.doe@example.com','email','email')}
             {signup && field('phoneNumber','Phone number','+1 (555) 000-0000','tel','tel')}
+            {signup && <div className="pa-field"><label htmlFor="pa-referral">Referral code (optional)</label><Field id="pa-referral" name="referralCode" maxLength={12} autoComplete="off" /></div>}
             <div className="pa-field"><label htmlFor="pa-password">Password</label><div className="pa-password-input"><Field id="pa-password" name="password" type={showPassword ? 'text' : 'password'} placeholder="••••••••" autoComplete={signup ? 'new-password' : 'current-password'} aria-invalid={!!(touched.password && errors.password)} aria-describedby={touched.password && errors.password ? 'pa-password-error' : signup ? 'pa-password-help' : undefined} /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? <Eye size={19}/> : <EyeOff size={19}/>}</button></div><PasswordMeter password={values.password} /><ErrorMessage id="pa-password-error" name="password" component="p" className="pa-error" />{signup && <span id="pa-password-help" className="pa-password-help">8+ characters, uppercase, lowercase, number and symbol.</span>}</div>
             {signup ? <div className="pa-consent"><label><Field type="checkbox" name="terms" aria-describedby="pa-terms-error" /> <span>I agree to the <Link to="/return-policy">Terms &amp; Conditions</Link> and <Link to="/return-policy">Privacy Policy</Link></span></label><ErrorMessage id="pa-terms-error" name="terms" component="p" className="pa-error" /></div> : <div className="pa-login-options"><label><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />Remember me</label><Link to="/forgot-password">Forgot Password ?</Link></div>}
             {(error || googleError) && <p role="alert" className="pa-error pa-server-error">{typeof error === 'string' ? error : googleError || 'Unable to sign in. Please try again.'}</p>}
             <button className="pa-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}<ArrowRight size={19}/></button>
           </Form>
           <div className="pa-divider"><span>or</span></div>
-          <GoogleSignIn signup={signup} termsAccepted={values.terms} busy={busy} onSuccess={googleSuccess} />
+          <GoogleSignIn signup={signup} termsAccepted={values.terms} busy={busy} onSuccess={response => googleSuccess(response, signup ? values.referralCode : undefined)} />
           {googleUnavailable && <p className="pa-error" role="status">Google sign-in could not load. Please use your email and password.</p>}
           {signup && !values.terms && <span id="pa-consent-hint" className="pa-google-hint">Agree to the terms to continue with Google.</span>}
           <p className="pa-switch">{signup ? 'Already have an account?' : 'Don’t have an account?'} <Link to={authLink(signup ? '/login' : '/register')}>{signup ? 'Sign in' : 'Create an account'}</Link></p>

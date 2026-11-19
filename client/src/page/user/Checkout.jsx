@@ -1,338 +1,224 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import CheckoutDesign from "./components/CheckoutDesign";
-import { getAddresses } from "../../redux/actions/user/addressActions";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 import axios from "axios";
+import toast from "react-hot-toast";
+import CheckoutDesign from "./components/CheckoutDesign";
 import { URL } from "../../Common/api";
-import { config } from "../../Common/configurations";
-import { clearCartOnOrderPlaced, setShipping, calculateTotalPrice } from "../../redux/reducers/user/cartSlice";
-import { getShippingCharge } from "../../Common/shippingCharges";
+import { getAddresses } from "../../redux/actions/user/addressActions";
 import { getCart } from "../../redux/actions/user/cartActions";
-import { cartToItems, trackBeginCheckout, trackPurchase } from "../../lib/analytics";
+import { emptyBuyNowStore } from "../../redux/reducers/user/buyNowSlice";
+import { cartToItems, trackBeginCheckout, trackConfirmedOrder } from "../../lib/analytics";
+import { useCartRecovery } from "./useCartRecovery";
 
-const Checkout = () => {
+const options = { withCredentials: true, timeout: 20000 };
+const message = (error, fallback) => error.response?.data?.error || error.message || fallback;
+let loadingPaymentSdk;
+
+function loadPaymentSdk() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+  loadingPaymentSdk ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    const fail = () => {
+      window.clearTimeout(timeout);
+      script.remove();
+      reject(new Error("The payment form could not load. Please try again."));
+    };
+    const timeout = window.setTimeout(fail, 12000);
+    script.onerror = fail;
+    script.onload = () => {
+      if (!window.Razorpay) return fail();
+      window.clearTimeout(timeout);
+      resolve(window.Razorpay);
+    };
+    document.head.append(script);
+  }).finally(() => { loadingPaymentSdk = null; });
+  return loadingPaymentSdk;
+}
+
+export default function Checkout() {
   const [params] = useSearchParams();
+  const location = useLocation();
   const preview = params.get("preview") === "1";
-  const checkoutDetailsRef = useRef({});
-  const checkoutAddressRef = useRef({});
+  const buyNow = params.get("buyNow") === "1";
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const user = useSelector(state => state.user.user);
+  const cartState = useSelector(state => state.cart);
+  const { product, quantity } = useSelector(state => state.buyNow);
+  const addresses = useSelector(state => state.address.addresses);
+  const cart = buyNow ? (product ? [{ product, quantity, attributes: product.selectedAttributes || {} }] : []) : (cartState.cart || []);
+  const [additionalNotes, setAdditionalNotes] = useState("");
+  const [address, setAddress] = useState(null);
+  const [markets, setMarkets] = useState([]);
+  const [marketError, setMarketError] = useState("");
+  const [marketAttempt, setMarketAttempt] = useState(0);
+  const [localCoupon, setLocalCoupon] = useState(() => buyNow ? (location.state?.couponCode || params.get("coupon") || "") : "");
+  const [quoteResult, setQuoteResult] = useState(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+  const [orderPlacedLoading, setOrderPlacedLoading] = useState(false);
+  const [pendingConfirmation, setPendingConfirmation] = useState(null);
+  const paymentBusy = useRef(false);
+  const tracked = useRef(false);
+  const market = markets.find(item => item.country === address?.country);
+  const scope = user ? "user" : "public";
+  const quotesUrl = `${URL}/${scope}/checkout/quote`;
+  const items = cart.map(item => ({ productId: item.product?._id || item.product, quantity: item.quantity, attributes: item.attributes || {} }));
+  const payload = {
+    country: address?.country || "",
+    postalCode: address?.pinCode || "",
+    mode: buyNow ? "buy-now" : "cart",
+    items,
+    ...((!user || buyNow) && localCoupon && { couponCodes: [localCoupon] }),
+  };
+  const requestBody = JSON.stringify(payload);
+  const couponKey = !buyNow && user ? (cartState.appliedCoupons || []).map(item => item.code).join(",") : "";
+  const requestKey = `${scope}:${requestBody}:${couponKey}:${quoteAttempt}`;
+  const canQuote = !preview && (buyNow || (!cartState.loading && !cartState.error)) &&
+    !!market && items.length > 0 && (!market.postalRequired || Boolean(payload.postalCode.trim()));
+  const quote = quoteResult?.key === requestKey ? quoteResult.quote : null;
+  const quoteError = quoteResult?.key === requestKey ? quoteResult.error : "";
+  const reminder = useCartRecovery({
+    active: !preview && !buyNow, scope, userId: user?._id, requestBody, hasItems: items.length > 0,
+    email: user ? undefined : address?.email, paying: orderPlacedLoading || Boolean(pendingConfirmation),
+  });
 
-  const { user } = useSelector((state) => state.user);
-
-  // Cart from Redux
-  const { cart, loading, error } = useSelector((state) => state.cart);
-  const { totalPrice, shipping, discount, tax, couponType, couponCode, appliedCoupons } = useSelector(
-    (state) => state.cart
-  );
-  const { addresses } = useSelector((state) => state.address);
-
-  // Fetch cart on mount (in case user navigated directly to checkout)
-  useEffect(() => {
-    if (!preview) dispatch(getCart());
-    if (user && !preview) dispatch(getAddresses());
-  }, [dispatch, preview, user]);
-
-  // Recalculate total price whenever cart items change
-  useEffect(() => {
-    if (!preview) dispatch(calculateTotalPrice());
-  }, [cart, preview, dispatch]);
-
-  let offer = 0;
-
-  if (couponType === "percentage") {
-    offer = (totalPrice * discount) / 100;
-  } else {
-    offer = discount;
-  }
-
-  const finalTotal = totalPrice + shipping + tax - offer;
-
-  // begin_checkout: once, when the cart has loaded with items
-  const checkoutTracked = useRef(false);
-  useEffect(() => {
-    if (preview || checkoutTracked.current || loading || !cart || cart.length === 0) return;
-    checkoutTracked.current = true;
-    trackBeginCheckout(cartToItems(cart), totalPrice);
-  }, [cart, loading, preview]);
-
-  // purchase: call with the saved order, before the cart is cleared
-  const firePurchase = (order) =>
-    trackPurchase({
-      transactionId: order.orderId || order._id,
-      value: order.totalPrice,
-      items: cartToItems(cart),
-      shipping: order.shipping,
-      coupon: order.couponCode,
-    });
-
-  // Address Selection (for logged-in users this is an _id; for guests it is the string "guest")
-  const [selectedAddress, setSelectedAddress] = useState("");
-  // Guest address object
-  const [guestAddress, setGuestAddress] = useState(null);
-
-  // Recalculate shipping charge whenever the selected address changes
   useEffect(() => {
     if (preview) return;
-    if (guestAddress) {
-      // Guest flow: use the inline address object
-      dispatch(setShipping(getShippingCharge(guestAddress.pinCode || null, totalPrice)));
-    } else if (selectedAddress && addresses && addresses.length > 0) {
-      const addr = addresses.find((a) => a._id === selectedAddress);
-      if (addr && addr.pinCode) {
-        dispatch(setShipping(getShippingCharge(addr.pinCode, totalPrice)));
-      } else {
-        dispatch(setShipping(getShippingCharge(null, totalPrice)));
-      }
-    }
-  }, [selectedAddress, addresses, guestAddress, user, totalPrice, dispatch, preview]);
+    if (!buyNow) dispatch(getCart());
+    if (user?._id) dispatch(getAddresses());
+  }, [dispatch, preview, buyNow, user?._id]);
 
-  // Payment Selection
-  const [selectedPayment, setSelectedPayment] = useState("razorPay");
-  const handleSelectedPayment = (e) => {
-    setSelectedPayment(e.target.value);
-  };
-  // Additional Note
-  const [additionalNotes, setAdditionalNotes] = useState("");
-
-  // Page switching
-  const [orderPlacedLoading, setOrderPlacedLoading] = useState(false);
-
-
-  // ── Helper: build guest order items from localStorage cart ──
-  const buildGuestItems = () => {
-    return (cart || []).map((item) => ({
-      productId: item.product?._id || item.product,
-      quantity: item.quantity,
-      attributes: item.attributes || {},
-    }));
-  };
-
-  // ── Guest order placement (COD) ──
-  const placeGuestOrder = async (paymentMode, razorpayResponse) => {
-    setOrderPlacedLoading(true);
-    try {
-      const items = buildGuestItems();
-      const body = {
-        items,
-        address: guestAddress,
-        paymentMode,
-        notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
-        guestEmail: guestAddress?.email || "",
-        guestPhone: guestAddress?.phoneNumber || "",
-      };
-
-      const orderResponse = await axios.post(`${URL}/public/guest-order`, body, config);
-      const { order } = orderResponse.data;
-
-      // If Razorpay, verify payment
-      if (paymentMode === "razorPay" && razorpayResponse) {
-        await axios.post(
-          `${URL}/public/guest-razor-verify`,
-          { ...razorpayResponse, order: order._id },
-          config
-        );
-      }
-
-      const formattedOrderData = {
-        orderId: order.orderId || order._id,
-        _id: order._id,
-        totalPrice: order.totalPrice.toFixed(2),
-        deliveryDate: order.deliveryDate,
-      };
-
-      toast.success("Order Placed Successfully!");
-      firePurchase(order);
-      dispatch(clearCartOnOrderPlaced());
-      localStorage.removeItem("guest_cart");
-      try { window.dispatchEvent(new Event("guest_cart_updated")); } catch (e) { }
-
-      navigate("/order-confirmation", { state: { ...formattedOrderData, currency: "INR", items: cart, subtotal: totalPrice, shipping: order.shipping ?? shipping, tax: order.tax ?? tax, discount: offer, email: guestAddress?.email || user?.email, address: checkoutAddressRef.current.address || guestAddress || addresses.find(a => a._id === selectedAddress), authenticated: !!user, status: order.status || "Order Placed" } });
-      setOrderPlacedLoading(false);
-    } catch (error) {
-      console.error("Guest order error:", error);
-      toast.error(error.response?.data?.error || "Something went wrong. Please try again.");
-      setOrderPlacedLoading(false);
-    }
-  };
-
-  // ── Logged-in: Razor Pay — save order after payment ──
-  const saveOrder = async (response) => {
-    setOrderPlacedLoading(true);
-
-    try {
-      const orderResponse = await axios.post(
-        `${URL}/user/order`,
-        {
-          notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
-          address: checkoutAddressRef.current.id || selectedAddress,
-          paymentMode: selectedPayment,
-        },
-        config
-      );
-
-      const { order } = orderResponse.data;
-
-      await axios.post(
-        `${URL}/user/razor-verify`,
-        { ...response, order: order._id },
-        config
-      );
-
-      const formattedOrderData = {
-        orderId: order.orderId || order._id,
-        _id: order._id,
-        totalPrice: order.totalPrice.toFixed(2),
-        deliveryDate: order.deliveryDate,
-      };
-
-      toast.success("Order Placed");
-      firePurchase(order);
-      dispatch(clearCartOnOrderPlaced());
-
-      navigate("/order-confirmation", { state: { ...formattedOrderData, currency: "INR", items: cart, subtotal: totalPrice, shipping: order.shipping ?? shipping, tax: order.tax ?? tax, discount: offer, email: guestAddress?.email || user?.email, address: checkoutAddressRef.current.address || guestAddress || addresses.find(a => a._id === selectedAddress), authenticated: !!user, status: order.status || "Order Placed" } });
-      setOrderPlacedLoading(false);
-    } catch (error) {
-      console.error("Order placement error:", error);
-      toast.error(error.response?.data?.error || "Something went wrong. Please try again.");
-      setOrderPlacedLoading(false);
-    }
-  };
-
-  // ── Initiate Razorpay payment ──
-  const initiateRazorPayPayment = async () => {
-    setOrderPlacedLoading(true);
-    try {
-      if (!window.Razorpay) throw new Error("Payment service is unavailable.");
-      // Use public endpoints for guests, user endpoints for logged-in
-      const keyUrl = user ? `${URL}/user/razor-key` : `${URL}/public/razor-key`;
-      const orderUrl = user ? `${URL}/user/razor-order` : `${URL}/public/razor-order`;
-
-      const {
-        data: { key },
-      } = await axios.get(keyUrl, config);
-
-      const payload = {
-        address: user ? (checkoutAddressRef.current.id || selectedAddress) : guestAddress,
-        notes: [additionalNotes, JSON.stringify(checkoutDetailsRef.current)].filter(Boolean).join("\n"),
-        paymentMode: "razorPay",
-        isGuest: !user,
-        guestEmail: guestAddress?.email || "",
-        guestPhone: guestAddress?.phoneNumber || "",
-        items: buildGuestItems(),
-        discount: user ? discount : 0,
-        couponType: user ? couponType : "",
-        couponCode: user ? (appliedCoupons || []).map(c => c.code).join(", ") : couponCode || "",
-        appliedCoupons: user ? appliedCoupons : [],
-      };
-
-      const {
-        data: { order },
-      } = await axios.post(orderUrl, { amount: parseInt(finalTotal * 100), payload }, config);
-
-      const prefillName = user
-        ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
-        : guestAddress
-          ? `${guestAddress.firstName || ""} ${guestAddress.lastName || ""}`.trim()
-          : "";
-      const prefillEmail = user?.email || guestAddress?.email || "";
-      const prefillContact = user?.phoneNumber || guestAddress?.phoneNumber || "";
-
-      let options = {
-        key: key,
-        amount: parseInt(finalTotal * 100),
-        currency: "INR",
-        name: "PITBULL",
-        description: "Order Payment",
-        order_id: order.id,
-        handler: function (response) {
-          if (user) {
-            saveOrder(response);
-          } else {
-            placeGuestOrder("razorPay", response);
-          }
-        },
-        prefill: {
-          name: prefillName,
-          email: prefillEmail,
-          contact: prefillContact,
-        },
-        notes: {
-          address: "PITBULL",
-        },
-        theme: {
-          color: "#2b2b30",
-        },
-      };
-
-      options.modal = { ondismiss: () => setOrderPlacedLoading(false) };
-      const razor = new window.Razorpay(options);
-      razor.open();
-
-      razor.on("payment.failed", function (response) {
-        toast.error(response.error.description || "Payment failed");
-        setOrderPlacedLoading(false);
+  useEffect(() => {
+    if (preview) return;
+    const controller = new AbortController();
+    setMarketError("");
+    axios.get(`${URL}/public/markets`, { ...options, signal: controller.signal })
+      .then(({ data }) => setMarkets(data.markets))
+      .catch(error => {
+        if (!controller.signal.aborted) setMarketError(message(error, "Could not load delivery countries."));
       });
-    } catch (error) {
-      console.error("Error initiating payment:", error);
-      toast.error("Failed to initiate payment. Please try again.");
-      setOrderPlacedLoading(false);
-    }
-  };
+    return () => controller.abort();
+  }, [preview, marketAttempt]);
 
-  // ── Place order button handler ──
-  const placeOrder = async (details = {}) => {
-    if (orderPlacedLoading) return;
-    const { deliveryAddress, ...billingDetails } = details;
-    checkoutDetailsRef.current = billingDetails;
-    if (cart.length === 0) {
-      toast.error("Add product to cart");
+  useEffect(() => {
+    if (!canQuote || pendingConfirmation) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      axios.post(quotesUrl, JSON.parse(requestBody), { ...options, signal: controller.signal })
+        .then(({ data }) => setQuoteResult({ key: requestKey, quote: data.quote }))
+        .catch(error => {
+          if (!controller.signal.aborted) setQuoteResult({ key: requestKey, error: message(error, "Could not confirm the total.") });
+        });
+    }, 250);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [canQuote, requestBody, quotesUrl, requestKey, pendingConfirmation]);
+
+  useEffect(() => {
+    if (!quote || tracked.current) return;
+    tracked.current = true;
+    trackBeginCheckout(cartToItems(quote.items, quote.taxIncluded ? quote.taxRate : 0), undefined, quote.currency);
+  }, [quote]);
+
+  async function changeLocalCoupon(code) {
+    const next = code.trim().toUpperCase();
+    if (!next) {
+      setLocalCoupon("");
       return;
     }
+    if (!canQuote) throw new Error("Choose a delivery country and enter its postal code before applying a discount.");
+    const updated = { ...payload, couponCodes: [next] };
+    await axios.post(quotesUrl, updated, options);
+    setLocalCoupon(next);
+  }
 
-    // Address validation
-    if (!user && !guestAddress) {
-      toast.error("Please add a delivery address");
-      return;
-    }
-    if (user) {
-      if (!deliveryAddress?.address) return toast.error("Please enter a delivery address.");
-      setOrderPlacedLoading(true);
-      try {
-        const saved = addresses.find(a => ["firstName", "lastName", "address", "city", "regionState", "pinCode", "country", "email", "phoneNumber"].every(k => String(a[k] || "") === String(deliveryAddress[k] || "")));
-        const address = saved || (await axios.post(`${URL}/user/address`, deliveryAddress, { ...config, timeout: 15000 })).data.address;
-        if (!address?._id) throw new Error("Unable to save delivery address.");
-        checkoutAddressRef.current = { id: address._id, address };
-        setSelectedAddress(address._id);
-      } catch (err) {
-        toast.error(err.response?.data?.error || "Unable to save delivery address. Please try again.");
-        setOrderPlacedLoading(false);
-        return;
+  function releasePayment() {
+    paymentBusy.current = false;
+    setOrderPlacedLoading(false);
+  }
+
+  async function confirmPayment(response) {
+    paymentBusy.current = true;
+    setPendingConfirmation(response);
+    setOrderPlacedLoading(true);
+    try {
+      const endpoint = user ? "user/razor-verify" : "public/guest-razor-verify";
+      const { data } = await axios.post(`${URL}/${endpoint}`, response, options);
+      const { order, quote: paid } = data;
+      trackConfirmedOrder(order, paid);
+      if (buyNow) dispatch(emptyBuyNowStore());
+      else {
+        if (!user) {
+          localStorage.removeItem("guest_cart");
+          window.dispatchEvent(new Event("guest_cart_updated"));
+        }
+        dispatch(getCart());
       }
+      setPendingConfirmation(null);
+      if (!buyNow) reminder.finish();
+      navigate("/order-confirmation", { state: {
+        ...order, orderId: order.orderId || order._id, items: paid.items,
+        subtotal: paid.subtotal, discount: paid.discount, email: order.address.email, authenticated: Boolean(user),
+      } });
+    } catch (error) {
+      toast.error(message(error, "Could not confirm payment. Please retry confirmation."));
+    } finally {
+      releasePayment();
     }
+  }
 
-    if (!selectedPayment) {
-      toast.error("Please select a payment mode");
-      return;
+  async function placeOrder(details) {
+    if (paymentBusy.current || !quote || pendingConfirmation) return;
+    paymentBusy.current = true;
+    setOrderPlacedLoading(true);
+    try {
+      const Razorpay = await loadPaymentSdk();
+      const { deliveryAddress, billingType, sameBilling, billingAddress, company, vatId, fiscalCode } = details;
+      const billing = [
+        billingType === "business" && company ? `Company: ${company}` : "",
+        vatId ? `Tax ID: ${vatId}` : "",
+        fiscalCode ? `Fiscal code: ${fiscalCode}` : "",
+        !sameBilling && billingAddress ? `Billing address: ${billingAddress}` : "",
+      ].filter(Boolean);
+      const { data } = await axios.post(`${URL}/${scope}/razor-order`, {
+        ...payload, address: { ...deliveryAddress, companyName: company },
+        ...(!buyNow && reminder.paymentFields()),
+        notes: [additionalNotes, ...billing].filter(Boolean).join("\n"),
+        expectedAmount: quote.amount, expectedCurrency: quote.currency,
+        expectedCourierId: quote.carrier?.courierId,
+      }, options);
+      const razor = new Razorpay({
+        key: data.key, amount: data.order.amount, currency: data.order.currency, order_id: data.order.id,
+        name: "PITBULL", description: "Order payment",
+        handler: confirmPayment, modal: { ondismiss: releasePayment },
+        prefill: {
+          name: [deliveryAddress.firstName, deliveryAddress.lastName].join(" "),
+          email: deliveryAddress.email, contact: deliveryAddress.phoneNumber,
+        },
+        theme: { color: "#10140b" },
+      });
+      razor.on("payment.failed", () => toast.error("Payment failed. Try again in the payment window or close it."));
+      razor.open();
+    } catch (error) {
+      if (error.response?.status === 409) setQuoteAttempt(attempt => attempt + 1);
+      toast.error(message(error, "Could not start the payment. Please try again."));
+      releasePayment();
     }
+  }
 
-    if (selectedPayment === "razorPay") {
-      initiateRazorPayPayment();
-      return;
-    }
-
-    if (selectedPayment === "cashOnDelivery") {
-      toast.error("Cash on Delivery is currently unavailable.");
-      return;
-    }
-
-    toast.error("Invalid payment method selected.");
-  };
-
-  return <CheckoutDesign {...{preview, user, addresses, cart, totalPrice, shipping, tax, offer, finalTotal, loading, error, orderPlacedLoading, selectedAddress, setSelectedAddress, guestAddress, setGuestAddress, additionalNotes, setAdditionalNotes, selectedPayment, handleSelectedPayment, placeOrder, appliedCoupons}} />;
-};
-
-export default Checkout;
+  return <CheckoutDesign
+    {...{ preview, user, addresses, cart, quote, quoteError, marketError, markets, market, localCoupon, additionalNotes,
+      setAdditionalNotes, orderPlacedLoading, placeOrder, pendingConfirmation, changeLocalCoupon }}
+    setGuestAddress={setAddress}
+    loading={!buyNow && cartState.loading} error={!buyNow && cartState.error}
+    quoteLoading={canQuote && !quote && !quoteError && !pendingConfirmation}
+    retryMarkets={() => setMarketAttempt(attempt => attempt + 1)}
+    retryQuote={() => setQuoteAttempt(attempt => attempt + 1)}
+    retryConfirmation={() => { if (!paymentBusy.current && pendingConfirmation) confirmPayment(pendingConfirmation); }}
+    usesAccountCart={Boolean(user && !buyNow)}
+    reminder={reminder}
+    appliedCoupons={user && !buyNow ? (cartState.appliedCoupons || []) : (localCoupon ? [{ code: localCoupon }] : [])}
+  />;
+}

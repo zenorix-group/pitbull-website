@@ -16,6 +16,7 @@ const accountTabs = [
   ["My orders", "/my-orders"],
   ["Wishlist", "/wishlist"],
   ["Addresses", "/dashboard/addresses"],
+  ["Rewards", "/dashboard/rewards"],
   ["Account settings", "/dashboard/profile"],
 ];
 

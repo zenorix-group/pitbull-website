@@ -3,6 +3,32 @@ const moment = require("moment");
 const fs = require("fs");
 const path = require("path");
 
+function renderMarketInvoice(doc, order) {
+  const money = value => `${order.currency || "INR"} ${Number(value || 0).toFixed(2)}`;
+  const address = order.address || {};
+  doc.font("Helvetica-Bold").fontSize(21).text("PITBULL");
+  doc.moveDown(0.4).fontSize(15).text(`Invoice ${order.invoiceNumber || order.orderId}`);
+  doc.font("Helvetica").fontSize(10).text(`Order ${order.orderId} | ${moment.utc(order.createdAt).format("YYYY-MM-DD")}`);
+  if (process.env.SUPPORT_EMAIL) doc.text(process.env.SUPPORT_EMAIL);
+  doc.moveDown().font("Helvetica-Bold").text("Delivery address").font("Helvetica");
+  doc.text([address.firstName, address.lastName].filter(Boolean).join(" "));
+  if (address.companyName) doc.text(address.companyName);
+  doc.text([address.address, address.city, address.regionState, address.pinCode, address.country].filter(Boolean).join(", "));
+  doc.moveDown().font("Helvetica-Bold").text("Products").font("Helvetica");
+  for (const item of order.products || []) {
+    if (doc.y > 680) doc.addPage();
+    const name = item.productId?.name || item.name || "Product";
+    doc.text(`${name} x ${item.quantity}  |  ${money(item.price)} each  |  ${money(item.price * item.quantity)}`);
+    doc.moveDown(0.3);
+  }
+  if (doc.y > 590) doc.addPage();
+  doc.moveDown().text(`Subtotal: ${money(order.subTotal)}`, { align: "right" });
+  if (order.discount > 0) doc.text(`Discount: -${money(order.discount)}`, { align: "right" });
+  doc.text(`Shipping: ${money(order.shipping)}`, { align: "right" });
+  doc.text(`Tax${order.taxIncluded ? " (included)" : ""}: ${money(order.tax)}`, { align: "right" });
+  doc.moveDown(0.4).font("Helvetica-Bold").text(`Total: ${money(order.totalPrice)}`, { align: "right" });
+}
+
 // Table Row with Bottom Line — 9 columns for GST invoice + Batch/Expiry
 function generateTableRow(doc, y, c1, c2, c3, c4, c5, c6, c7, c8, c9) {
   c2 = (c2 || "").slice(0, 24);
@@ -45,6 +71,11 @@ const generateInvoicePDF = async (order) => {
       doc.on("data", (buffer) => buffers.push(buffer));
       doc.on("end", () => resolve(Buffer.concat(buffers)));
       doc.on("error", (error) => reject(error));
+      if (order?.marketCountry) {
+        renderMarketInvoice(doc, order);
+        doc.end();
+        return;
+      }
 
       // Header for the PDF - professional layout with logo, company name and contact
       const contactInfo = {

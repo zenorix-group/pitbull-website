@@ -1,11 +1,14 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { commonReduxRequest } from "@common/api";
 import { appJson } from "@common/configurations";
+import { transferGuestShopping } from "@/lib/transferGuestShopping";
+
+const lineQuery = (itemId) => itemId ? `?itemId=${encodeURIComponent(itemId)}` : "";
 
 // Fetching whole cart
 export const getCart = createAsyncThunk(
   "cart/getCart",
-  async (rc, { rejectWithValue }) => {
+  async (_arg, { rejectWithValue, getState }) => {
     const token = localStorage.getItem("token");
     if (!token) {
       try {
@@ -17,6 +20,11 @@ export const getCart = createAsyncThunk(
       }
     }
 
+    try {
+      await transferGuestShopping(getState().user.user);
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.error || "Your guest cart could not be transferred. Try again.");
+    }
     return commonReduxRequest(
       "get",
       `/user/cart`,
@@ -55,7 +63,7 @@ export const deleteEntireCart = createAsyncThunk(
 // Deleting one item from the cart
 export const deleteOneProduct = createAsyncThunk(
   "cart/deleteOneProduct",
-  async ({ cartId, productId }, { rejectWithValue }) => {
+  async ({ cartId, productId, itemId }, { rejectWithValue }) => {
     const token = localStorage.getItem("token");
     if (!token) {
       try {
@@ -75,7 +83,7 @@ export const deleteOneProduct = createAsyncThunk(
 
     return commonReduxRequest(
       "delete",
-      `/user/cart/${cartId}/item/${productId}`,
+      `/user/cart/${cartId}/item/${productId}${lineQuery(itemId)}`,
       {},
       appJson,
       rejectWithValue
@@ -87,7 +95,7 @@ export const deleteOneProduct = createAsyncThunk(
 export const incrementCount = createAsyncThunk(
   "cart/incrementCount",
   async (
-    { cartId, productId, attributes, productdata, quantity },
+    { cartId, productId, itemId },
     { rejectWithValue }
   ) => {
     const token = localStorage.getItem("token");
@@ -110,12 +118,8 @@ export const incrementCount = createAsyncThunk(
 
     return commonReduxRequest(
       "patch",
-      `/user/cart-increment-quantity/${cartId}/item/${productId}`,
-      {
-        attributes,
-        productdata,
-        quantity,
-      },
+      `/user/cart-increment-quantity/${cartId}/item/${productId}${lineQuery(itemId)}`,
+      {},
       appJson,
       rejectWithValue
     );
@@ -125,7 +129,7 @@ export const incrementCount = createAsyncThunk(
 // Decrementing the count of one product
 export const decrementCount = createAsyncThunk(
   "cart/decrementCount",
-  async ({ cartId, productId }, { rejectWithValue }) => {
+  async ({ cartId, productId, itemId }, { rejectWithValue }) => {
     const token = localStorage.getItem("token");
     if (!token) {
       try {
@@ -148,7 +152,7 @@ export const decrementCount = createAsyncThunk(
 
     return commonReduxRequest(
       "patch",
-      `/user/cart-decrement-quantity/${cartId}/item/${productId}`,
+      `/user/cart-decrement-quantity/${cartId}/item/${productId}${lineQuery(itemId)}`,
       {},
       appJson,
       rejectWithValue

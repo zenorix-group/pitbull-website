@@ -41,3 +41,18 @@ body:has(.co-page),body:has(.oc-page){background:#050706}body:has(.co-page) .pit
   .co-primary,.co-secondary{min-height:58px;padding:14px 22px;font-size:16px}
   .co-terms{margin-top:30px}
 }
+.co-field-country select {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid #42472e;
+  border-radius: 12px;
+  color: #f5f5f1;
+  background: #202313;
+  color-scheme: dark;
+}
+
+.co-field-country select:focus-visible {
+  outline: 2px solid #a3ff00;
+  outline-offset: 3px;
+}

@@ -37,12 +37,11 @@ const adminSlice = createSlice({
       .addCase(createNewAdmin.fulfilled, (state, { payload }) => {
         state.loading = false;
         state.error = null;
-        state.admins = [...state.admins, payload];
+        state.admins = [...(state.admins || []), payload];
         toast.success("Admin Created");
       })
       .addCase(createNewAdmin.rejected, (state, { payload }) => {
         state.loading = false;
-        state.admins = null;
         state.error = payload;
       })
       .addCase(blockOrUnBlock.pending, (state) => {
@@ -62,7 +61,6 @@ const adminSlice = createSlice({
       })
       .addCase(blockOrUnBlock.rejected, (state, { payload }) => {
         state.loading = false;
-        state.admins = null;
         state.error = payload;
       });
   },

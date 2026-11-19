@@ -10,6 +10,9 @@ const {
 } = require("../controllers/admin/adminController");
 
 const router = express.Router();
+const { requireSuperAdminAuth } = require("../middleware/requireAuth");
+
+router.use(requireSuperAdminAuth);
 
 // Address
 router.get("/admins", getAdmins);

@@ -222,6 +222,16 @@
   background: #bcff58 !important;
 }
 
+.pitbull-admin-content button.pitbull-report-tab[aria-pressed="true"] {
+  background-color: var(--admin-lime) !important;
+  border-color: var(--admin-lime) !important;
+  color: #080a08 !important;
+}
+
+.pitbull-admin-content input[type="date"] {
+  color-scheme: dark;
+}
+
 .pitbull-admin-content input,
 .pitbull-admin-content select,
 .pitbull-admin-content textarea {

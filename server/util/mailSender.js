@@ -1,7 +1,7 @@
 // utils/mailSender.js
 const nodemailer = require("nodemailer");
 
-const mailSender = async (email, title, body) => {
+const mailSender = async (email, title, body, options = {}) => {
   try {
     // Prefer SMTP configuration from environment variables. If not provided,
     // fall back to a sensible default (Gmail) but do not keep real credentials
@@ -16,6 +16,9 @@ const mailSender = async (email, title, body) => {
       host,
       port,
       secure,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 30000,
     };
 
     if (user && pass) {
@@ -30,6 +33,7 @@ const mailSender = async (email, title, body) => {
       to: email,
       subject: title,
       html: body,
+      ...(options.attachments?.length && { attachments: options.attachments }),
     });
 
     console.log("Email sent: ", info.response || info.messageId);

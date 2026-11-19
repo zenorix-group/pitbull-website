@@ -5,11 +5,11 @@ import { appJson } from "@common/configurations";
 // Function to Create new Admin
 export const createNewAdmin = createAsyncThunk(
   "admins/createNewAdmin",
-  async (formData, { rejectWithValue }) => {
+  async (adminData, { rejectWithValue }) => {
     return commonReduxRequest(
       "post",
       `/super-admin/admin`,
-      formData,
+      adminData,
       appJson,
       rejectWithValue
     );

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import BreadCrumbs from "../../Components/BreadCrumbs";
 import { useParams } from "react-router-dom";
 import axios from "axios";
+import { useSelector } from "react-redux";
 import date from "date-and-time";
 
 import { URL } from "../../../../Common/api";
@@ -18,6 +19,12 @@ const OrderDetails = () => {
   const [orderData, setOrderData] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [awb, setAwb] = useState("");
+  const [shipmentFeedback, setShipmentFeedback] = useState("");
+  const [shipmentSaving, setShipmentSaving] = useState(false);
+  const user = useSelector(state => state.user.user);
+  const canEditShipment = user?.role === "superAdmin" || user?.permissions?.some(permission => ["orders", "orders:edit"].includes(permission));
+  const indiaOrder = ["in", "india"].includes(String(orderData.marketCountry || orderData.address?.country || "").trim().toLowerCase());
 
   useEffect(() => {
     const loadInitialData = async () => {
@@ -29,6 +36,7 @@ const OrderDetails = () => {
 
         if (res) {
           setOrderData(res.data.order);
+          setAwb(res.data.order.shipment?.awb || "");
           setLoading(false);
 
           // Mark order as read when viewed
@@ -47,6 +55,22 @@ const OrderDetails = () => {
     };
     loadInitialData();
   }, [id]);
+
+  async function saveShipment(event) {
+    event.preventDefault();
+    setShipmentSaving(true);
+    setShipmentFeedback("");
+    try {
+      const { data } = await axios.patch(`${URL}/admin/order/${id}/shipment`, { awb }, { withCredentials: true, timeout: 25000 });
+      setOrderData(current => ({ ...current, shipment: data.shipment }));
+      setAwb(data.shipment.awb);
+      setShipmentFeedback(`Shipment linked. Courier status: ${data.status}`);
+    } catch (failure) {
+      setShipmentFeedback(failure.response?.data?.error || "Could not link the shipment.");
+    } finally {
+      setShipmentSaving(false);
+    }
+  }
 
   // Downloading invoice
   const handleGenerateInvoice = async () => {
@@ -96,6 +120,17 @@ const OrderDetails = () => {
           </button>
         </div>
       </div>
+      {indiaOrder && <section className="admin-div mt-5 space-y-3">
+        <h2 className="text-lg font-bold">Carrier shipment</h2>
+        {orderData.shipment?.carrier && <p>{orderData.shipment.carrier}{orderData.shipment.awb && ` · AWB ${orderData.shipment.awb}`}</p>}
+        {canEditShipment && <form onSubmit={saveShipment} className="flex flex-wrap items-end gap-2">
+          <label className="flex max-w-64 flex-col gap-1">Booked Shiprocket AWB
+            <input className="admin-input" minLength={4} maxLength={35} required value={awb} onChange={event => setAwb(event.target.value)} />
+          </label>
+          <button className="rounded border bg-white px-4 py-2 font-semibold" type="submit" disabled={shipmentSaving}>{shipmentSaving ? "Checking…" : "Link shipment"}</button>
+        </form>}
+        {shipmentFeedback && <p role="status">{shipmentFeedback}</p>}
+      </section>}
       {orderData && (
         <>
           <div className="flex flex-col lg:flex-row gap-5 mt-5">
@@ -277,31 +312,29 @@ const OrderDetails = () => {
               <div className="border-b border-gray-200 pb-2 mb-2">
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Sub Total</p>
-                  <p className="cart-total-li-second">{orderData.subTotal}₹</p>
+                  <p className="cart-total-li-second">{orderData.currency || "INR"} {orderData.subTotal}</p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Shipping</p>
                   <p className="cart-total-li-second">
-                    {orderData.shipping === 0 ? "Free" : orderData.shipping}
+                    {orderData.shipping === 0 ? "Free" : `${orderData.currency || "INR"} ${orderData.shipping}`}
                   </p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Discount</p>
                   <p className="cart-total-li-second">
-                    {orderData.discount || 0}₹
+                    {orderData.currency || "INR"} {orderData.discount || 0}
                   </p>
                 </div>
                 <div className="cart-total-li">
-                  <p className="cart-total-li-first">Tax</p>
-                  <p className="cart-total-li-second">{orderData.tax || 0}₹</p>
+                  <p className="cart-total-li-first">{orderData.taxIncluded ? "Tax included" : "Tax"}</p>
+                  <p className="cart-total-li-second">{orderData.currency || "INR"} {orderData.tax || 0}</p>
                 </div>
               </div>
               <div className="cart-total-li">
                 <p className="font-semibold text-gray-500">Total</p>
                 <p className="font-semibold">
-                  {orderData.subTotal !== undefined
-                    ? Math.max(0, (Number(orderData.subTotal) || 0) - (Number(orderData.discount) || 0) + (Number(orderData.shipping) || 0) + (Number(orderData.tax) || 0))
-                    : orderData.totalPrice}₹
+                  {orderData.currency || "INR"} {orderData.totalPrice}
                 </p>
               </div>
             </div>

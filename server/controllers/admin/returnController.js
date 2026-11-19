@@ -115,6 +115,13 @@ const updateReturnOrderStatus = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
+    if (refund === "yes") {
+      const target = await Order.findById(id).select("currency user");
+      if (target && (!target.user || (target.currency && target.currency !== "INR"))) {
+        return res.status(409).json({ error: "Reconcile this refund with the original payment provider. A store wallet credit is unavailable." });
+      }
+    }
+
     const updatedOrder = await Order.findByIdAndUpdate(
       id,
       {

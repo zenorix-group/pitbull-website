@@ -21,6 +21,7 @@ const generateOrderExcel = async (req, res) => {
       { header: "Address", key: "address.address", width: 35 },
       { header: "City", key: "address.city" },
       { header: "Products", key: "products", width: 40 },
+      { header: "Currency", key: "currency" },
       { header: "Subtotal", key: "subTotal" },
       { header: "Shipping", key: "shipping" },
       { header: "Tax", key: "tax" },
@@ -53,7 +54,7 @@ const generateOrderExcel = async (req, res) => {
           const name = product?.productId?.name || "(product removed)";
           const qty = product?.quantity ?? "-";
           const price = product?.price ?? "-";
-          return `${name} (${qty} units, ₹${price} each)`;
+          return `${name} (${qty} units, ${item.currency || "INR"} ${price} each)`;
         })
         .join("\n");
 
@@ -66,6 +67,7 @@ const generateOrderExcel = async (req, res) => {
         "address.address": item.address?.address || "",
         "address.city": item.address?.city || "",
         products: productsDetails,
+        currency: item.currency || "INR",
         subTotal: item.subTotal ?? "",
         shipping: item.shipping ?? "",
         tax: item.tax ?? "",
@@ -127,6 +129,7 @@ const generateOrderCSV = async (req, res) => {
       "Address",
       "City",
       "Products",
+      "Currency",
       "Subtotal",
       "Shipping",
       "Tax",
@@ -141,7 +144,7 @@ const generateOrderCSV = async (req, res) => {
           const name = product?.productId?.name || "(product removed)";
           const qty = product?.quantity ?? "-";
           const price = product?.price ?? "-";
-          return `${name} (${qty} units, ₹${price} each)`;
+          return `${name} (${qty} units, ${item.currency || "INR"} ${price} each)`;
         })
         .join("\n");
 
@@ -154,6 +157,7 @@ const generateOrderCSV = async (req, res) => {
         item.address?.address || "",
         item.address?.city || "",
         productsDetails,
+        item.currency || "INR",
         item.subTotal ?? "",
         item.shipping ?? "",
         item.tax ?? "",
@@ -168,7 +172,7 @@ const generateOrderCSV = async (req, res) => {
     res.setHeader("Content-Disposition", "attachment; filename=orders.csv");
 
     // Convert the CSV data to a string and send it in the response
-    stringify(csvData, { quoted: true }, (err, output) => {
+    stringify(csvData, { quoted: true, escape_formulas: true }, (err, output) => {
       if (err) {
         return res.status(500).json({ error: "Failed to generate CSV" });
       }

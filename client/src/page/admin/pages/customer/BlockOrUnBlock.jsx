@@ -12,21 +12,23 @@ const BlockOrUnBlock = ({ toggleModal, data }) => {
   const dispatch = useDispatch();
   const { user: currentUser } = useSelector((s) => s.user || {});
   const [selectedRole, setSelectedRole] = useState(role || "user");
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
+  const [selectedPermissions, setSelectedPermissions] = useState(data?.permissions || []);
   const [loading, setLoading] = useState(false);
 
   // available features (kept in sync with CreateCustomerForm)
   const FEATURES = [
     { key: "dashboard", label: "Dashboard", actions: ["view"] },
-    { key: "products", label: "Products", actions: ["add", "edit", "delete"] },
-    { key: "categories", label: "Categories", actions: ["add", "edit", "delete"] },
+    { key: "reports", label: "Reports", actions: ["view"] },
+    { key: "products", label: "Products", actions: ["view", "add", "edit", "delete"] },
+    { key: "categories", label: "Categories", actions: ["view", "add", "edit", "delete"] },
     { key: "orders", label: "Orders", actions: ["view", "edit"] },
-    { key: "payments", label: "Payments", actions: ["view", "clear"] },
-    { key: "coupons", label: "Voucher Codes", actions: ["add", "edit", "delete"] },
-    { key: "users", label: "Users", actions: ["add", "edit", "delete"] },
-    { key: "banners", label: "Banners", actions: ["add", "edit", "delete"] },
-    { key: "announcements", label: "Announcements", actions: ["add", "edit", "delete"] },
-    { key: "faqs", label: "FAQs", actions: ["add", "edit", "delete"] },
+    { key: "enquiries", label: "Business Enquiries", actions: ["view", "edit"] },
+    { key: "payments", label: "Payments", actions: ["view"] },
+    { key: "coupons", label: "Voucher Codes", actions: ["view", "add", "edit", "delete"] },
+    { key: "users", label: "Users", actions: ["view", "add", "edit", "delete"] },
+    { key: "banners", label: "Banners", actions: ["view", "add", "edit", "delete"] },
+    { key: "announcements", label: "Announcements", actions: ["view", "add", "edit", "delete"] },
+    { key: "faqs", label: "FAQs", actions: ["view", "add", "edit", "delete"] },
   ];
 
   const handleSave = async () => {
@@ -35,11 +37,12 @@ const BlockOrUnBlock = ({ toggleModal, data }) => {
     try {
       const isActive = selectedStatus === "active";
 
-      const body = { isActive, role: selectedRole };
+      const body = { isActive };
 
       // if promoting to admin and current user is superAdmin, include permissions
-      if (selectedRole === "admin" && currentUser && currentUser.role === "superAdmin") {
-        body.permissions = selectedPermissions;
+      if (currentUser?.role === "superAdmin") {
+        body.role = selectedRole;
+        if (selectedRole === "admin") body.permissions = selectedPermissions;
       }
 
       await commonRequest("patch", `/admin/customer/${id}`, body, appJson);
@@ -88,7 +91,7 @@ const BlockOrUnBlock = ({ toggleModal, data }) => {
           </select>
         </div>
 
-        <div className="flex flex-col gap-3 items-start my-2">
+        {currentUser?.role === "superAdmin" && <div className="flex flex-col gap-3 items-start my-2">
           <div className="w-full">
             <p className="py-2 text-sm font-medium">Role</p>
             <select
@@ -99,11 +102,10 @@ const BlockOrUnBlock = ({ toggleModal, data }) => {
               onChange={(e) => setSelectedRole(e.target.value)}
             >
               <option value="user">user</option>
-              <option value="superAdmin">superAdmin</option>
               <option value="admin">admin</option>
             </select>
           </div>
-        </div>
+        </div>}
 
         {/* Show granular permission selector when role=admin and current user is superAdmin */}
         {selectedRole === "admin" && currentUser && currentUser.role === "superAdmin" && (

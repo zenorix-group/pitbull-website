@@ -1,0 +1,132 @@
+const mongoose = require("mongoose");
+const Product = require("../../model/productModel");
+const Category = require("../../model/categoryModel");
+
+const groups = [
+  ["esd", /\besd\b|electrical/i],
+  ["accessories", /accessor/i],
+  ["ppe", /\bvests?\b|\bppe\b|helmets?/i],
+  ["work-shoes", /work[ -]?(?:wear|shoes)|coverall|uniform|jacket|trouser|shirt/i],
+];
+const types = {
+  "High Ankle Boots": /high[ -]?(?:ankle|top)/i,
+  "Low Ankle Boots": /low[ -]?(?:ankle|top)/i,
+  "Slip-on Shoes": /slip[ -]?on|executive|formal/i,
+};
+const protections = {
+  "S3 SRC": /\bS3[\s/-]+SRC\b/i,
+  S1P: /\bS1P\b/i,
+  "ESD Class 1": /\bESD[\s/-]+(?:Class[\s/-]+)?1\b/i,
+};
+const orders = {
+  recommended: { createdAt: -1, _id: 1 },
+  "name-asc": { name: 1, _id: 1 },
+  "name-desc": { name: -1, _id: 1 },
+  "price-asc": { price: 1, _id: 1 },
+  "price-desc": { price: -1, _id: 1 },
+};
+const fields = "name category description price imageURL status stockQuantity rating offer sku";
+
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const idPattern = /^[a-f\d]{24}$/i;
+
+function positiveInteger(value, fallback, max) {
+  const parsed = typeof value === "string" && /^\d{1,8}$/.test(value) ? Number(value) : fallback;
+  return Math.max(1, Math.min(max, parsed));
+}
+
+function priceParam(value) {
+  if (typeof value !== "string" || !/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) return null;
+  return Number(value);
+}
+
+function selectedPatterns(value, definitions) {
+  if (typeof value !== "string" || value.length > 150) return [];
+  return [...new Set(value.split(","))].filter(item => Object.hasOwn(definitions, item)).map(item => definitions[item]);
+}
+
+function catalogFilter(query, categories) {
+  const type = selectedPatterns(query.type, types);
+  const protection = selectedPatterns(query.protection, protections);
+  const group = query.category === "work-wear" ? "work-shoes" : query.category;
+  const requestedCategory = query.categoryId || query.category;
+  const categoryId = typeof requestedCategory === "string" && idPattern.test(requestedCategory)
+    ? new mongoose.Types.ObjectId(requestedCategory) : null;
+  const inStock = query.inStock === "1";
+  const minPrice = priceParam(query.minPrice);
+  const maxPrice = priceParam(query.maxPrice);
+  const rating = typeof query.rating === "string" && /^[1-5]$/.test(query.rating) ? Number(query.rating) : null;
+  const search = typeof query.search === "string" ? query.search.trim().slice(0, 120) : "";
+  const terms = search.split(/\s+/).filter(Boolean).slice(0, 8).map(value => new RegExp(escapeRegex(value), "i"));
+  const filter = {
+    isActive: { $ne: false },
+    status: { $in: inStock ? ["published", "low quantity"] : ["published", "low quantity", "out of stock"] },
+    ...(inStock && { stockQuantity: { $gt: 0 } }),
+    category: {
+      $nin: categories.filter(category => category.isActive === false).map(category => category._id),
+      ...(categoryId && { $eq: categoryId }),
+    },
+    ...(rating && { rating: { $gte: rating }, numberOfReviews: { $gt: 0 } }),
+    ...(minPrice !== null || maxPrice !== null ? {
+      price: { ...(minPrice !== null && { $gte: minPrice }), ...(maxPrice !== null && { $lte: maxPrice }) },
+    } : {}),
+  };
+  const conditions = [];
+  const matchingCategories = patterns => categories.filter(category =>
+    patterns.some(pattern => pattern.test(category.name))
+  ).map(category => category._id);
+  const textMatches = patterns => [
+    { name: { $in: patterns } }, { description: { $in: patterns } }, { category: { $in: matchingCategories(patterns) } },
+  ];
+
+  if (terms.length) {
+    for (const term of terms) conditions.push({ $or: [
+      ...textMatches([term]), { sku: term },
+    ] });
+  }
+  if (type.length) conditions.push({ $or: [
+    ...textMatches(type),
+    { "attributes.value": { $in: type } },
+  ] });
+  if (protection.length) conditions.push({ "attributes.value": { $in: protection } });
+  if (typeof query.size === "string" && /^(?:[2-5]\d|60)$/.test(query.size)) {
+    conditions.push({ attributes: { $elemMatch: {
+      name: /\bsize\b|^EU\b/i,
+      value: new RegExp(`\\b${query.size}\\b`),
+      ...(inStock && { $or: [{ quantity: { $gt: 0 } }, { quantity: { $exists: false } }] }),
+    } } });
+  }
+  const groupIndex = groups.findIndex(([key]) => key === group);
+  if (groupIndex >= 0) conditions.push({ $or: textMatches([groups[groupIndex][1]]) });
+  const excluded = group === "safety-shoes" ? groups : groupIndex > 0 ? groups.slice(0, groupIndex) : [];
+  if (excluded.length) conditions.push({ $nor: textMatches(excluded.map(([, regex]) => regex)) });
+  return conditions.length ? { ...filter, $and: conditions } : filter;
+}
+
+async function getCatalog(req, res) {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "The catalog is temporarily unavailable." });
+  const query = req.query;
+  const requestedPage = positiveInteger(query.page, 1, 100000);
+  const limit = positiveInteger(query.limit, 12, 48);
+  const sort = typeof query.sort === "string" && Object.hasOwn(orders, query.sort) ? orders[query.sort] : orders.recommended;
+  try {
+    const categories = await Category.find().select("name isActive").sort({ name: 1, _id: 1 }).maxTimeMS(5000).lean();
+    const filter = catalogFilter(query, categories);
+    const total = await Product.countDocuments(filter).maxTimeMS(7000);
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(pages, requestedPage);
+    const rows = total ? await Product.find(filter).select(fields).sort(sort).skip((page - 1) * limit).limit(limit).maxTimeMS(7000).lean() : [];
+    const byId = new Map(categories.map(category => [String(category._id), category.name]));
+    const products = rows.map(product => ({
+      ...product,
+      category: { _id: product.category, name: byId.get(String(product.category)) },
+    }));
+    const selectableCategories = categories.filter(category => category.isActive !== false).map(({ _id, name }) => ({ _id, name }));
+    return res.json({ products, total, page, pages, categories: selectableCategories });
+  } catch (error) {
+    console.error("Catalog request failed:", error.code || error.name);
+    return res.status(503).json({ error: "The catalog is temporarily unavailable." });
+  }
+}
+
+module.exports = { getCatalog };

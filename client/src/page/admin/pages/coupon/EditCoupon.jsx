@@ -12,6 +12,7 @@ import { URL } from "../../../../Common/api";
 import { config } from "../../../../Common/configurations";
 import {
   getPassedDateOnwardDateForInput,
+  getTodayOnwardDateForInput,
   getTomorrowOnwardsDateForInput,
 } from "../../../../Common/functions";
 
@@ -50,10 +51,12 @@ const CreateCoupon = () => {
     value: "",
     minimumPurchaseAmount: "",
     maximumUses: "",
+    startDate: "",
     expirationDate: "",
     used: "",
     isActive: "",
     isFirstOrder: false,
+    isFlashSale: false,
     applicableProducts: [],
   });
 
@@ -81,6 +84,7 @@ const CreateCoupon = () => {
 
         setInitialValues({
           ...couponData.coupon,
+          startDate: couponData.coupon.startDate ? getPassedDateOnwardDateForInput(couponData.coupon.startDate) : "",
           expirationDate: getPassedDateOnwardDateForInput(
             couponData.coupon.expirationDate
           ),
@@ -95,6 +99,7 @@ const CreateCoupon = () => {
   }, []);
   // Date limiting
   const dateFromTomorrow = getTomorrowOnwardsDateForInput();
+  const dateFromToday = getTodayOnwardDateForInput();
 
   return (
     <>
@@ -331,6 +336,14 @@ const CreateCoupon = () => {
                   name="maximumUses"
                   component="span"
                 />
+              </div>
+              <div className="admin-div">
+                <label htmlFor="startDate" className="admin-label">Promotion start date (optional)</label>
+                <p className="mb-2 text-xs text-gray-500">Leave blank to make the coupon available as soon as it is active.</p>
+                <Field name="startDate" type="date" min={dateFromToday} className="admin-input" />
+                <label className="mt-4 flex items-center gap-2 text-sm font-medium text-gray-800">
+                  <Field name="isFlashSale" type="checkbox" className="h-4 w-4" /> Show in the active flash sale strip
+                </label>
               </div>
               {!values.isFirstOrder && (
                 <div className="admin-div">

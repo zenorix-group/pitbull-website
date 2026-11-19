@@ -295,7 +295,7 @@ const addEnquiry = async (req, res) => {
     //     console.log(email);
 
         // await sendEnquiryMail(email, enquiry);
-        await sendEnquiryWhtspMsg("email", enquiry);
+        await sendEnquiryWhtspMsg(process.env.WHATSAPP_NOTIFICATION_NUMBER, enquiry);
     //   }
     // }
     res.status(200).json({ message: "Enquiry added successfully", enquiry });

@@ -54,7 +54,6 @@ const signupManager = async (req, res) => {
   const user = await User.managersignup(userCredentials, "superAdmin", true);
 
     const token = createToken(user._id);
-    console.log(token);
     res.cookie("user_token", token, cookieConfig);
 
     res.status(200).json(user);
@@ -73,13 +72,16 @@ const signUpUser = async (req, res) => {
       userCredentials = { ...userCredentials, profileImgURL: profileImgURL };
     }
 
-    const user = await User.signup(userCredentials, "user", true);
+    const { resolveReferral } = require("../util/storeRewards");
+    const referredBy = await resolveReferral(req.body.referralCode);
+    const user = await User.signup(userCredentials, "user", true, referredBy);
 
     const token = createToken(user._id);
-    console.log(token);
     res.cookie("user_token", token, cookieConfig);
 
-    res.status(200).json(user);
+    const result = user.toObject();
+    delete result.referredBy;
+    res.status(200).json(result);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -138,7 +140,11 @@ const editUser = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
-    let formData = req.body;
+    let formData = Object.fromEntries(
+      ["firstName", "lastName", "phoneNumber", "dateOfBirth", "email"]
+        .filter(key => typeof req.body[key] === "string")
+        .map(key => [key, req.body[key].trim()])
+    );
 
     const profileImgURL = req?.file?.filename;
 
@@ -149,7 +155,7 @@ const editUser = async (req, res) => {
     const updatedUser = await User.findOneAndUpdate(
       { _id },
       { $set: { ...formData } },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!updatedUser) {
@@ -188,34 +194,6 @@ const changePassword = async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 };
-
-async function signUpSuperAdmin() {
-  const userCredentials = {
-    firstName: "Super",
-    lastName: "Admin",
-    email: "admin@gmail.com",
-    password: "Admin@123!",
-    passwordAgain: "Admin@123!", // Ensure this matches the password
-  };
-
-  // const role = "superAdmin"; // Specify the role as superAdmin
-  const role = "superAdmin"; // Specify the role as superAdmin
-  const isEmailVerified = true; // Set this based on your application's logic
-
-  try {
-    const newSuperAdmin = await User.signup(
-      userCredentials,
-      role,
-      isEmailVerified
-    );
-    console.log("Super Admin created successfully:", newSuperAdmin);
-  } catch (error) {
-    console.error("Error signing up super admin:", error.message);
-  }
-}
-
-// // Call the function to sign up the super admin
-// signUpSuperAdmin();
 
 module.exports = {
   getUserDataFirst,

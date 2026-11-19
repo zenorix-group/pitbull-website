@@ -1,41 +1,39 @@
 const Order = require("../../model/orderModel");
 const mongoose = require("mongoose");
+const { CheckoutError } = require("../../util/storeMarkets");
+const { orderFilter, trackingEmail, verifyTrackingEmail } = require("../../util/orderTracking");
 
 /**
- * GET /api/public/order/:id
+ * POST /api/public/order/:id
  * Fetch order details for guest tracking
  */
 const getPublicOrder = async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
-    const { id } = req.params;
-    let find = {};
-
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      find._id = id;
-    } else {
-      find.orderId = id;
+    const email = trackingEmail(req.body?.email);
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: "Order tracking is temporarily unavailable." });
     }
 
-    const order = await Order.findOne(find)
-      .populate("products.productId", {
-        imageURL: 1,
-        name: 1,
-        description: 1,
-        price: 1
-      });
+    const order = await Order.findOne(orderFilter(req.params.id))
+      .select("orderId status createdAt deliveryDate subTotal shipping tax taxIncluded discount totalPrice currency guestEmail address.email address.city address.regionState address.country products.productId products.quantity products.price shipment.provider shipment.awb");
+    verifyTrackingEmail(order, email);
+    await order.populate("products.productId", { imageURL: 1, name: 1, description: 1 });
 
-    if (!order) {
-      return res.status(404).json({ error: "Order not found" });
-    }
-
-    // Return the order data
-    // Note: Since this is a public route, we are only returning necessary details.
-    // For extra security, you could require an email match, but for a tracking link 
-    // from an email, the orderId itself is usually sufficient as a "token".
-    res.status(200).json({ order });
+    const response = order.toObject();
+    delete response.guestEmail;
+    if (response.address) delete response.address.email;
+    delete response.shipment;
+    res.status(200).json({
+      order: {
+        ...response,
+        trackingAvailable: order.shipment?.provider === "shiprocket" && Boolean(order.shipment.awb),
+      },
+    });
   } catch (error) {
+    if (error instanceof CheckoutError) return res.status(error.status).json({ error: error.message });
     console.error("Public getOrder error:", error);
-    res.status(400).json({ error: error.message });
+    res.status(503).json({ error: "Order tracking is temporarily unavailable." });
   }
 };
 

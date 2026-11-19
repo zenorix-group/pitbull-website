@@ -4,9 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
     "start": "node app.js",
     "dev": "nodemon app.js",
+    "setup:admin": "node scripts/setupAdmin.js",
     "reset-data": "node scripts/resetDatabase.js"
   },
   "keywords": [],

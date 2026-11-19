@@ -225,7 +225,7 @@ const Customers = () => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleBlockUnBlockModal({ id: customer._id, status: customer.isActive, role: customer.role });
+                          toggleBlockUnBlockModal({ id: customer._id, status: customer.isActive, role: customer.role, permissions: customer.permissions || [] });
                         }}
                         className="text-sm px-3 py-1 rounded border border-gray-200 bg-white hover:shadow-sm"
                       >

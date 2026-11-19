@@ -1,6 +1,7 @@
 const Order = require("../../model/orderModel");
 const User = require("../../model/userModel");
 const moment = require("moment");
+const rupeeOrders = { $in: ["INR", null] };
 
 // Reading the admin Dashboard sales chart data
 const readRevenueData = async (req, res) => {
@@ -10,6 +11,7 @@ const readRevenueData = async (req, res) => {
     const totalSales = await Order.aggregate([
       {
         $match: {
+          currency: rupeeOrders,
           createdAt: {
             $gte: moment().subtract(numberOfDates, "days").toDate(),
             $lte: new Date(),
@@ -27,6 +29,7 @@ const readRevenueData = async (req, res) => {
     const eachDayData = await Order.aggregate([
       {
         $match: {
+          currency: rupeeOrders,
           createdAt: {
             $gte: moment().subtract(numberOfDates, "days").toDate(),
             $lte: new Date(),
@@ -68,7 +71,7 @@ const readRevenueData = async (req, res) => {
             date: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
             orderId: "$_id",
           },
-          totalSum: { $sum: "$totalPrice" },
+          totalSum: { $first: "$totalPrice" },
           totalMarkup: { $sum: "$profit" },
         },
       },
@@ -193,6 +196,7 @@ const readProfitData = async (req, res) => {
     const profit = await Order.aggregate([
       {
         $match: {
+          currency: rupeeOrders,
           createdAt: { $gte: startDate },
         },
       },
@@ -236,6 +240,7 @@ const readProfitData = async (req, res) => {
     const profitByDay = await Order.aggregate([
       {
         $match: {
+          currency: rupeeOrders,
           createdAt: { $gte: startDate },
         },
       },

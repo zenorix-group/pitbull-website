@@ -59,7 +59,7 @@ export const googleLoginOrSignUp = createAsyncThunk(
     try {
       const { data } = await axios.post(
         `${URL}/auth/google`,
-        { token: userCredentials.credential },
+        { token: userCredentials.credential, referralCode: userCredentials.referralCode },
         { ...config, timeout: 10000 }
       );
 
