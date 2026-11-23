@@ -1,5 +1,15 @@
 const Product = require("../../model/productModel");
 const mongoose = require("mongoose");
+const { normalizeTechnicalOverview } = require("../../constants/productTechnicalOverview");
+
+const parseStringArray = (value) => {
+  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+  if (typeof value !== "string" || !value.trim()) return [];
+  const parsed = JSON.parse(value);
+  return Array.isArray(parsed) ? parsed.map((item) => String(item).trim()).filter(Boolean) : [];
+};
+
+const parseTechnicalOverview = (value) => normalizeTechnicalOverview(typeof value === "string" ? JSON.parse(value) : value);
 
 // Helper: format Mongoose validation errors into user-friendly messages
 const formatValidationError = (error) => {
@@ -198,6 +208,17 @@ const addProduct = async (req, res) => {
       return res.status(400).json({ error: "Invalid attributes format. Please check your product options." });
     }
     formData.attributes = attributes;
+    try {
+      formData.technicalOverview = parseTechnicalOverview(formData.technicalOverview);
+    } catch (e) {
+      return res.status(400).json({ error: "Invalid technical overview format." });
+    }
+
+    try {
+      formData.safetyBadges = parseStringArray(formData.safetyBadges);
+    } catch (e) {
+      return res.status(400).json({ error: "Invalid safety badges format." });
+    }
 
     if (typeof formData.faqs === "string" && formData.faqs.trim() !== "") {
       try {
@@ -227,6 +248,11 @@ const addProduct = async (req, res) => {
           formData.imageURL = fileRef;
         } else if (file.fieldname === "moreImageURL") {
           formData.moreImageURL.push(fileRef);
+        } else if (file.fieldname === "technicalOverviewImage") {
+          formData.technicalOverview = {
+            ...(formData.technicalOverview || {}),
+            technicalImageURL: fileRef,
+          };
         }
       });
       
@@ -293,9 +319,11 @@ const updateProduct = async (req, res) => {
         if (file.fieldname === "imageURL") {
           // Update the thumbnail image only if a new one is provided
           newImageURL = fileRef;
-        } else {
+        } else if (file.fieldname === "moreImageURL") {
           // Append new images to the existing array
           newMoreImageURL.push(fileRef);
+        } else if (file.fieldname === "technicalOverviewImage") {
+          formData.technicalOverviewImageURL = fileRef;
         }
       });
 
@@ -322,6 +350,26 @@ const updateProduct = async (req, res) => {
         formData.attributes = attributes;
       } catch (e) {
         return res.status(400).json({ error: "Invalid attributes format. Please check your product options." });
+      }
+    }
+
+    if (typeof formData.safetyBadges !== "undefined") {
+      try {
+        formData.safetyBadges = parseStringArray(formData.safetyBadges);
+      } catch (e) {
+        return res.status(400).json({ error: "Invalid safety badges format." });
+      }
+    }
+
+    if (typeof formData.technicalOverview !== "undefined") {
+      try {
+        formData.technicalOverview = parseTechnicalOverview(formData.technicalOverview);
+        if (formData.technicalOverviewImageURL) {
+          formData.technicalOverview.technicalImageURL = formData.technicalOverviewImageURL;
+          delete formData.technicalOverviewImageURL;
+        }
+      } catch (e) {
+        return res.status(400).json({ error: "Invalid technical overview format." });
       }
     }
 

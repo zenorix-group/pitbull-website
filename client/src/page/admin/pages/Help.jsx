@@ -26,7 +26,9 @@ export default function Help() {
   const user = useSelector((state) => state.user.user);
   const manager = pathname.startsWith("/manager");
   const topics = manager ? managerTopics : adminTopics.filter(([permission]) =>
-    user?.role === "superAdmin" || user?.permissions?.some((value) => value === permission || value === `${permission}:view`));
+    permission === "superAdmin"
+      ? user?.role === "superAdmin" && !user.preview
+      : user?.role === "superAdmin" || user?.permissions?.some((value) => value === permission || value === `${permission}:view`));
 
   return (
     <main className="mx-auto max-w-5xl p-5 md:p-8">

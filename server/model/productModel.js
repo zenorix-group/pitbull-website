@@ -102,6 +102,17 @@ const productsSchema = new Schema(
         min: [1, "Image index must be at least 1"],
       },
     }],
+    safetyBadges: { type: [String], default: [] },
+    technicalOverview: {
+      safetyStandard: { type: String, trim: true, default: "" },
+      toeProtection: { type: String, trim: true, default: "" },
+      midsole: { type: String, trim: true, default: "" },
+      construction: { type: String, trim: true, default: "" },
+      outsole: { type: String, trim: true, default: "" },
+      referenceWeight: { type: String, trim: true, default: "" },
+      sizeRange: { type: String, trim: true, default: "" },
+       technicalImageURL: { type: String, trim: true, default: "" },
+    },
     moreImageURL: [{
       type: String,
       // validate: {

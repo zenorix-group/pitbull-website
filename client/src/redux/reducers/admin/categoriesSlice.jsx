@@ -22,26 +22,16 @@ const categoriesSlice = createSlice({
       .addCase(getCategories.fulfilled, (state, { payload }) => {
         state.loading = false;
         state.error = null;
-        state.categories = payload.categories;
+        state.categories = Array.isArray(payload.categories) ? payload.categories : [];
         state.totalAvailableCategories = payload.totalAvailableCategories;
       })
       .addCase(getCategories.rejected, (state, { payload }) => {
         state.loading = false;
-        state.categories = null;
+        state.categories = [];
         state.error = payload;
-      })
-      .addCase(createNewCategory.pending, (state) => {
-        state.loading = true;
       })
       .addCase(createNewCategory.fulfilled, (state, { payload }) => {
-        state.loading = false;
-        state.error = null;
-        state.categories = [...state.categories, payload];
-      })
-      .addCase(createNewCategory.rejected, (state, { payload }) => {
-        state.loading = false;
-        state.categories = null;
-        state.error = payload;
+        state.categories.push(payload);
       })
       .addCase(deleteCategory.pending, (state) => {
         state.loading = true;
@@ -55,7 +45,6 @@ const categoriesSlice = createSlice({
       })
       .addCase(deleteCategory.rejected, (state, { payload }) => {
         state.loading = false;
-        state.categories = null;
         state.error = payload;
       })
       .addCase(updateCategory.pending, (state) => {
@@ -74,7 +63,6 @@ const categoriesSlice = createSlice({
       })
       .addCase(updateCategory.rejected, (state, { payload }) => {
         state.loading = false;
-        state.categories = null;
         state.error = payload;
       });
   },

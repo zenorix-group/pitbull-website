@@ -13,6 +13,7 @@ import StatusComponent from "../../../../components/StatusComponent";
 import FilterArray from "../../Components/FilterArray";
 import SearchBar from "../../../../components/SearchBar";
 import { URL } from "@common/api";
+import { getImageUrl } from "../../../../Common/functions";
 import Pagination from "../../../../components/Pagination";
 
 const TotalProductsCard = ({ total }) => {
@@ -116,22 +117,23 @@ const Categories = () => {
 
                     return (
                       <tr
-                        key={index}
+                        key={category._id}
                         className={`${classes} hover:bg-gray-200 active:bg-gray-300 cursor-pointer`}
                         onClick={() => navigate(`edit/${category._id}`)}
                       >
                         <td className="admin-table-row flex items-center gap-2">
-                          {/* <div className="w-10 h-10 overflow-clip flex justify-center items-center">
+                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-[#394136]">
                             {category.imgURL ? (
                               <img
-                                src={`${URL}/img/${category.imgURL}`}
-                                alt="img"
-                                className="object-contain w-full h-full"
+                                src={getImageUrl(category.imgURL, URL)}
+                                alt=""
+                                className="h-full w-full object-cover"
+                                loading="lazy"
                               />
                             ) : (
-                              <div className="w-10 h-10 bg-slate-300 rounded-md"></div>
+                              <span className="flex h-full items-center justify-center text-xs text-[#b5bfb0]">No image</span>
                             )}
-                          </div> */}
+                          </div>
 
                           {category.name}
                         </td>

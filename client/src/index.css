@@ -88,6 +88,28 @@ body {
 body:has(.pitbull-home) { background: #070909; }
 @media (max-width: 1023px) { .pitbull-navbar { top: 10px; width: calc(100% - 20px) !important; border-radius: 18px; } }
 
+/* Keep storefront product photos inside the media panel. Some uploaded images
+   have very tall dimensions, so the card must not rely on the aspect-ratio
+   utility alone to constrain them. */
+.pitbull-product-card-media {
+  position: relative;
+  width: 100%;
+  height: clamp(260px, 24vw, 360px);
+  aspect-ratio: auto;
+  overflow: hidden !important;
+  isolation: isolate;
+}
+.pitbull-product-card-media .pitbull-product-card-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  object-fit: contain !important;
+  object-position: center;
+}
+
 input:focus {
   outline: none !important;
   box-shadow: none !important;

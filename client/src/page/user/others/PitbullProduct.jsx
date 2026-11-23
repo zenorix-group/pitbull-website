@@ -39,7 +39,7 @@ function ProductPage({ id }){
  const [myReview, setMyReview] = useState(null);
  const [reviewFormError, setReviewFormError] = useState("");
  const [imageIndex,setImageIndex]=useState(0);const [colour,setColour]=useState(0);const [size,setSize]=useState(preview?'40':'');const [quantity,setQuantity]=useState(1);
- const [attributes,setAttributes]=useState({});const [busy,setBusy]=useState(false);const [savedPreview,setSavedPreview]=useState(()=>{
+ const [attributes,setAttributes]=useState({});const [busy,setBusy]=useState(false);const [showCompleteSpecs,setShowCompleteSpecs]=useState(false);const [savedPreview,setSavedPreview]=useState(()=>{
   try{
    const items=JSON.parse(sessionStorage.getItem('pitbull_preview_wishlist')||'[]');
    return Array.isArray(items)&&items.some(item=>(item?.product?._id||item?.product)===id);
@@ -56,7 +56,7 @@ function ProductPage({ id }){
    if(controller.signal.aborted)return;
    rememberProduct(data.product._id);
    trackViewItem(data.product);
-   setProduct(data.product);setLoadState('ready');dispatch(getWishlist());
+   setProduct({...data.product,badges:data.product.safetyBadges?.length?data.product.safetyBadges:(data.product.badges||[])});setLoadState('ready');dispatch(getWishlist());
   }).catch(error=>{if(!controller.signal.aborted)setLoadState(error.response?.status===404?'missing':'error');});
   return ()=>controller.abort();
  },[id,preview,dispatch]);
@@ -88,11 +88,35 @@ function ProductPage({ id }){
  const price=Number(product?.price);const hasPrice=product?.price!==null&&product?.price!==undefined&&Number.isFinite(price);const currency=preview?'EUR':product?.currency||'INR';
  useProductHead({id,product,preview,loadState,image:images[0],currency});
  const specs=preview?product?.specs||[]:(product?.attributes||[]).filter(a=>a.name&&a.value).map(a=>[a.name,String(a.value)]);
+ const safetyBadges=preview?(product?.badges||[]):(product?.safetyBadges?.length?product.safetyBadges:(product?.badges||[]));
+  const technicalOverview=product?.technicalOverview||{};
  const featureList=isPB3?featureCards:[];
  const reviews = isPB3 ? exampleReviews : reviewData?.reviews || [];
  const reviewCount = isPB3 ? 142 : reviewData?.totalReviews ?? product?.numberOfReviews ?? 0;
  const rating = isPB3 ? 4.8 : Number(reviewData?.rating ?? product?.rating ?? 0);
  const reviewPageCount = Math.max(1, Math.ceil(reviewCount / reviewsPerPage));
+ const overviewRows=isPB3?[
+  ['01','Protection','Composite toe cap + Kevlar penetration barrier'],
+  ['02','Comfort','3D Air Mesh lining + memory foam footbed'],
+  ['03','Durability','Abrasion-resistant PU + nitrile outsole'],
+ ]:specs.slice(0,3).map(([label,value],index)=>[String(index+1).padStart(2,'0'),label,value]);
+  const technicalGroups=[
+   ['01','Upper + fit system',['Fine quality of oil tan leather','Water repellent upper','Padded tongue for comfort','ABS non-metallic round eyelets','High quality 3D-airnet mesh lining','Comfort lining','Wider toe cap','Ergonomic design']],
+   ['02','Protection system',['Composite toe cap 200J','Extra PU toe protection','Electrostatic discharge (ESD)','100% non-metallic','Kevlar midsole (nail proof)']],
+   ['03','Comfort system',['Air-cooled memory foam insole','Removable & washable padded insole','Energy & shock absorbent heel','Lightweight construction']],
+   ['04','Outsole performance',['PU + nitrile sole resistant to oil / acid / alkali','Anti-slip stability outsole','Anti-skid outsole stability','Abrasion resistant sole','Heat resistant outer sole','Non-marking PU sole']],
+  ];
+  const completeSpecs=Object.entries(technicalOverview).filter(([key,value])=>key!=='technicalImageURL'&&value).map(([label,value])=>[label,value]);
+ const technicalMetaRows=[
+   ['Safety standard',isPB3?'EN ISO 20345:2022':(technicalOverview.safetyStandard||'Contact us')],
+  ['Safety badge',safetyBadges.join(' / ')||'Available on request'],
+   ['Toe protection',isPB3?'Composite toe cap — 200 J':(technicalOverview.toeProtection||'See product specifications')],
+   ['Midsole',isPB3?'Kevlar® layer — ≥1100 N':(technicalOverview.midsole||'See product specifications')],
+   ['Construction',isPB3?'100% non-metallic':(technicalOverview.construction||'See product specifications')],
+   ['Outsole',isPB3?'PU + nitrile sole':(technicalOverview.outsole||'See product specifications')],
+   ['Reference weight',isPB3?'470 g':(technicalOverview.referenceWeight||'See product specifications')],
+   ['Size range',isPB3?'EU 38–46':(technicalOverview.sizeRange||sizeOptions.join('–')||'See product specifications')],
+ ];
  function validate(){if(sizeOptions.length&&!size){toast.error('Please select a size.');return false;}for(const key of Object.keys(groups)){if(!selectedOptions[key]){toast.error(`Please select ${key.toLowerCase()}.`);return false;}}if(maxQuantity<1){toast.error('This selection is out of stock.');return false;}if(quantity>maxQuantity){toast.error(`Only ${maxQuantity} available for this selection.`);return false;}return true;}
  async function addToCart(checkout=false){
   if(preview){
@@ -170,7 +194,7 @@ function ProductPage({ id }){
   <section className="pd-main" aria-label="Product details">
    <div className="pd-gallery"><div className="pd-gallery-stage"><span className="pd-category-tag">{categoryName}</span><span className="pd-image-count">{String(imageIndex+1).padStart(2,'0')} / {String(images.length).padStart(2,'0')}</span><span className="pd-watermark" aria-hidden="true">{isPB3?'PB3':'PITBULL'}</span>{currentImage?<img src={currentImage} alt={`${product.name}, ${isPB3?['side','front','rear','top'][imageIndex]:`view ${imageIndex+1}`}`}/>:<span>No product image available</span>}<button className="pd-zoom" onClick={()=>zoomRef.current.showModal()} aria-label="Enlarge product image" disabled={!currentImage}><ArrowUpRight size={20}/></button></div><div className="pd-thumbnails">{images.map((img,i)=><button key={`${img}-${i}`} className={imageIndex===i?'active':''} aria-label={`Show ${isPB3?['side','front','rear','top'][i]:`view ${i+1}`}`} aria-pressed={imageIndex===i} onClick={()=>setImageIndex(i)}><img src={img} alt=""/><span>{isPB3?['Side','Front','Rear','Top'][i]:`View ${i+1}`}</span></button>)}</div></div>
    <div className="pd-info"><div className="pd-kicker"><span>{categoryName}</span><span>{product.code||''}</span></div><h1>{isPB3?<>PB3<br/><em>Performance<br/>S3.</em></>:<em>{product.name}</em>}</h1><p className="pd-description">{product.description}</p>
-   {preview&&product.badges.length>0&&<div className="pd-badges"><strong>Safety badges</strong><div>{product.badges.map(b=><span key={b}>{b}</span>)}</div></div>}
+   {safetyBadges.length>0&&<div className="pd-badges"><strong>Safety badges</strong><div>{safetyBadges.map(b=><span key={b}>{b}</span>)}</div></div>}
    <div className="pd-selectors">{colourOptions.length>0&&<div><div className="pd-field-heading"><strong>Colour</strong><span>{colourOptions[colour]?.[0]}</span></div><div className="pd-colours">{colourOptions.map(([name,hex],i)=><button key={name} className={colour===i?'active':''} style={{'--swatch':hex}} aria-label={name} aria-pressed={colour===i} onClick={()=>{setColour(i);setQuantity(1);}}/>)}</div></div>}
    {sizeOptions.length>0&&<div><div className="pd-field-heading"><strong>Select size</strong><button onClick={()=>sizeRef.current.showModal()}>Size guide</button></div><div className="pd-sizes">{sizeOptions.map(s=><button key={s} className={size===s?'active':''} aria-label={`Size ${s}`} aria-pressed={size===s} onClick={()=>{setSize(s);setQuantity(1);}}>{s}</button>)}</div></div>}
    {Object.entries(groups).filter(([key])=>key!==sizeKey&&key!==colourKey).map(([key,values])=><label className="pd-extra-option" key={key}>{key}<select value={attributes[key]||''} onChange={e=>{setAttributes(a=>({...a,[key]:e.target.value}));setQuantity(1);}}><option value="">Select {key}</option>{values.map(value=><option key={value}>{value}</option>)}</select></label>)}
@@ -180,11 +204,8 @@ function ProductPage({ id }){
    </div>
   </section>
   {isPB3&&<div className="pd-benefits">{[[BadgeCheck,'100% non-metallic','Lightweight construction'],[Zap,'ESD ready','Static-sensitive workplaces'],[CalendarDays,'6-month guarantee','Manufacturing defects']].map(([Icon,title,text])=><div key={title}><Icon size={34}/><div><strong>{title}</strong><span>{text}</span></div></div>)}</div>}
-  {featureList.length>0&&<section className="pd-features"><div className="pd-section-heading"><h2>Key safety + comfort features</h2><p>Maximum six feature cards. Use only the actual<br/>construction fitted to the model.</p></div><div className="pd-feature-grid">{featureList.map(([number,title,description])=><article key={number}><img src={`/images/product/feature-${number}.png`} alt={`${title}. ${description}`} loading="lazy"/></article>)}</div></section>}
-  <section className="pd-story"><h2>Product story</h2>{preview?<div className="pd-timeline">{product.story.map((text,i)=><article key={text} className={i%2?'is-right':''}><p>{text}</p></article>)}</div>:<div className="pd-live-story"><p>{product.longDescription||product.description}</p></div>}</section>
-  <section className="pd-specifications"><h2>Technical specification</h2><p>Detailed performance metrics and material composition for the {product.name}<br/>Engineered for the job.</p><div className="pd-spec-table"><table><thead><tr><th>Field</th><th>Specification</th></tr></thead><tbody>{specs.length?specs.map(([key,value],i)=><tr key={`${key}-${i}`}><th scope="row">{key}</th><td>{value}</td></tr>):<tr><td colSpan="2">Contact our team for this model’s technical specification.</td></tr>}</tbody></table>{(isPB3?[
-   ['Reference weight','Model weight varies by selected size. Contact our team for the model-specific weight.'],['Colour',colourOptions.map(c=>c[0]).join(' / ')],['EU size range','38–46'],['Reference price',formatPrice(120,'EUR')],['Guarantee','6-month guarantee against manufacturing defects.'],
-  ]:[['Colour',colourOptions.map(c=>c[0]).join(' / ')||'Contact us for available colours'],['EU size range',sizeOptions.join(', ')||'Contact us for available sizes'],['Price',hasPrice?formatPrice(price,currency):'Available on request']]).map(([label,text])=><details key={label}><summary>{label}<ChevronDown size={17}/></summary><p>{text}</p></details>)}</div></section>
+  <section className="pd-overview"><div className="pd-overview-copy"><span className="pd-section-index">01 / Product overview</span><h2>Safety engineered for demanding workdays.</h2><p>{product.longDescription||product.description}</p><div className="pd-overview-rows">{overviewRows.map(([number,title,text])=><div key={`${number}-${title}`}><strong>{number} <span>{title}</span></strong><p>{text}</p></div>)}</div></div><div className="pd-overview-media"><img src={isPB3?'/images/product/feature-05.png':currentImage} alt="Product construction detail" loading="lazy"/><span>Oil-tanned leather upper</span><span>EN ISO 20345:2022</span></div></section>
+  <section className="pd-specifications"><div className="pd-spec-intro"><div><span className="pd-section-index">02 / Technical specification</span><h2>The complete product story, clearly structured.</h2></div><p>A structured technical overview presents the model classification, protection system, materials, outsole performance, and commercial data in one consistent format.</p></div><div className="pd-technical-layout"><div className="pd-technical-card"><span>Product technical overview</span><h3>{product.code||product.name}</h3><div className="pd-technical-image"><img src={technicalOverview.technicalImageURL || (isPB3?'/images/product/side.png':currentImage)} alt={`${product.name} technical overview`} loading="lazy"/></div><div className="pd-technical-meta">{technicalMetaRows.map(([label,value])=><div key={label}><span>{label}</span>{label==='Safety badge'?<div className="pd-inline-badges">{safetyBadges.map(b=><b key={b}>{b}</b>)}{!safetyBadges.length&&<strong>Available on request</strong>}</div>:<strong>{value}</strong>}</div>)}</div><button className="pd-technical-more" type="button" aria-expanded={showCompleteSpecs} onClick={()=>setShowCompleteSpecs(value=>!value)}><span>{showCompleteSpecs?'Hide complete specifications':'Show complete specifications'}</span><ChevronDown size={17}/></button>{showCompleteSpecs&&<div className="pd-complete-specs">{completeSpecs.map(([label,value],index)=><div key={`${label}-${index}`}><span>{label}</span><strong>{value}</strong></div>)}</div>}</div><div className="pd-technical-accordions">{technicalGroups.map(([number,title,items],index)=><details key={title} open={index===0}><summary><span>{number}</span><strong>{title}</strong><ChevronDown size={19}/></summary><div>{items.map((item,itemIndex)=><p key={`${title}-${itemIndex}`}><b>✓</b>{item}</p>)}</div></details>)}</div></div></section>
   <section className="pd-reviews" id="reviews">
    <h2>Customer reviews</h2>
    <p>{product.name}{preview ? " · Example reviews from the design reference" : ""}</p>

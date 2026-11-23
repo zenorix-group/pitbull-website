@@ -143,13 +143,8 @@ router.patch("/customer-block-unblock/:id", requirePermission("users:edit"), blo
 router.get("/categories", requirePermission("categories:view"), getCategories);
 router.get("/category/:id", requirePermission("categories:view"), getCategory);
 router.delete("/category/:id", requirePermission("categories:delete"), deleteCategory);
-router.patch("/category/:id", requirePermission("categories:edit"), upload.single("imgURL"), updateCategory);
-router.post("/category", requirePermission("categories:add"), (req, res, next) => {
-  upload.single("imgURL")(req, res, (err) => {
-    if (err) return next(err);
-    next();
-  });
-}, createCategory);
+router.patch("/category/:id", requirePermission("categories:edit"), upload.categoryImage, updateCategory);
+router.post("/category", requirePermission("categories:add"), upload.categoryImage, createCategory);
 
 // Order controller functions mounting them to corresponding route
 router.get("/pending-orders", requirePermission("orders:view"), getPendingOrders);

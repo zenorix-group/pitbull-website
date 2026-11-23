@@ -57,7 +57,7 @@ const getCategory = async (req, res) => {
 const createCategory = async (req, res) => {
   try {
     let formData = req.body;
-    const imgURL = req?.file?.filename;
+    const imgURL = req.file?.path || req.file?.filename;
 
     if (imgURL) {
       formData = { ...formData, imgURL: imgURL };
@@ -81,7 +81,7 @@ const updateCategory = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
-    const imgURL = req?.file?.filename;
+    const imgURL = req.file?.path || req.file?.filename;
 
     if (imgURL) {
       formData = { ...formData, imgURL: imgURL };

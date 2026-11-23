@@ -1,91 +1,105 @@
-import React from "react";
-import { AlertTriangle, X } from "lucide-react";
+import React, { useEffect, useId, useRef } from "react";
+import { AlertTriangle, ClipboardCheck, X } from "lucide-react";
 
-const ConfirmModal = ({ title, positiveAction, negativeAction, description, type = "warning" }) => {
-  const getIcon = () => {
-    switch (type) {
-      case "danger":
-        return <AlertTriangle className="w-12 h-12 text-red-500" />;
-      case "warning":
-      default:
-        return <AlertTriangle className="w-12 h-12 text-amber-500" />;
+const ConfirmModal = ({ title, positiveAction, negativeAction, description, type = "confirmation" }) => {
+  const titleId = useId();
+  const descriptionId = useId();
+  const closeButton = useRef(null);
+  const cancelButton = useRef(null);
+  const confirmButton = useRef(null);
+  const danger = type === "danger";
+  const warning = type === "warning";
+  const Icon = danger || warning ? AlertTriangle : ClipboardCheck;
+  const iconStyle = danger
+    ? "bg-[#3b2325] text-[#ffb5b8]"
+    : warning
+      ? "bg-[#382d1d] text-[#f5ce89]"
+      : "bg-[#292f23] text-[#cfecaa]";
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    cancelButton.current?.focus({ preventScroll: true });
+    return () => previousFocus?.focus({ preventScroll: true });
+  }, []);
+
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      negativeAction();
+    } else if (event.key === "Tab") {
+      const first = closeButton.current;
+      const last = confirmButton.current;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   };
-
-  const getButtonStyles = () => {
-    switch (type) {
-      case "danger":
-        return {
-          positive: "bg-black hover:bg-gray-800 text-white",
-          negative: "bg-gray-100 hover:bg-gray-200 text-gray-700"
-        };
-      case "warning":
-      default:
-        return {
-          positive: "bg-black hover:bg-gray-800 text-white",
-          negative: "bg-gray-100 hover:bg-gray-200 text-gray-700"
-        };
-    }
-  };
-
-  const buttonStyles = getButtonStyles();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black bg-opacity-50 transition-opacity"
-        onClick={negativeAction}
-      />
-      
-      {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 transform transition-all">
-        {/* Close button */}
-        <button
-          onClick={negativeAction}
-          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-        
-        {/* Content */}
-        <div className="p-8 text-center">
-          {/* Icon */}
-          <div className="flex justify-center mb-6">
-            <div className="p-3 bg-gray-50 rounded-full">
-              {getIcon()}
-            </div>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-[#070a0d]/75 p-4 backdrop-blur-[2px]"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) negativeAction();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        onKeyDown={handleKeyDown}
+        className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[#3a4046] bg-[#191d21] text-[#f4f6f7] shadow-[0_24px_72px_rgba(0,0,0,0.5)]"
+      >
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 p-5 sm:gap-4 sm:p-6">
+          <span className={`grid h-10 w-10 place-items-center rounded-xl ${iconStyle}`}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="self-center">
+            <h2 id={titleId} className="text-lg font-semibold leading-snug">{title}</h2>
+            {description && (
+              <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-[#bbc1c7]">
+                {description}
+              </p>
+            )}
           </div>
-          
-          {/* Title */}
-          <h2 className="text-xl font-semibold text-gray-900 mb-3">
-            {title}
-          </h2>
-          
-          {/* Description */}
-          {description && (
-            <p className="text-gray-600 mb-8 leading-relaxed">
-              {description}
-            </p>
-          )}
-          
-          {/* Action buttons */}
-          <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-center">
-            <button
-              className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 ${buttonStyles.negative}`}
-              onClick={negativeAction}
-            >
-              Cancel
-            </button>
-            <button
-              className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 ${buttonStyles.positive}`}
-              onClick={positiveAction}
-            >
-              Confirm
-            </button>
-          </div>
+          <button
+            ref={closeButton}
+            type="button"
+            onClick={negativeAction}
+            aria-label="Close confirmation"
+            className="grid h-9 w-9 place-items-center rounded-lg text-[#bbc1c7] hover:bg-[#30363d] hover:text-[#f4f6f7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cfecaa]"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
-      </div>
+
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[#343a40] bg-[#15191d] px-5 py-4 sm:px-6">
+          <button
+            ref={cancelButton}
+            type="button"
+            onClick={negativeAction}
+            className="min-h-10 rounded-lg border border-[#515961] bg-[#22272c] px-4 text-sm font-semibold text-[#f4f6f7] hover:bg-[#30363d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cfecaa]"
+          >
+            Cancel
+          </button>
+          <button
+            ref={confirmButton}
+            type="button"
+            onClick={positiveAction}
+            className={`min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              danger
+                ? "bg-[#a8303c] text-white hover:bg-[#ba3c48] focus-visible:outline-[#ffb5b8]"
+                : "bg-[#c5ee91] text-[#17200d] hover:bg-[#d7f6ad] focus-visible:outline-[#cfecaa]"
+            }`}
+          >
+            Confirm
+          </button>
+        </div>
+      </section>
     </div>
   );
 };

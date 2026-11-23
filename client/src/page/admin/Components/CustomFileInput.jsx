@@ -1,108 +1,130 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ImageUploadIcon from "./ImageUploadIcon";
 
-const CustomFileInput = ({ onChange }) => {
-  const [droppedFiles, setDroppedFiles] = useState([]);
+const imageKey = (file) => JSON.stringify([file.name, file.size, file.lastModified]);
+
+function ImagePreview({ file }) {
+  const [url, setUrl] = useState("");
+
+  useEffect(() => {
+    const previewUrl = URL.createObjectURL(file);
+    setUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [file]);
+
+  return url && <img src={url} alt="" className="h-20 w-full rounded object-contain" />;
+}
+
+const CustomFileInput = ({ onChange, showCover = false, describedBy }) => {
+  const [files, setFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [hasUnsupportedFiles, setHasUnsupportedFiles] = useState(false);
   const fileInputRef = useRef(null);
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
+  const updateFiles = (nextFiles) => {
+    setFiles(nextFiles);
+    onChange(nextFiles);
+    setHasUnsupportedFiles(false);
   };
 
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-
-    const files = Array.from(e.dataTransfer.files);
-    setDroppedFiles(files);
-    onChange(files);
-  };
-
-  const handleButtonClick = () => {
-    fileInputRef.current.click();
-  };
-
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files);
-    setDroppedFiles(files);
-    onChange(files);
-  };
-
-  const handleClearFiles = () => {
-    setDroppedFiles([]);
-    onChange([]);
+  const addFiles = (selection) => {
+    const nextFiles = new Map(files.map((file) => [imageKey(file), file]));
+    let hasUnsupportedFiles = false;
+    for (const file of selection) {
+      if (!file.type.startsWith("image/")) {
+        hasUnsupportedFiles = true;
+        continue;
+      }
+      const key = imageKey(file);
+      if (!nextFiles.has(key)) nextFiles.set(key, file);
+    }
+    updateFiles([...nextFiles.values()]);
+    setHasUnsupportedFiles(hasUnsupportedFiles);
   };
 
   return (
     <div
-      className={`border-dashed border-2 p-8 rounded-lg text-center ${
-        isDragging
-          ? "bg-blue-100 border-blue-500"
-          : "bg-gray-100 border-gray-200"
+      className={`relative rounded-lg border-2 border-dashed px-4 py-6 text-center text-[#edf0e7] ${
+        isDragging ? "border-[#a3ff12] bg-[#1c2a14]" : "border-[#394136] bg-[#10130f]"
       }`}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDragging(false);
+        addFiles(event.dataTransfer.files);
+      }}
     >
       <div className="flex justify-center">
         <ImageUploadIcon />
       </div>
-      <p className="text-sm text-gray-400 my-2">
-        Drag and drop images here, or click add image
-      </p>
+      <p className="my-2 text-sm text-[#b5bfb0]">Drag and drop images here or choose files.</p>
       <button
-        className="bg-zinc-200 text-black text-sm font-semibold py-2 px-4 rounded"
-        onClick={handleButtonClick}
+        type="button"
+        className="bg-black px-4 py-2 text-sm font-semibold after:absolute after:-inset-0.5 after:cursor-pointer after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-[#a3ff12]"
+        aria-describedby={describedBy}
+        onClick={() => fileInputRef.current.click()}
       >
-        Add Image
+        {files.length ? "Add more images" : "Choose images"}
       </button>
       <input
         type="file"
         ref={fileInputRef}
-        onChange={handleFileChange}
+        onChange={(event) => {
+          if (event.target.files.length) addFiles(event.target.files);
+          event.target.value = "";
+        }}
+        accept="image/*"
         multiple
         className="hidden"
       />
-      {droppedFiles.length > 0 && (
-        <div className="mt-4">
-          <div className="flex gap-5 justify-center flex-wrap">
-            {droppedFiles.map((file, index) => (
-              <div
-                key={index}
-                className="bg-white p-2 rounded-lg shadow-lg mb-2 w-24 h-24"
-              >
-                {file.type.startsWith("image/") ? (
-                  <img
-                    src={URL.createObjectURL(file)}
-                    alt={file.name}
-                    className="h-full w-full object-contain rounded"
-                  />
-                ) : (
-                  <div className="w-20 h-20 bg-gray-100"></div>
-                )}
-
-                <p className="flex-grow truncate text-xs mt-3">{file.name}</p>
-                <p className="flex-grow truncate text-md font-bold mt-3 mb-8">{index + 1}</p>
-              </div>
+      {hasUnsupportedFiles && (
+        <p role="alert" className="mt-2 text-sm text-[#ffc0b8]">Only image files can be added.</p>
+      )}
+      {files.length > 0 && (
+        <>
+          <p role="status" className="mt-3 text-sm text-[#b5bfb0]">
+            {files.length} {files.length === 1 ? "image" : "images"} selected
+          </p>
+          <ul className="mt-3 flex flex-wrap justify-center gap-3">
+            {files.map((file, index) => (
+              <li key={imageKey(file)} className="w-36 rounded-lg border border-[#394136] bg-[#171b16] p-2">
+                <ImagePreview file={file} />
+                <p className="mt-2 truncate text-xs" title={file.name}>{file.name}</p>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+                  {showCover && (index === 0 ? (
+                    <span className="rounded bg-[#dfffad] px-2 py-0.5 font-semibold text-[#244611]">Cover</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="relative z-10 underline"
+                      aria-label={`Make cover: ${file.name}`}
+                      onClick={() => updateFiles([file, ...files.filter((image) => image !== file)])}
+                    >
+                      Make cover
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="relative z-10 underline"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => updateFiles(files.filter((image) => image !== file))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
             ))}
-          </div>
-          <button
-            className="mt-16 bg-black text-white font-bold py-2 px-4 rounded hover:bg-gray-900"
-            onClick={handleClearFiles}
-          >
-            Clear Files
+          </ul>
+          <button type="button" className="relative z-10 mt-3 text-sm underline" onClick={() => updateFiles([])}>
+            Clear all images
           </button>
-        </div>
+        </>
       )}
     </div>
   );

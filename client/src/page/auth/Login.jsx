@@ -1,4 +1,4 @@
 import React from 'react';
 import PitbullAuth from './PitbullAuth';
 
-export default function Login() { return <PitbullAuth />; }
+export default function Login({ admin = false }) { return <PitbullAuth admin={admin} />; }

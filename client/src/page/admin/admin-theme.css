@@ -8,10 +8,22 @@
   --admin-lime: #a3ff12;
   position: relative;
   isolation: isolate;
-  padding-top: 30px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  padding-top: 0;
   background: var(--admin-bg) !important;
   color: var(--admin-text);
   font-family: "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.pitbull-admin,
+.pitbull-admin * {
+  box-sizing: border-box;
 }
 
 .pitbull-admin-demo-banner {
@@ -25,6 +37,11 @@
 }
 
 .pitbull-admin-sidebar-wrap {
+  box-sizing: border-box;
+  flex: 0 0 288px;
+  width: 288px;
+  min-width: 288px;
+  min-height: 0;
   padding: 12px !important;
   background: var(--admin-bg);
 }
@@ -123,6 +140,10 @@
 }
 
 .pitbull-admin-content {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
   min-width: 0;
   background:
     radial-gradient(ellipse at 88% 0%, rgba(163, 255, 18, 0.055), transparent 34%),
@@ -130,8 +151,53 @@
   color: var(--admin-text);
 }
 
+.pitbull-admin-storefront-button {
+  position: fixed;
+  top: 18px;
+  right: 24px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--admin-lime);
+  border-radius: 999px;
+  background: var(--admin-lime);
+  color: #10140b !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+}
+
+.pitbull-admin-storefront-button:hover {
+  background: #c0ff58;
+  border-color: #c0ff58;
+  color: #10140b !important;
+}
+
+@media (max-width: 640px) {
+  .pitbull-admin-storefront-button {
+    top: 12px;
+    right: 64px;
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+}
+
 .pitbull-admin-content > * {
   color: inherit;
+}
+
+/* The legacy admin cards use the generic .admin-div utility, which has a
+   white background. Keep those cards readable inside the dark admin shell. */
+.pitbull-admin-content .admin-div {
+  background-color: var(--admin-panel) !important;
+  color: var(--admin-text) !important;
+  border: 1px solid var(--admin-border);
 }
 
 .pitbull-admin-content h1,
@@ -144,6 +210,16 @@
 
 .pitbull-admin-content h1 {
   font-weight: 700;
+}
+
+.pitbull-admin-content .admin-div :is(h1, h2, h3, h4) {
+  color: #285e18;
+  border-inline-start: 3px solid #82c52a;
+  padding-inline-start: .55rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.012em;
 }
 
 .pitbull-admin-content .bg-gray-50,
@@ -238,6 +314,12 @@
   background-color: #090b08;
   color: #f3f5ed;
   border-color: #30372a;
+  caret-color: var(--admin-lime);
+}
+
+.pitbull-admin-content select option {
+  background-color: #121510;
+  color: #f3f5ed;
 }
 
 .pitbull-admin-content input::placeholder,
@@ -288,7 +370,15 @@
 
 @media (max-width: 1023px) {
   .pitbull-admin {
-    padding-top: 30px;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+
+  .pitbull-admin-mobile-header {
+    display: flex !important;
+    flex: 0 0 auto;
+    position: relative;
   }
 
   .pitbull-admin-sidebar-wrap {
@@ -297,6 +387,17 @@
 
   .pitbull-admin-content {
     height: auto;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pitbull-admin-mobile-header {
+    display: none !important;
+  }
+
+  .pitbull-admin-sidebar-wrap {
+    display: block !important;
   }
 }
 

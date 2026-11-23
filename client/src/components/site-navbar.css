@@ -50,7 +50,25 @@
 .site-navbar-orders:hover { border-color:#9cff00; color:#9cff00; }
 .site-navbar-links .site-navbar-orders { padding:0; border:0; border-radius:0; background:transparent; color:#d1d6ce; font-size:12.23px; font-weight:900; letter-spacing:1.35px; }
 .site-navbar-links .site-navbar-orders:hover { color:#9cff00; }
-.site-navbar-shop:hover { background:#b2ff3b; }
+.site-navbar-actions :is(.site-navbar-icon, .site-navbar-shop) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.site-navbar-actions .site-navbar-icon:is(:hover, :focus-visible) {
+  background-color: #9cff001f;
+  border-color: #9cff00;
+  color: #b2ff3b;
+}
+.site-navbar-actions .site-navbar-shop:is(:hover, :focus-visible) {
+  background-color: #b2ff3b;
+  color: #050706;
+}
+.site-navbar-actions :is(.site-navbar-icon, .site-navbar-shop):focus-visible {
+  outline: 2px solid #b2ff3b;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-navbar-actions :is(.site-navbar-icon, .site-navbar-shop) { transition: none; }
+}
 .site-navbar-menu { display:none; border:0; background:transparent; color:#f4f7f2; padding:0; cursor:pointer; }
 .site-navbar a:focus-visible,.site-navbar button:focus-visible { outline:2px solid #9cff00; outline-offset:4px; }
 .site-navbar-cart{position:relative;flex:none}.site-navbar-cart-count{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:99px;padding:0 3px;display:grid;place-items:center;background:#a3ff00;color:#050706;font:800 9px/1 Inter,sans-serif;border:1px solid #0b1007}

@@ -143,23 +143,23 @@ const ProductCard2 = ({ product }) => {
       onClick={() => navigate(`/product/${product._id}`)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="cursor-pointer bg-white rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col h-full"
+      className="pitbull-product-card cursor-pointer bg-white rounded-3xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col h-full"
     >
       {/* Image area */}
       <div className="relative bg-gray-50 w-full">
-        <div className="aspect-[3/4] w-full bg-gray-50 flex items-center justify-center overflow-hidden rounded-t-3xl relative">
+        <div className="pitbull-product-card-media aspect-[3/4] w-full bg-gray-50 flex items-center justify-center overflow-hidden rounded-t-3xl relative">
           {/* Primary Image */}
           <img
             src={getImageUrl(product?.imageURL, URL)}
             alt={product.name}
-            className={`h-full w-full object-cover transition-opacity duration-500 ${isHovered && product?.moreImageURL?.length > 0 ? 'opacity-0' : 'opacity-100'}`}
+            className={`pitbull-product-card-image h-full w-full object-contain transition-opacity duration-500 ${isHovered && product?.moreImageURL?.length > 0 ? 'opacity-0' : 'opacity-100'}`}
           />
           {/* Secondary Image (shown on hover) */}
           {product?.moreImageURL?.length > 0 && (
             <img
               src={getImageUrl(product.moreImageURL[0], URL)}
               alt={`${product.name} - alternate view`}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
+              className={`pitbull-product-card-image absolute inset-0 h-full w-full object-contain transition-opacity duration-500 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
             />
           )}
         </div>

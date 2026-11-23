@@ -12,6 +12,8 @@ import { getCategories } from "../../../../redux/actions/admin/categoriesAction"
 import { URL } from "@common/api";
 import { getImageUrl } from "@/Common/functions";
 import toast from "react-hot-toast";
+import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
+import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
 
 const EditProduct = () => {
   const dispatch = useDispatch();
@@ -45,6 +47,7 @@ const EditProduct = () => {
     imageURL: "",
     status: "",
     attributes: [],
+    safetyBadges: [],
     price: "",
     markup: "",
     moreImageURL: [],
@@ -54,6 +57,7 @@ const EditProduct = () => {
     gstPercent: "",
     batchNo: "",
     expiryDate: "",
+    technicalOverview: emptyTechnicalOverview(),
   });
 
   const [faqQuestion, setFaqQuestion] = useState("");
@@ -135,7 +139,7 @@ const EditProduct = () => {
           withCredentials: true,
         });
 
-        setFetchedData({ ...data.product });
+        setFetchedData({ ...data.product, safetyBadges: Array.isArray(data.product.safetyBadges) ? data.product.safetyBadges : [], technicalOverview: { ...emptyTechnicalOverview(), ...(data.product.technicalOverview || {}) } });
         setDuplicateFetchData({ ...data.product });
       } catch (error) {
         console.error("Failed fetching product details:", error);
@@ -168,6 +172,7 @@ const EditProduct = () => {
   };
 
   const [newMoreImage, setNewMoreImage] = useState([]);
+  const [technicalImageFile, setTechnicalImageFile] = useState(null);
   const handleMultipleImageInput = (files) => {
     setNewMoreImage(files);
   };
@@ -179,6 +184,8 @@ const EditProduct = () => {
       if (duplicateFetchData[key] !== fetchedData[key]) {
         if (key === "attributes") {
           formData.append("attributes", JSON.stringify(fetchedData.attributes));
+        } else if (key === "technicalOverview" || key === "safetyBadges") {
+          // These structured fields are serialized once below.
         } else if (key === "moreImageURL") {
           // Append existing images first
           fetchedData[key].forEach((item) => {
@@ -203,6 +210,9 @@ const EditProduct = () => {
     if (newThumb) {
       formData.append("imageURL", newThumb);
     }
+    if (technicalImageFile) {
+      formData.append("technicalOverviewImage", technicalImageFile);
+    }
 
     // Ensure offer reflects markup (strike) vs price
     const p = Number(fetchedData.price);
@@ -221,6 +231,8 @@ const EditProduct = () => {
       }))
       .filter((f) => f.question && f.answer);
     formData.append("faqs", JSON.stringify(cleanedFaqs));
+    formData.append("technicalOverview", JSON.stringify({ ...emptyTechnicalOverview(), ...(fetchedData.technicalOverview || {}) }));
+    formData.append("safetyBadges", JSON.stringify(Array.isArray(fetchedData.safetyBadges) ? fetchedData.safetyBadges : []));
 
     dispatch(updateProduct({ id: id, formData: formData }));
     navigate(-1);
@@ -456,6 +468,24 @@ const EditProduct = () => {
               </p>
               <CustomFileInput onChange={handleMultipleImageInput} />
             </div>
+
+            <ProductTechnicalOverviewFields
+              value={fetchedData.technicalOverview}
+              onChange={(technicalOverview) => setFetchedData((current) => ({ ...current, technicalOverview }))}
+              imageFile={technicalImageFile}
+              onImageChange={(file) => {
+                setTechnicalImageFile(file);
+                if (file === null) {
+                  setFetchedData((current) => ({ ...current, technicalOverview: { ...current.technicalOverview, technicalImageURL: "" } }));
+                }
+              }}
+            />
+            <ProductStorefrontOptionsFields
+              attributes={fetchedData.attributes}
+              onAttributesChange={(attributes) => setFetchedData((current) => ({ ...current, attributes }))}
+              safetyBadges={fetchedData.safetyBadges}
+              onSafetyBadgesChange={(safetyBadges) => setFetchedData((current) => ({ ...current, safetyBadges }))}
+            />
 
             {/* FAQs */}
             <div className="admin-div">

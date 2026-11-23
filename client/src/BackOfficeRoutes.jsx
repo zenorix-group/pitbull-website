@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { Provider, useSelector } from "react-redux";
 import { createAppStore } from "./redux/store";
 import Reports from "./page/admin/pages/reports/Reports";
@@ -62,6 +62,7 @@ function AdminPreview() {
 }
 
 function AdminPages() {
+  const canManageStaff = useSelector((state) => state.user.user?.role === "superAdmin" && !state.user.user?.preview);
   return (
     <Routes>
       <Route path="/" element={<AdminDash />}>
@@ -84,8 +85,8 @@ function AdminPages() {
           element={<OrderDetails />}
         />
 
-        <Route path="manageAdmins" element={<ManageAdmins />} />
-        <Route path="manageAdmins/create" element={<CreateAdmin />} />
+        <Route path="manageAdmins" element={canManageStaff ? <ManageAdmins /> : <Navigate to="/admin/" replace />} />
+        <Route path="manageAdmins/create" element={canManageStaff ? <CreateAdmin /> : <Navigate to="/admin/" replace />} />
 
         <Route path="coupon" element={<Coupon />} />
         <Route path="coupon/create" element={<CreateCoupon />} />

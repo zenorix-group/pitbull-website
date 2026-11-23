@@ -1,15 +1,36 @@
 import React, { useEffect, useState } from "react";
-import { AiOutlineSave, AiOutlineClose } from "react-icons/ai";
-import { useNavigate } from "react-router-dom";
+import { AiOutlineSave, AiOutlineClose, AiOutlinePlus } from "react-icons/ai";
+import { Link, useNavigate } from "react-router-dom";
 import CustomFileInput from "../../Components/CustomFileInput";
 import { useDispatch, useSelector } from "react-redux";
 import { createProduct } from "../../../../redux/actions/admin/productActions";
-import CustomSingleFileInput from "../../Components/CustomSingleFileInput";
 import ConfirmModal from "../../../../components/ConfirmModal";
 import BreadCrumbs from "../../Components/BreadCrumbs";
 import toast from "react-hot-toast";
-import { getCategories } from "../../../../redux/actions/admin/categoriesAction";
+import { createNewCategory, getCategories } from "../../../../redux/actions/admin/categoriesAction";
 import JustLoading from "../../../../components/JustLoading";
+import CategoryForm, { canAddCategory } from "../categories/CategoryForm";
+import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
+import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
+
+function FieldBadge({ required }) {
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+      required ? "bg-[#e4f5d7] text-[#285e18]" : "bg-[#edf0eb] text-[#495347]"
+    }`}>
+      {required ? "Required" : "Optional"}
+    </span>
+  );
+}
+
+function FieldLabel({ htmlFor, required = false, children }) {
+  return (
+    <label htmlFor={htmlFor} className="admin-label flex flex-wrap items-center gap-x-2 gap-y-1">
+      {children}
+      <FieldBadge required={required} />
+    </label>
+  );
+}
 
 const AddProducts = () => {
   const dispatch = useDispatch();
@@ -18,13 +39,16 @@ const AddProducts = () => {
 
   const [isSaving, setIsSaving] = useState(false);
 
+  const user = useSelector((state) => state.user.user);
+  const preview = user?.preview === true;
+  const [addingCategory, setAddingCategory] = useState(false);
   const { categories, loading, error } = useSelector(
     (state) => state.categories
   );
 
   useEffect(() => {
-    dispatch(getCategories());
-  }, []);
+    if (!preview) dispatch(getCategories("limit=0"));
+  }, [dispatch, preview]);
 
   const [statusList, setStatusList] = useState([
     "Draft",
@@ -39,15 +63,17 @@ const AddProducts = () => {
   const [shippingWeightGrams, setShippingWeightGrams] = useState("");
   const [description, setDescription] = useState("");
   const [longDescription, setLongDescription] = useState("");
+  const [technicalOverview, setTechnicalOverview] = useState(emptyTechnicalOverview);
+  const [technicalImageFile, setTechnicalImageFile] = useState(null);
+  const [safetyBadges, setSafetyBadges] = useState([]);
   const [stockQuantity, setStockQuantity] = useState("");
-  const [category, setCategory] = useState();
-  const [imageURL, setImageURL] = useState(null);
+  const [category, setCategory] = useState("");
+  const [images, setImages] = useState([]);
   const [status, setStatus] = useState("Published");
   const [attributes, setAttributes] = useState([]);
   const [price, setPrice] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [markup, setMarkup] = useState("");
-  const [moreImageURL, setMoreImageURL] = useState([]);
   const [offer, setOffer] = useState(0);
 
   // New fields: HSN Code, GST %, Batch No, Expiry Date
@@ -59,6 +85,13 @@ const AddProducts = () => {
   const [faqs, setFaqs] = useState([]);
   const [faqQuestion, setFaqQuestion] = useState("");
   const [faqAnswer, setFaqAnswer] = useState("");
+
+  const addProductCategory = async (formData) => {
+    const createdCategory = await dispatch(createNewCategory(formData)).unwrap();
+    setCategory(createdCategory._id);
+    setAddingCategory(false);
+    toast.success("Category created and selected.");
+  };
 
   const addFaq = (e) => {
     e?.preventDefault?.();
@@ -83,47 +116,41 @@ const AddProducts = () => {
     });
   };
 
-  const handleSingleImageInput = (img) => {
-    setImageURL(img);
+  const validate = () => {
+    if (!name.trim()) return "Enter a product title.";
+    if (!description.trim()) return "Enter a short description.";
+    if (stockQuantity === "" || Number(stockQuantity) < 0) {
+      return "Enter a stock quantity of zero or more.";
+    }
+    if (!images.length) return "Choose at least one product image.";
+    if (Number(price) <= 0) return "Enter a selling price greater than zero.";
+    if (costPrice && Number(costPrice) <= 0) return "Enter a cost price greater than zero.";
+    if (!categories.some((item) => item._id === category)) return "Choose a product category.";
+    return "";
   };
 
-  const handleMultipleImageInput = (files) => {
-    setMoreImageURL(files);
+  const confirmSave = () => {
+    const message = validate();
+    if (message) {
+      toast.error(message);
+      return;
+    }
+    setShowConfirm(true);
   };
 
   const handleSave = async () => {
-    var newStockQuantity = stockQuantity;
-    if (stockQuantity <= 0) {
-      newStockQuantity = 100;
-      // toast.error("Quantity Should be greater than 0");
-      // return;
-    }
-    if (price <= 0) {
-      toast.error("Price Should be greater than 0");
-      return;
-    }
-    if (costPrice && costPrice <= 0) {
-      toast.error("Cost Price Should be greater than 0");
-      return;
-    }
-    // Validate that at least one image is uploaded
-    if (!imageURL && (!moreImageURL || moreImageURL.length === 0)) {
-      toast.error("Please upload at least one product image");
-      return;
-    }
-    // if (markup <= 0) {
-    //   toast.error("Markup Should be greater than 0");
-    //   return;
-    // }
-
+    if (preview || isSaving) return;
     const formData = new FormData();
     if (sku.trim()) formData.append("sku", sku.trim().toUpperCase());
     if (shippingWeightGrams) formData.append("shippingWeightGrams", shippingWeightGrams);
     formData.append("name", name);
     formData.append("description", description);
     formData.append("longDescription", longDescription);
-    formData.append("stockQuantity", newStockQuantity);
+    formData.append("technicalOverview", JSON.stringify(technicalOverview));
+    if (technicalImageFile) formData.append("technicalOverviewImage", technicalImageFile);
+    formData.append("stockQuantity", stockQuantity);
     formData.append("attributes", JSON.stringify(attributes));
+    formData.append("safetyBadges", JSON.stringify(safetyBadges));
     formData.append("price", price);
     if (costPrice) {
       formData.append("costPrice", costPrice);
@@ -159,16 +186,10 @@ const AddProducts = () => {
       formData.append("expiryDate", expiryDate);
     }
 
-    // Only append imageURL if a file is selected
-    if (imageURL && imageURL instanceof File) {
-      formData.append("imageURL", imageURL);
-    }
-
-    // Append multiple images
-    if (moreImageURL && moreImageURL.length > 0) {
-      for (const file of moreImageURL) {
-        formData.append("moreImageURL", file);
-      }
+    const [coverImage, ...galleryImages] = images;
+    formData.append("imageURL", coverImage);
+    for (const file of galleryImages) {
+      formData.append("moreImageURL", file);
     }
 
     if (Array.isArray(faqs) && faqs.length > 0) {
@@ -267,35 +288,148 @@ const AddProducts = () => {
             </button>
             <button
               className="admin-button-fl w-full md:w-auto bg-[#A53030] text-white"
-              onClick={toggleConfirm}
-              disabled={isSaving}
+              onClick={confirmSave}
+              disabled={preview || isSaving || loading || !!error || !categories.length || addingCategory}
             >
               <AiOutlineSave />
               Save
             </button>
           </div>
         </div>
-        {/* Product Section */}
-        <div className="lg:flex ">
-          {/* Product Information */}
-          <div className="lg:w-4/6 lg:mr-5">
-            <div className="admin-div lg:flex gap-5">
-              <div className="lg:w-1/3 mb-3 lg:mb-0">
-                <h1 className="font-bold mb-3">Product Thumbnail</h1>
-                <CustomSingleFileInput onChange={handleSingleImageInput} />
+        {preview && (
+          <p className="admin-div">
+            Admin sign-in is required to save products.{" "}
+            <Link className="underline" to="/admin/login?redirect=%2Fadmin%2Fproducts%2Fadd">Sign in to admin</Link>
+          </p>
+        )}
+        <section aria-labelledby="required-product-fields">
+          <h2 id="required-product-fields" className="mb-3 mt-5 text-lg font-bold">Required fields</h2>
+          <div className="grid gap-x-5 lg:grid-cols-2">
+            <div className="admin-div">
+              <h3 className="font-bold">Product Information</h3>
+              <FieldLabel htmlFor="add-product-title" required>Title</FieldLabel>
+              <input
+                id="add-product-title"
+                type="text"
+                required
+                placeholder="Type product name here"
+                className="admin-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <FieldLabel htmlFor="description" required>Short description (max 125 characters)</FieldLabel>
+              <textarea
+                name="description"
+                id="description"
+                required
+                className="admin-input h-24"
+                maxLength={125}
+                placeholder="Type short product description here..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              ></textarea>
+            </div>
+            <div className="admin-div">
+              <h3 className="font-bold">Category, Pricing &amp; Stock</h3>
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <FieldLabel htmlFor="categories" required>Product Category</FieldLabel>
+                {(preview || canAddCategory(user)) && (
+                  <button
+                    type="button"
+                    className="mt-2 inline-flex items-center gap-1 px-2 py-1 font-semibold text-[#285e18] hover:bg-[#e4f5d7]"
+                    aria-expanded={addingCategory}
+                    onClick={() => setAddingCategory(true)}
+                    disabled={loading || addingCategory}
+                  >
+                    <AiOutlinePlus aria-hidden="true" />
+                    Add category
+                  </button>
+                )}
               </div>
-              <div className="lg:w-2/3">
-                <h1 className="font-bold">Product Information</h1>
-                <p className="admin-label">Title</p>
+              <select
+                name="categories"
+                id="categories"
+                required
+                className="admin-input"
+                value={category}
+                disabled={preview || loading || !!error || !categories.length}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">{loading ? "Loading categories…" : "Choose a category"}</option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat._id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              {!preview && error && (
+                <div role="alert" className="mt-2 text-[#495347]">
+                  <p>Could not load categories. {error}</p>
+                  <button type="button" className="underline" disabled={addingCategory} onClick={() => dispatch(getCategories("limit=0"))}>Retry</button>
+                </div>
+              )}
+              {!preview && !loading && !error && categories.length === 0 && (
+                <p className="mt-2 text-[#495347]">A product category is needed before saving.</p>
+              )}
+              {addingCategory && (
+                <div className="my-3 rounded-lg border border-[#d6dfd0] p-3">
+                  <CategoryForm
+                    onSave={addProductCategory}
+                    onCancel={() => setAddingCategory(false)}
+                    readOnly={!canAddCategory(user)}
+                  />
+                </div>
+              )}
+              <div className="grid gap-x-4 xl:grid-cols-2">
+                <div>
+                  <FieldLabel htmlFor="add-product-price" required>Selling Price</FieldLabel>
+                  <input
+                    id="add-product-price"
+                    type="number"
+                    required
+                    placeholder="Type product selling price here"
+                    className="admin-input"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="add-product-quantity" required>Stock quantity</FieldLabel>
+                  <input
+                    id="add-product-quantity"
+                    type="number"
+                    min="0"
+                    required
+                    placeholder="Type product quantity here"
+                    className="admin-input"
+                    value={stockQuantity}
+                    onChange={(e) => setStockQuantity(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="admin-div">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold">Product Images</h3>
+              <FieldBadge required />
+            </div>
+            <p id="add-product-images-help" className="mb-3 mt-2 text-[#495347]">
+              Add at least one image. Select several at once or add them in batches. The first image is the cover by default.
+            </p>
+            <CustomFileInput onChange={setImages} showCover describedBy="add-product-images-help" />
+          </div>
+        </section>
+
+        <section aria-labelledby="optional-product-fields">
+          <h2 id="optional-product-fields" className="mb-3 text-lg font-bold">Optional fields</h2>
+          <div className="grid gap-x-5 lg:grid-cols-2">
+            <div>
+              <div className="admin-div">
+                <h3 className="font-bold">Additional Product Information</h3>
+                <FieldLabel htmlFor="add-product-sku">SKU / Product code</FieldLabel>
                 <input
-                  type="text"
-                  placeholder="Type product name here"
-                  className="admin-input"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <p className="admin-label">SKU / Product code</p>
-                <input
+                  id="add-product-sku"
                   type="text"
                   placeholder="e.g. PB-SAF-001"
                   className="admin-input"
@@ -303,17 +437,7 @@ const AddProducts = () => {
                   value={sku}
                   onChange={(e) => setSku(e.target.value.toUpperCase())}
                 />
-                <p className="admin-label">Description (Short, max 125 chars)</p>
-                <textarea
-                  name="description"
-                  id="description"
-                  className="admin-input h-24"
-                  maxLength={125}
-                  placeholder="Type short product description here..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                ></textarea>
-                <p className="admin-label mt-4">Additional Description (Long)</p>
+                <FieldLabel htmlFor="longDescription">Additional Description (Long)</FieldLabel>
                 <textarea
                   name="longDescription"
                   id="longDescription"
@@ -322,273 +446,247 @@ const AddProducts = () => {
                   value={longDescription}
                   onChange={(e) => setLongDescription(e.target.value)}
                 ></textarea>
-                <p className="admin-label">Quantity</p>
-                <input
-                  type="number"
-                  placeholder="Type product quantity here"
-                  className="admin-input"
-                  value={stockQuantity}
-                  onChange={(e) => setStockQuantity(e.target.value)}
-                />
               </div>
-            </div>
-            {/* Image Uploading */}
-            <div className="admin-div">
-              <h1 className="font-bold">Product Images</h1>
-              <p className="admin-label my-2">Drop Here</p>
-              <CustomFileInput onChange={handleMultipleImageInput} />
-            </div>
+              <ProductTechnicalOverviewFields value={technicalOverview} onChange={setTechnicalOverview} imageFile={technicalImageFile} onImageChange={setTechnicalImageFile} />
+              <ProductStorefrontOptionsFields
+                attributes={attributes}
+                onAttributesChange={setAttributes}
+                safetyBadges={safetyBadges}
+                onSafetyBadgesChange={setSafetyBadges}
+              />
+              {/* FAQs */}
+              <div className="admin-div">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold">Product FAQs</h3>
+                  <FieldBadge />
+                </div>
+                <p className="text-xs text-gray-500 mb-4">
+                  Leave this section blank if the product has no FAQs.
+                </p>
 
-            {/* FAQs */}
-            <div className="admin-div">
-              <h1 className="font-bold mb-2">Product FAQs</h1>
-              <p className="text-xs text-gray-500 mb-4">
-                Leave this section blank if the product has no FAQs.
-              </p>
+                <form className="flex flex-col gap-3" onSubmit={addFaq}>
+                  <div>
+                    <p className="admin-label">Question</p>
+                    <input
+                      type="text"
+                      placeholder="Type FAQ question"
+                      className="admin-input"
+                      value={faqQuestion}
+                      onChange={(e) => setFaqQuestion(e.target.value)}
+                    />
+                  </div>
 
-              <form className="flex flex-col gap-3" onSubmit={addFaq}>
-                <div>
-                  <p className="admin-label">Question</p>
+                  <div>
+                    <p className="admin-label">Answer</p>
+                    <textarea
+                      placeholder="Type FAQ answer"
+                      className="admin-input h-24"
+                      value={faqAnswer}
+                      onChange={(e) => setFaqAnswer(e.target.value)}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="admin-button-fl w-full lg:w-auto bg-black text-white"
+                  >
+                    Add FAQ
+                  </button>
+                </form>
+
+                {faqs.length > 0 && (
+                  <div className="border mt-5 rounded-lg">
+                    {faqs.map((f, index) => (
+                      <div
+                        key={index}
+                        className={`px-3 py-2 ${index % 2 === 0 ? "bg-gray-100" : "bg-white"}`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <p className="admin-label">Question</p>
+                            <input
+                              type="text"
+                              className="admin-input"
+                              value={f?.question || ""}
+                              onChange={(e) => updateFaq(index, "question", e.target.value)}
+                            />
+                            <p className="admin-label mt-2">Answer</p>
+                            <textarea
+                              className="admin-input h-24"
+                              value={f?.answer || ""}
+                              onChange={(e) => updateFaq(index, "answer", e.target.value)}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className="text-xs text-[#A53030] shrink-0 mt-6"
+                            onClick={() => removeFaq(index)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Attributes */}
+              {/* <div className="admin-div">
+                <h1 className="font-bold mb-2">Product Attributes</h1>
+                <form
+                  className="flex flex-col lg:flex-row items-center gap-3"
+                  onSubmit={attributeHandler}
+                >
                   <input
                     type="text"
-                    placeholder="Type FAQ question"
-                    className="admin-input"
-                    value={faqQuestion}
-                    onChange={(e) => setFaqQuestion(e.target.value)}
+                    className="admin-input-no-m w-full"
+                    placeholder="Name"
+                    value={attributeName}
+                    onChange={(e) => setAttributeName(e.target.value)}
                   />
-                </div>
-
-                <div>
-                  <p className="admin-label">Answer</p>
-                  <textarea
-                    placeholder="Type FAQ answer"
-                    className="admin-input h-24"
-                    value={faqAnswer}
-                    onChange={(e) => setFaqAnswer(e.target.value)}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="admin-button-fl w-full lg:w-auto bg-black text-white"
-                >
-                  Add FAQ
-                </button>
-              </form>
-
-              {faqs.length > 0 && (
-                <div className="border mt-5 rounded-lg">
-                  {faqs.map((f, index) => (
-                    <div
-                      key={index}
-                      className={`px-3 py-2 ${index % 2 === 0 ? "bg-gray-100" : "bg-white"}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="admin-label">Question</p>
-                          <input
-                            type="text"
-                            className="admin-input"
-                            value={f?.question || ""}
-                            onChange={(e) => updateFaq(index, "question", e.target.value)}
-                          />
-                          <p className="admin-label mt-2">Answer</p>
-                          <textarea
-                            className="admin-input h-24"
-                            value={f?.answer || ""}
-                            onChange={(e) => updateFaq(index, "answer", e.target.value)}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          className="text-xs text-[#A53030] shrink-0 mt-6"
-                          onClick={() => removeFaq(index)}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            {/* Attributes */}
-            {/* <div className="admin-div">
-              <h1 className="font-bold mb-2">Product Attributes</h1>
-              <form
-                className="flex flex-col lg:flex-row items-center gap-3"
-                onSubmit={attributeHandler}
-              >
-                <input
-                  type="text"
-                  className="admin-input-no-m w-full"
-                  placeholder="Name"
-                  value={attributeName}
-                  onChange={(e) => setAttributeName(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="admin-input-no-m w-full"
-                  placeholder="Value"
-                  value={attributeValue}
-                  onChange={(e) => setAttributeValue(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="admin-input-no-m w-full"
-                  placeholder="Image Index"
-                  value={attributeImageIndex}
-                  onChange={(e) => setAttributeImageIndex(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="admin-input-no-m w-full"
-                  placeholder="Quantity"
-                  value={attributeQuantity}
-                  onChange={(e) => setAttributeQuantity(e.target.value)}
-                />
-                <div className="admin-input-no-m w-full lg:w-auto shrink-0">
                   <input
-                    type="checkbox"
-                    checked={attributeHighlight}
-                    onChange={() => setAttributeHighlight(!attributeHighlight)}
-                  />{" "}
-                  Highlight
+                    type="text"
+                    className="admin-input-no-m w-full"
+                    placeholder="Value"
+                    value={attributeValue}
+                    onChange={(e) => setAttributeValue(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="admin-input-no-m w-full"
+                    placeholder="Image Index"
+                    value={attributeImageIndex}
+                    onChange={(e) => setAttributeImageIndex(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="admin-input-no-m w-full"
+                    placeholder="Quantity"
+                    value={attributeQuantity}
+                    onChange={(e) => setAttributeQuantity(e.target.value)}
+                  />
+                  <div className="admin-input-no-m w-full lg:w-auto shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={attributeHighlight}
+                      onChange={() => setAttributeHighlight(!attributeHighlight)}
+                    />{" "}
+                    Highlight
+                  </div>
+                  <input
+                    type="submit"
+                    className="admin-button-fl w-full lg:w-auto bg-[#A53030] text-white cursor-pointer"
+                    value="Add"
+                  />
+                </form>
+                <div className="border mt-5 rounded-lg">
+                  {attributes.map((at, index) => {
+                    return (
+                      <div
+                        key={index}
+                        className={`flex px-2 py-1 ${
+                          index % 2 === 0 && "bg-gray-200"
+                        }`}
+                      >
+                        <p className="w-2/6">{at.name}</p>
+                        <p className="w-3/6">{at.value}</p>
+                        <p className="w-3/6">{at.imageIndex}</p>
+                        <p className="w-3/6">{at.quantity}</p>
+                        <p className="w-1/6">
+                          {at.isHighlight ? "Highlighted" : ""}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
+              </div> */}
+            </div>
+            <div>
+              <div className="admin-div">
+                <h3 className="font-bold">Additional Pricing &amp; Shipping</h3>
+                <FieldLabel htmlFor="add-product-cost">Cost Price</FieldLabel>
                 <input
-                  type="submit"
-                  className="admin-button-fl w-full lg:w-auto bg-[#A53030] text-white cursor-pointer"
-                  value="Add"
+                  id="add-product-cost"
+                  type="number"
+                  placeholder="Type actual cost price here"
+                  className="admin-input"
+                  value={costPrice}
+                  onChange={(e) => setCostPrice(e.target.value)}
                 />
-              </form>
-              <div className="border mt-5 rounded-lg">
-                {attributes.map((at, index) => {
-                  return (
-                    <div
-                      key={index}
-                      className={`flex px-2 py-1 ${
-                        index % 2 === 0 && "bg-gray-200"
-                      }`}
-                    >
-                      <p className="w-2/6">{at.name}</p>
-                      <p className="w-3/6">{at.value}</p>
-                      <p className="w-3/6">{at.imageIndex}</p>
-                      <p className="w-3/6">{at.quantity}</p>
-                      <p className="w-1/6">
-                        {at.isHighlight ? "Highlighted" : ""}
-                      </p>
-                    </div>
-                  );
-                })}
+                <FieldLabel htmlFor="add-product-strike">Strike Price (MRP)</FieldLabel>
+                <input
+                  id="add-product-strike"
+                  type="number"
+                  placeholder="Type product strike price (MRP) here"
+                  className="admin-input"
+                  value={markup}
+                  onChange={(e) => setMarkup(e.target.value)}
+                />
+                <FieldLabel htmlFor="add-product-weight">Shipping weight per unit (g)</FieldLabel>
+                <input id="add-product-weight" className="admin-input" type="number" min="1" max="100000" step="1"
+                  placeholder="Use store default" value={shippingWeightGrams} onChange={event => setShippingWeightGrams(event.target.value)} />
               </div>
-            </div> */}
-          </div>
-          {/* Pricing */}
-          <div className="lg:w-2/6">
-            <div className="admin-div">
-              <h1 className="font-bold">Product Pricing</h1>
-              <label className="admin-label" htmlFor="add-product-weight">Shipping weight per unit (g)</label>
-              <input id="add-product-weight" className="admin-input" type="number" min="1" max="100000" step="1"
-                placeholder="Use store default" value={shippingWeightGrams} onChange={event => setShippingWeightGrams(event.target.value)} />
-              <p className="admin-label">Selling Price</p>
-              <input
-                type="number"
-                placeholder="Type product selling price here"
-                className="admin-input"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-              />
-              <p className="admin-label">Cost Price</p>
-              <input
-                type="number"
-                placeholder="Type actual cost price here"
-                className="admin-input"
-                value={costPrice}
-                onChange={(e) => setCostPrice(e.target.value)}
-              />
-              <p className="admin-label">Strike Price (MRP)</p>
-              <input
-                type="number"
-                placeholder="Type product strike price (MRP) here"
-                className="admin-input"
-                value={markup}
-                onChange={(e) => setMarkup(e.target.value)}
-              />
-            </div>
-            {/* Tax & Batch Information */}
-            <div className="admin-div">
-              <h1 className="font-bold">Tax & Batch Information</h1>
-              <p className="admin-label">HSN Code</p>
-              <input
-                type="text"
-                placeholder="Enter HSN code"
-                className="admin-input"
-                value={hsnCode}
-                onChange={(e) => setHsnCode(e.target.value)}
-              />
-              <p className="admin-label">GST %</p>
-              <input
-                type="number"
-                placeholder="Enter GST percentage"
-                className="admin-input"
-                min="0"
-                max="100"
-                value={gstPercent}
-                onChange={(e) => setGstPercent(e.target.value)}
-              />
-              <p className="admin-label">Batch No</p>
-              <input
-                type="text"
-                placeholder="Enter batch number"
-                className="admin-input"
-                value={batchNo}
-                onChange={(e) => setBatchNo(e.target.value)}
-              />
-              <p className="admin-label">Expiry Date</p>
-              <input
-                type="date"
-                className="admin-input"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-              />
-            </div>
-            <div className="admin-div">
-              <h1 className="font-bold">Category</h1>
-              <p className="admin-label">Product Category</p>
-              <select
-                name="categories"
-                id="categories"
-                className="admin-input"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option value="">Choose a category</option>
-                {categories.map((cat, index) => (
-                  <option key={index} value={cat._id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="admin-div">
-              <h1 className="font-bold">Product Status</h1>
-              <p className="admin-label">Status</p>
-              <select
-                name="status"
-                id="status"
-                className="admin-input"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                {statusList.map((st, index) => (
-                  <option key={index} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
+              {/* Tax & Batch Information */}
+              <div className="admin-div">
+                <h3 className="font-bold">Tax &amp; Batch Information</h3>
+                <FieldLabel htmlFor="add-product-hsn">HSN Code</FieldLabel>
+                <input
+                  id="add-product-hsn"
+                  type="text"
+                  placeholder="Enter HSN code"
+                  className="admin-input"
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value)}
+                />
+                <FieldLabel htmlFor="add-product-gst">GST %</FieldLabel>
+                <input
+                  id="add-product-gst"
+                  type="number"
+                  placeholder="Enter GST percentage"
+                  className="admin-input"
+                  min="0"
+                  max="100"
+                  value={gstPercent}
+                  onChange={(e) => setGstPercent(e.target.value)}
+                />
+                <FieldLabel htmlFor="add-product-batch">Batch No</FieldLabel>
+                <input
+                  id="add-product-batch"
+                  type="text"
+                  placeholder="Enter batch number"
+                  className="admin-input"
+                  value={batchNo}
+                  onChange={(e) => setBatchNo(e.target.value)}
+                />
+                <FieldLabel htmlFor="add-product-expiry">Expiry Date</FieldLabel>
+                <input
+                  id="add-product-expiry"
+                  type="date"
+                  className="admin-input"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                />
+              </div>
+              <div className="admin-div">
+                <h3 className="font-bold">Product Status</h3>
+                <FieldLabel htmlFor="status">Status (defaults to Published)</FieldLabel>
+                <select
+                  name="status"
+                  id="status"
+                  className="admin-input"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                >
+                  {statusList.map((st, index) => (
+                    <option key={index} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </>
   );

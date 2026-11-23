@@ -134,6 +134,10 @@ function App() {
                 )
               }
             />
+            {/* Dedicated storefront home that remains accessible while an admin
+                session is active; the root route intentionally redirects admins
+                to their panel. */}
+            <Route path="/storefront" element={<Home2 />} />
 
           <Route path="/manager-signup" element={<ManagerSignup />} />
           <Route path="/design-demo" element={<ProductPageDesign />} />
@@ -152,6 +156,7 @@ function App() {
           {/* Auth Pages */}
 
           <Route path="login" element={<Login />} />
+          <Route path="/admin/login" element={<Login admin />} />
           <Route path="register" element={<Register />} />
           <Route path="old-register" element={<OldRegister />} />
 // ...existing code...

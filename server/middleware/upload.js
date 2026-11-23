@@ -95,6 +95,13 @@ const reviewImages = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024, files: 3, fields: 8, fieldSize: 8192 },
 }).array("images", 3);
+
+function imageExtension(bytes) {
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpg";
+  if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return "png";
+  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
+}
+
 const receiveReview = createHandler((req, res, next) => {
   reviewImages(req, res, (error) => {
     if (error) return res.status(400).json({ error: "Upload up to three review photos of 5 MB each." });
@@ -102,13 +109,26 @@ const receiveReview = createHandler((req, res, next) => {
       return res.status(400).json({ error: "Sign in to attach photos to your review." });
     }
     for (const file of req.files || []) {
-      const bytes = file.buffer;
-      let extension;
-      if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) extension = "jpg";
-      if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) extension = "png";
-      if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") extension = "webp";
+      const extension = imageExtension(file.buffer);
       if (!extension) return res.status(400).json({ error: "Use JPEG, PNG or WebP review photos." });
       file.originalname = `${randomUUID()}.${extension}`;
+    }
+    return next();
+  });
+});
+
+const categoryImage = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 6 },
+}).single("imgURL");
+
+const receiveCategoryImage = createHandler((req, res, next) => {
+  categoryImage(req, res, (error) => {
+    if (error) return res.status(400).json({ error: "Upload one category image up to 5 MB." });
+    if (req.file) {
+      const extension = imageExtension(req.file.buffer);
+      if (!extension) return res.status(400).json({ error: "Use a JPEG, PNG or WebP category image." });
+      req.file.originalname = `${randomUUID()}.${extension}`;
     }
     return next();
   });
@@ -121,6 +141,7 @@ const upload = {
   array: (field, maxCount) => createHandler(uploadMiddleware.array(field, maxCount)),
   fields: (fields) => createHandler(uploadMiddleware.fields(fields)),
   review: receiveReview,
+  categoryImage: receiveCategoryImage,
 };
 
 module.exports = upload;

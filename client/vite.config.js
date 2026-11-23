@@ -17,9 +17,9 @@ export default defineConfig({
   },
   server: {
     host: "0.0.0.0",
-    // Avoid collisions with other local Vite sessions.
-    port: 0,
-    strictPort: false,
+    // Keep the development URL stable so the storefront and admin tab remain reachable.
+    port: 5173,
+    strictPort: true,
     watch: {
       ignored: ["**/dist/**", "**/node_modules/**"],
     },

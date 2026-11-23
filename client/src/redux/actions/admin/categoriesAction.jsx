@@ -17,7 +17,7 @@ export const createNewCategory = createAsyncThunk(
         formData,
         configMultiPart
       );
-      return data;
+      return data.category;
     } catch (error) {
       return handleError(error, rejectWithValue);
     }

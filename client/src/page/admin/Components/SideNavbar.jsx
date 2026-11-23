@@ -16,8 +16,9 @@ import {
   Ticket,
   Image,
   Clock,
-  Settings as SettingsIcon
-  , BriefcaseBusiness
+  Settings as SettingsIcon,
+  BriefcaseBusiness,
+  ExternalLink
 } from "lucide-react";
 import { Megaphone } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -65,7 +66,7 @@ const SideNavbar = () => {
     try {
       await dispatch(logout()).unwrap();
     } finally {
-      navigate("/login", { replace: true });
+      navigate("/admin/login", { replace: true });
     }
   };
 
@@ -118,7 +119,9 @@ const SideNavbar = () => {
           {/* Title and Toggle Section */}
           {isExpanded ? (
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">Admin Panel</h2>
+              <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">
+                {user?.role === "superAdmin" && !user.preview ? "Super Admin Panel" : "Admin Panel"}
+              </h2>
               <button
                 onClick={toggleSidebar}
                 className="p-1.5 rounded hover:bg-gray-100"
@@ -498,7 +501,7 @@ const SideNavbar = () => {
             </NavLink>
           )}
 
-          {user?.role === "superAdmin" && (
+          {user?.role === "superAdmin" && !user.preview && (
             <NavLink
               to="/admin/manageAdmins"
               aria-label="Staff accounts"
@@ -509,6 +512,22 @@ const SideNavbar = () => {
               {isExpanded && <span>Staff accounts</span>}
             </NavLink>
           )}
+          <a
+            href="/collections"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="View storefront"
+            title={isExpanded ? undefined : "View storefront"}
+            className={`flex items-center rounded-lg text-sm font-medium transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900 relative group ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
+          >
+            <ExternalLink size={20} className="flex-shrink-0" />
+            {isExpanded && <span>View storefront</span>}
+            {!isExpanded && (
+              <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                View storefront
+              </div>
+            )}
+          </a>
           <NavLink
             to="/admin/help"
             aria-label="Staff guide"
