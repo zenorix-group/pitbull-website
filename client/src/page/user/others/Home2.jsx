@@ -1,13 +1,14 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight} from 'lucide-react';
+import {motion} from 'framer-motion';
+import {EASE} from '@/components/motion/StorefrontMotion';
 import {FaWhatsapp} from 'react-icons/fa';
 import useBanner from '@/hooks/useBanner';
 import {whatsappUrl} from '@/lib/storeContact';
 import HomeBanner from './HomeBanner';
 import poster from '../../../assets/pitbull-safety-video.png';
 import {HomeProducts, HomePromotions, HomeReviews} from './HomeStorefront';
-import ProductDiscovery from './ProductDiscovery';
 import './homepage.css';
 import './homepage-responsive.css';
 import './hero.css';
@@ -16,6 +17,10 @@ import './typography.css';
 import './testimonials.css';
 import './product-cards.css';
 import './workwear-cards.css';
+// Hero entrance: headline, copy, buttons and stats rise in one after another.
+const heroStagger={hidden:{},visible:{transition:{staggerChildren:.12,delayChildren:.15}}};
+const statsStagger={hidden:{},visible:{transition:{staggerChildren:.1,delayChildren:.5}}};
+const heroItem={hidden:{opacity:0,y:28},visible:{opacity:1,y:0,transition:{duration:.75,ease:EASE}}};
 const art=n=>n==='premium'?'/images/home/product-premium-original.png':`/images/home/${n}.jpg`;
 const shoes=[['sport','Sports style safety','Performance-inspired safety shoes for active teams, site movement and daily use.','View series','#9cff00'],['executive','Executive style safety shoes','Cleaner, sharper footwear for supervisors, engineers and client-facing teams.','View series','#ffcf00'],['premium','Premium safety shoes','Flagship model families with strong color identity and international shelf impact.','View series','#ff6b00'],['esd','ESD electrical safety shoes','Dedicated ESD positioning for electrical, electronics and static-sensitive work zones.','View ESD range','#29aaff']];
 const clothing=[['coverall','FR coverall','Flame-resistant positioning for oil & gas and high-risk industrial environments.','FR workwear','#29aaff'],['shirt','T-shirts + winterwear','High-visibility daily wear for logistics, supervisors and field teams.','Daily workwear','#ffcf00'],['uniform','Designer jacket + trouser','Structured workwear sets with a stronger site-ready appearance.','Heavy duty sets','#ff6b00'],['vest','Safety vest','High-visibility PPE for logistics, construction and access control teams.','Visibility range','#9cff00']];
@@ -35,19 +40,25 @@ function Banner({red=false,bulk=false}) {
 export default function Home2(){
  const {banners} = useBanner();
  return <main className="pitbull-home ph-home" id="home">
- <section className="ph-hero"><video autoPlay muted loop playsInline preload="auto" poster={art('hero')} aria-label="PITBULL safety footwear"><source src="/videos/pitbull-footage-hero.mp4" type="video/mp4"/></video><div className="ph-hero-shade"/><div className="ph-hero-bottom"><div className="ph-hero-copy"><h1>Engineered <em>for better</em><br/>safety</h1><p>A global-ready product shopping experience for safety shoes, industrial work wear and high-visibility PPE — built for distributors, contractors and professional teams.</p><div className="ph-actions"><Button>Explore products <ArrowRight size={15}/></Button><Button to="/contact-us" secondary>Request bulk quote</Button></div></div><div className="ph-stats">{[['3','Main categories'],['S1P/S3','Safety ready'],['B2B','Bulk enquiry']].map(([v,t])=><div key={v}><strong>{v}</strong><span>{t}</span></div>)}</div></div></section>
+ <section className="ph-hero"><video autoPlay muted loop playsInline preload="auto" poster={art('hero')} aria-label="PITBULL safety footwear"><source src="/videos/pitbull-footage-hero.mp4" type="video/mp4"/></video><div className="ph-hero-shade"/><div className="ph-hero-bottom"><motion.div className="ph-hero-copy" variants={heroStagger} initial="hidden" animate="visible"><motion.h1 variants={heroItem}>Engineered <em>for better</em><br/>safety</motion.h1><motion.p variants={heroItem}>A global-ready product shopping experience for safety shoes, industrial work wear and high-visibility PPE — built for distributors, contractors and professional teams.</motion.p><motion.div className="ph-actions" variants={heroItem}><Button>Explore products <ArrowRight size={15}/></Button><Button to="/contact-us" secondary>Request bulk quote</Button></motion.div></motion.div><motion.div className="ph-stats" variants={statsStagger} initial="hidden" animate="visible">{[['3','Main categories'],['S1P/S3','Safety ready'],['B2B','Bulk enquiry']].map(([v,t])=><motion.div key={v} variants={heroItem} whileHover={{y:-4}}><strong>{v}</strong><span>{t}</span></motion.div>)}</motion.div></div></section>
  <div className="ph-strip">{[['Safety shoes','Sports, executive, premium and ESD styles'],['Work wear','Coverall, jacket, trouser and work uniforms'],['Safety vest','Reflective and high-visibility PPE range']].map(([t,d])=><Link to="/collections" key={t}><strong>{t}</strong><span>{d}</span></Link>)}</div>
  <HomePromotions/>
- <section className="ph-section ph-categories"><Heading eyebrow="Shop by category" description="The homepage instantly guides customers into the main product families instead of feeling only like a brand presentation page.">Three clear paths<br/>for every buyer.</Heading><Link className="ph-view-all" to="/collections">View all →</Link><div className="ph-category-grid">{['category-green','category-red','category-green','category-red'].map((im,i)=><Link to="/collections" key={i}><img src={art(im)} alt={i%2?'Red safety footwear':'Green safety footwear'}/>{i>1&&<div><span className="ph-eyebrow">Category {i+1}</span><h3>Safety shoes</h3><span className="ph-mini-button">Shop safety shoes →</span></div>}</Link>)}</div></section>
+ <section className="ph-section ph-categories"><Heading eyebrow="Shop by category" description="The homepage instantly guides customers into the main product families instead of feeling only like a brand presentation page.">Three clear paths<br/>for every buyer.</Heading><Link className="ph-view-all" to="/collections">View all →</Link><div className="ph-category-grid">{[
+  ['category-executive','Executive safety shoes','Premium Style. Professional Protection.'],
+  ['category-sport','Sport style safety shoes','Lightweight Comfort. Dynamic Performance.'],
+  ['category-esd','ESD safety shoes','Advanced Protection. Controlled Static Discharge.'],
+  ['category-industrial','Industrial safety shoes','Heavy-Duty Protection. Maximum Durability.'],
+ ].map(([im,title,tagline],i)=><Link to="/collections" key={title}><img src={art(im)} alt={title}/><div><span className="ph-eyebrow">0{i+1}</span><h3><span>{title.replace(/ safety shoes$/i,"")}</span><span>Safety shoes</span></h3><p>{tagline}</p><span className="ph-mini-button">Shop now →</span></div></Link>)}</div></section>
  <HomeBanner banner={banners.banner1}/>
  <Banner/>
  <section className="ph-section"><Heading eyebrow="Safety footwear architecture" description="A strong eCommerce homepage helps buyers shop by work style, job function and safety requirement.">One brand.<br/>Multiple buyer missions.</Heading><Ranges items={shoes} numbered/></section>
  <HomeBanner banner={banners.banner2}/>
  <Banner red/>
  <section className="ph-section ph-safety"><Heading eyebrow="Safety system" description="Product storytelling stays simple, credible and visual. This section can later connect to real certification details, outsole specs and product comparison filters.">Every detail has<br/>a job.</Heading><video autoPlay muted loop playsInline preload="metadata" poster={poster} aria-label="PITBULL safety system in action"><source src="/videos/pitbull-footage-hero.mp4" type="video/mp4"/></video></section>
+ {/* Temporarily hidden: only shoes are sold for now. Uncomment to restore the work wear + PPE section.
  <section className="ph-section"><Heading eyebrow="Work wear + PPE ecosystem" description="The brand can sell a full worksite ecosystem: footwear, FR coveralls, designer uniforms, jackets, trousers and safety vests.">Not only shoes, a<br/>complete safety identity.</Heading><Ranges items={clothing}/></section>
+ */}
  <section className="ph-section ph-products"><Heading eyebrow="Shop PITBULL" description="Browse safety footwear, workwear and PPE.">Products</Heading><HomeProducts/></section>
- <ProductDiscovery/>
  <Banner bulk/>
  <HomeBanner banner={banners.banner3}/>
  <HomeReviews/>

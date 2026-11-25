@@ -11,7 +11,10 @@ import { createNewCategory, getCategories } from "../../../../redux/actions/admi
 import JustLoading from "../../../../components/JustLoading";
 import CategoryForm, { canAddCategory } from "../categories/CategoryForm";
 import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
+import ProductClassificationFields from "./ProductClassificationFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
+import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
+import "./add-product.css";
 
 function FieldBadge({ required }) {
   return (
@@ -64,8 +67,11 @@ const AddProducts = () => {
   const [description, setDescription] = useState("");
   const [longDescription, setLongDescription] = useState("");
   const [technicalOverview, setTechnicalOverview] = useState(emptyTechnicalOverview);
+  const [featurePoints, setFeaturePoints] = useState(emptyFeaturePoints);
   const [technicalImageFile, setTechnicalImageFile] = useState(null);
   const [safetyBadges, setSafetyBadges] = useState([]);
+  const [application, setApplication] = useState([]);
+  const [industries, setIndustries] = useState([]);
   const [stockQuantity, setStockQuantity] = useState("");
   const [category, setCategory] = useState("");
   const [images, setImages] = useState([]);
@@ -147,10 +153,13 @@ const AddProducts = () => {
     formData.append("description", description);
     formData.append("longDescription", longDescription);
     formData.append("technicalOverview", JSON.stringify(technicalOverview));
+    formData.append("featurePoints", JSON.stringify(featurePoints));
     if (technicalImageFile) formData.append("technicalOverviewImage", technicalImageFile);
     formData.append("stockQuantity", stockQuantity);
     formData.append("attributes", JSON.stringify(attributes));
     formData.append("safetyBadges", JSON.stringify(safetyBadges));
+    formData.append("application", JSON.stringify(application));
+    formData.append("industries", JSON.stringify(industries));
     formData.append("price", price);
     if (costPrice) {
       formData.append("costPrice", costPrice);
@@ -268,7 +277,7 @@ const AddProducts = () => {
         />
       )}
       {/* Product add page */}
-      <div className="p-5 w-full overflow-y-scroll text-sm">
+      <div className="ap-page p-5 w-full overflow-y-scroll text-sm">
         {/* Top Bar */}
   <div className="flex flex-col md:flex-row justify-between items-start md:items-center font-semibold gap-3 md:gap-0">
           <div>
@@ -302,8 +311,12 @@ const AddProducts = () => {
             <Link className="underline" to="/admin/login?redirect=%2Fadmin%2Fproducts%2Fadd">Sign in to admin</Link>
           </p>
         )}
-        <section aria-labelledby="required-product-fields">
-          <h2 id="required-product-fields" className="mb-3 mt-5 text-lg font-bold">Required fields</h2>
+        <details className="ap-section" open>
+          <summary className="ap-section-summary">
+            <span><strong>1. Required product information</strong><small>Needed to publish a product</small></span>
+            <span className="ap-section-state">Open</span>
+          </summary>
+          <div className="ap-section-body">
           <div className="grid gap-x-5 lg:grid-cols-2">
             <div className="admin-div">
               <h3 className="font-bold">Product Information</h3>
@@ -405,9 +418,8 @@ const AddProducts = () => {
                     value={stockQuantity}
                     onChange={(e) => setStockQuantity(e.target.value)}
                   />
-                </div>
-              </div>
-            </div>
+           </div>
+           </div>
           </div>
           <div className="admin-div">
             <div className="flex flex-wrap items-center gap-2">
@@ -419,10 +431,16 @@ const AddProducts = () => {
             </p>
             <CustomFileInput onChange={setImages} showCover describedBy="add-product-images-help" />
           </div>
-        </section>
+          </div>
+          </div>
+        </details>
 
-        <section aria-labelledby="optional-product-fields">
-          <h2 id="optional-product-fields" className="mb-3 text-lg font-bold">Optional fields</h2>
+        <details className="ap-section">
+          <summary className="ap-section-summary">
+            <span><strong>2. Additional product details</strong><small>Specifications, options, FAQs, pricing and tax</small></span>
+            <span className="ap-section-state">Optional</span>
+          </summary>
+          <div className="ap-section-body">
           <div className="grid gap-x-5 lg:grid-cols-2">
             <div>
               <div className="admin-div">
@@ -448,11 +466,18 @@ const AddProducts = () => {
                 ></textarea>
               </div>
               <ProductTechnicalOverviewFields value={technicalOverview} onChange={setTechnicalOverview} imageFile={technicalImageFile} onImageChange={setTechnicalImageFile} />
+              <ProductFeaturePointsFields value={featurePoints} onChange={setFeaturePoints} />
               <ProductStorefrontOptionsFields
                 attributes={attributes}
                 onAttributesChange={setAttributes}
                 safetyBadges={safetyBadges}
                 onSafetyBadgesChange={setSafetyBadges}
+              />
+              <ProductClassificationFields
+                application={application}
+                industries={industries}
+                onApplicationChange={setApplication}
+                onIndustriesChange={setIndustries}
               />
               {/* FAQs */}
               <div className="admin-div">
@@ -686,7 +711,8 @@ const AddProducts = () => {
               </div>
             </div>
           </div>
-        </section>
+          </div>
+        </details>
       </div>
     </>
   );

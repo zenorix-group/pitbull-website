@@ -9,6 +9,7 @@ const Dashboard = () => {
   const { user, loading } = useSelector((state) => state.user);
   const { pathname, search } = useLocation();
   const login = `/admin/login?${new URLSearchParams({ redirect: pathname + search })}`;
+  const isAdminHome = pathname === "/admin" || pathname === "/admin/";
   if (!user && (loading || localStorage.getItem("token"))) return <p role="status">Checking your session…</p>;
   if (!["admin", "superAdmin"].includes(user?.role)) return <Navigate to={login} replace />;
 
@@ -20,16 +21,18 @@ const Dashboard = () => {
         </div>
       )}
       <SmallDeviceNavbar />
-      <a
-        className="pitbull-admin-storefront-button"
-        href="/storefront"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Open storefront in a new tab"
-      >
-        <ExternalLink size={16} />
-        <span>View storefront</span>
-      </a>
+      {!isAdminHome && (
+        <a
+          className="pitbull-admin-storefront-button"
+          href="/storefront"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open storefront in a new tab"
+        >
+          <ExternalLink size={16} />
+          <span>View storefront</span>
+        </a>
+      )}
       <div className="pitbull-admin-sidebar-wrap hidden lg:block p-4 flex-shrink-0 h-full overflow-y-auto">
         <SideNavbar />
       </div>

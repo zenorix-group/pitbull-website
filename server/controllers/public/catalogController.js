@@ -18,6 +18,13 @@ const protections = {
   S1P: /\bS1P\b/i,
   "ESD Class 1": /\bESD[\s/-]+(?:Class[\s/-]+)?1\b/i,
 };
+const applications = ["Light", "Medium", "Heavy"];
+const industries = [
+  "Assembly", "Automotive", "Catering", "Chemical", "Cleaning", "Construction",
+  "Food & beverages", "Industry", "Logistics", "Medical", "Mining", "Oil & Gas",
+  "Tactical", "Uniform",
+];
+const safetyBadges = ["S3", "S1P", "WRU", "SRC", "HRO", "ESD", "CI", "HI"];
 const orders = {
   recommended: { createdAt: -1, _id: 1 },
   "name-asc": { name: 1, _id: 1 },
@@ -25,7 +32,7 @@ const orders = {
   "price-asc": { price: 1, _id: 1 },
   "price-desc": { price: -1, _id: 1 },
 };
-const fields = "name category description price imageURL status stockQuantity rating offer sku";
+const fields = "name category description price imageURL status stockQuantity rating offer sku application industries safetyBadges";
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const idPattern = /^[a-f\d]{24}$/i;
@@ -45,6 +52,11 @@ function selectedPatterns(value, definitions) {
   return [...new Set(value.split(","))].filter(item => Object.hasOwn(definitions, item)).map(item => definitions[item]);
 }
 
+function selectedValues(value, options) {
+  if (typeof value !== "string" || value.length > 250) return [];
+  return [...new Set(value.split(",").map(item => item.trim()))].filter(item => options.includes(item));
+}
+
 function catalogFilter(query, categories) {
   const type = selectedPatterns(query.type, types);
   const protection = selectedPatterns(query.protection, protections);
@@ -55,6 +67,9 @@ function catalogFilter(query, categories) {
   const inStock = query.inStock === "1";
   const minPrice = priceParam(query.minPrice);
   const maxPrice = priceParam(query.maxPrice);
+  const selectedApplications = selectedValues(query.application, applications);
+  const selectedIndustries = selectedValues(query.industry, industries);
+  const selectedSafetyBadges = selectedValues(query.safetyBadge, safetyBadges);
   const rating = typeof query.rating === "string" && /^[1-5]$/.test(query.rating) ? Number(query.rating) : null;
   const search = typeof query.search === "string" ? query.search.trim().slice(0, 120) : "";
   const terms = search.split(/\s+/).filter(Boolean).slice(0, 8).map(value => new RegExp(escapeRegex(value), "i"));
@@ -70,6 +85,9 @@ function catalogFilter(query, categories) {
     ...(minPrice !== null || maxPrice !== null ? {
       price: { ...(minPrice !== null && { $gte: minPrice }), ...(maxPrice !== null && { $lte: maxPrice }) },
     } : {}),
+    ...(selectedApplications.length && { application: { $in: selectedApplications } }),
+    ...(selectedIndustries.length && { industries: { $in: selectedIndustries } }),
+    ...(selectedSafetyBadges.length && { safetyBadges: { $in: selectedSafetyBadges } }),
   };
   const conditions = [];
   const matchingCategories = patterns => categories.filter(category =>

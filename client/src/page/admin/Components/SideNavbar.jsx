@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import logo from "../../../assets/pitbull-admin-logo.png";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, useNavigate, useLocation, matchPath } from "react-router-dom";
 import {
   Home,
   BarChart3,
@@ -13,18 +13,76 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Ticket,
   Image,
   Clock,
   Settings as SettingsIcon,
   BriefcaseBusiness,
-  ExternalLink
+  ExternalLink,
+  Megaphone,
+  Boxes,
+  Receipt,
+  UserRound,
+  LayoutTemplate,
+  ShieldCheck,
 } from "lucide-react";
-import { Megaphone } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../../redux/actions/userActions";
 import axios from "axios";
 import { URL } from "../../../Common/api";
+
+/*
+ * Sidebar groups. Each item: { label, to, icon, perm?, end?, external?, superOnly?, badge? }
+ * - perm: permission key checked with isVisible(); omitted = always visible
+ * - superOnly: only for a real (non-preview) super admin
+ * - badge: "orders" shows the unread order count
+ */
+const GROUPS = [
+  {
+    id: "catalog", label: "Catalog", icon: Boxes, items: [
+      { label: "Products", to: "/admin/products", icon: Package, perm: "products" },
+      { label: "Categories", to: "/admin/categories", icon: Grid3X3, perm: "categories" },
+    ],
+  },
+  {
+    id: "sales", label: "Sales", icon: Receipt, items: [
+      { label: "Orders", to: "/admin/orders", icon: ShoppingBag, perm: "orders", end: true, badge: "orders" },
+      { label: "Non-Completed", to: "/admin/orders/pending", icon: Clock, perm: "orders" },
+      { label: "Payments", to: "/admin/payments", icon: CreditCard, perm: "payments" },
+      { label: "Voucher Codes", to: "/admin/coupon", icon: Ticket, perm: "coupons" },
+      { label: "Reports", to: "/admin/reports", icon: BarChart3, perm: "reports" },
+    ],
+  },
+  {
+    id: "customers", label: "Customers", icon: UserRound, items: [
+      { label: "Users", to: "/admin/customers", icon: Users, perm: "users" },
+      { label: "Business Enquiries", to: "/admin/enquiries", icon: BriefcaseBusiness, perm: "enquiries" },
+    ],
+  },
+  {
+    id: "content", label: "Storefront content", icon: LayoutTemplate, items: [
+      { label: "Banners", to: "/admin/banner", icon: Image, perm: "banners" },
+      { label: "Announcement", to: "/admin/announcement", icon: Megaphone, perm: "announcements" },
+      { label: "FAQs", to: "/admin/faqs", icon: HelpCircle, perm: "faqs" },
+      { label: "Popup Settings", to: "/admin/settings", icon: SettingsIcon, perm: "settings" },
+    ],
+  },
+  {
+    id: "team", label: "Team & help", icon: ShieldCheck, items: [
+      { label: "Staff accounts", to: "/admin/manageAdmins", icon: Users, superOnly: true },
+      { label: "Staff guide", to: "/admin/help", icon: HelpCircle },
+      { label: "View storefront", to: "/collections", icon: ExternalLink, external: true },
+    ],
+  },
+];
+
+const isItemActive = (item, pathname) =>
+  !item.external && !!matchPath({ path: item.to, end: !!item.end }, pathname);
+
+const linkClass = (isExpanded, isActive) =>
+  `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"
+  } ${isActive ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`;
 
 const SideNavbar = () => {
   const { user } = useSelector((state) => state.user);
@@ -33,6 +91,8 @@ const SideNavbar = () => {
   const dispatch = useDispatch();
   const [isExpanded, setIsExpanded] = useState(true);
   const [unreadOrderCount, setUnreadOrderCount] = useState(0);
+  const [openGroups, setOpenGroups] = useState(() => new Set());
+  const idPrefix = useId();
 
   // Fetch unread order count for super admin
   useEffect(() => {
@@ -57,6 +117,12 @@ const SideNavbar = () => {
     const interval = setInterval(fetchUnreadCount, 30000);
     return () => clearInterval(interval);
   }, [user, location.pathname]);
+
+  // Keep the group that holds the current page open.
+  useEffect(() => {
+    const active = GROUPS.find((group) => group.items.some((item) => isItemActive(item, location.pathname)));
+    if (active) setOpenGroups((current) => (current.has(active.id) ? current : new Set(current).add(active.id)));
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     if (user?.preview) {
@@ -85,9 +151,17 @@ const SideNavbar = () => {
     return user.permissions.some((p) => p.startsWith(key + ":"));
   };
 
+  const canSee = (item) => {
+    if (item.superOnly) return user?.role === "superAdmin" && !user.preview;
+    return item.perm ? isVisible(item.perm) : true;
+  };
+
+  const showOrderBadge = user?.role === "superAdmin" && unreadOrderCount > 0;
+  const orderBadgeText = unreadOrderCount > 99 ? "99+" : unreadOrderCount;
+
   const badgeStyle = {
     backgroundColor: "#a3ff12",
-    color: "white",
+    color: "#10130f",
     fontSize: "10px",
     fontWeight: "bold",
     borderRadius: "9999px",
@@ -99,6 +173,47 @@ const SideNavbar = () => {
     padding: "0 4px",
     lineHeight: "1",
     boxShadow: "0 0 0 2px #10130f"
+  };
+
+  const toggleGroup = (id) => {
+    // In the icon-only sidebar, clicking a group widens the sidebar and opens that group.
+    if (!isExpanded) {
+      setIsExpanded(true);
+      setOpenGroups((current) => new Set(current).add(id));
+      return;
+    }
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const renderItem = (item) => {
+    const Icon = item.icon;
+    const badge = item.badge === "orders" && showOrderBadge;
+    const content = (
+      <>
+        <Icon size={18} className="flex-shrink-0" />
+        <span className="flex items-center justify-between w-full">
+          <span>{item.label}</span>
+          {badge && <span style={badgeStyle} className="animate-pulse">{orderBadgeText}</span>}
+        </span>
+      </>
+    );
+    if (item.external) {
+      return (
+        <a key={item.to} href={item.to} target="_blank" rel="noreferrer" className={`${linkClass(true, false)} pitbull-admin-subitem`}>
+          {content}
+        </a>
+      );
+    }
+    return (
+      <NavLink key={item.to} to={item.to} end={!!item.end} className={({ isActive }) => `${linkClass(true, isActive)} pitbull-admin-subitem`}>
+        {content}
+      </NavLink>
+    );
   };
 
   return (
@@ -148,395 +263,53 @@ const SideNavbar = () => {
           <NavLink
             to="/admin/"
             end
-            className={({ isActive }) =>
-              `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                ? 'gap-3 px-4 py-2.5'
-                : 'justify-center px-2 py-3'
-              } ${isActive
-                ? "bg-gray-100 text-gray-900"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              }`
-            }
-            title={!isExpanded ? "Dashboard" : ""}
+            className={({ isActive }) => linkClass(isExpanded, isActive)}
+            title={!isExpanded ? "Dashboard" : undefined}
           >
             <Home size={20} className="flex-shrink-0" />
             {isExpanded && <span>Dashboard</span>}
-            {!isExpanded && (
-              <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                Dashboard
-              </div>
-            )}
           </NavLink>
 
-          {isVisible("reports") && (
-            <NavLink
-              to="/admin/reports"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors ${isExpanded
-                  ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"
-                } ${isActive ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`
-              }
-              aria-label="Reports"
-              title={!isExpanded ? "Reports" : undefined}
-            >
-              <BarChart3 size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Reports</span>}
-            </NavLink>
-          )}
-
-          {isVisible("products") && (
-            <NavLink
-              to="/admin/products"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Products" : ""}
-            >
-              <Package size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Products</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Products
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("categories") && (
-            <NavLink
-              to="/admin/categories"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Categories" : ""}
-            >
-              <Grid3X3 size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Categories</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Categories
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("orders") && (
-            <NavLink
-              to="/admin/orders"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Orders" : ""}
-            >
-              <div className="relative">
-                <ShoppingBag size={20} className="flex-shrink-0" />
-                {!isExpanded && user?.role === "superAdmin" && unreadOrderCount > 0 && (
-                  <span
-                    style={{
-                      ...badgeStyle,
-                      position: "absolute",
-                      top: "-8px",
-                      right: "-8px",
-                    }}
-                    className="animate-pulse"
-                  >
-                    {unreadOrderCount > 99 ? "99+" : unreadOrderCount}
+          {GROUPS.map((group) => {
+            const items = group.items.filter(canSee);
+            if (!items.length) return null;
+            const GroupIcon = group.icon;
+            const open = isExpanded && openGroups.has(group.id);
+            const groupActive = items.some((item) => isItemActive(item, location.pathname));
+            const groupBadge = !open && group.id === "sales" && showOrderBadge && items.some((item) => item.badge === "orders");
+            const panelId = `${idPrefix}-${group.id}`;
+            return (
+              <div key={group.id} className={`pitbull-admin-group ${open ? "is-open" : ""} ${groupActive ? "is-active" : ""}`}>
+                <button
+                  type="button"
+                  className={`pitbull-admin-group-toggle flex items-center w-full rounded-lg text-sm font-medium transition-colors relative ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
+                  aria-expanded={open}
+                  aria-controls={isExpanded ? panelId : undefined}
+                  title={!isExpanded ? group.label : undefined}
+                  onClick={() => toggleGroup(group.id)}
+                >
+                  <span className="relative flex-shrink-0">
+                    <GroupIcon size={20} />
+                    {groupBadge && !isExpanded && (
+                      <span style={{ ...badgeStyle, position: "absolute", top: "-8px", right: "-10px" }} className="animate-pulse">{orderBadgeText}</span>
+                    )}
                   </span>
+                  {isExpanded && (
+                    <>
+                      <span className="flex-1 text-left">{group.label}</span>
+                      {groupBadge && <span style={badgeStyle} className="animate-pulse">{orderBadgeText}</span>}
+                      <ChevronDown size={16} className="pitbull-admin-group-chevron flex-shrink-0" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+                {open && (
+                  <div id={panelId} className="pitbull-admin-group-items">
+                    {items.map(renderItem)}
+                  </div>
                 )}
               </div>
-              {isExpanded && (
-                <span className="flex items-center justify-between w-full">
-                  <span>Orders</span>
-                  {user?.role === "superAdmin" && unreadOrderCount > 0 && (
-                    <span style={badgeStyle} className="animate-pulse">
-                      {unreadOrderCount > 99 ? "99+" : unreadOrderCount}
-                    </span>
-                  )}
-                </span>
-              )}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 flex items-center gap-2">
-                  Orders
-                  {user?.role === "superAdmin" && unreadOrderCount > 0 && (
-                    <span style={{ ...badgeStyle, boxShadow: "none", minWidth: "16px", height: "16px" }}>
-                      {unreadOrderCount > 99 ? "99+" : unreadOrderCount}
-                    </span>
-                  )}
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("orders") && (
-            <NavLink
-              to="/admin/orders/pending"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Non-Completed" : ""}
-            >
-              <Clock size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Non-Completed</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Non-Completed Orders
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("payments") && (
-            <NavLink
-              to="/admin/payments"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Payments" : ""}
-            >
-              <CreditCard size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Payments</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Payments
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("coupons") && (
-            <NavLink
-              to="/admin/coupon"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Voucher Codes" : ""}
-            >
-              <Ticket size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Voucher Codes</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Voucher Codes
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("users") && (
-            <NavLink
-              to="/admin/customers"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Users" : ""}
-            >
-              <Users size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Users</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Users
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("enquiries") && (
-            <NavLink
-              to="/admin/enquiries"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Business Enquiries" : ""}
-            >
-              <BriefcaseBusiness size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Business Enquiries</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Business Enquiries
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("banners") && (
-            <NavLink
-              to="/admin/banner"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Banners" : ""}
-            >
-              <Image size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Banners</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Banners
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("announcements") && (
-            <NavLink
-              to="/admin/announcement"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Announcement" : ""}
-            >
-              <Megaphone size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Announcement</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Announcement
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("faqs") && (
-            <NavLink
-              to="/admin/faqs"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "FAQs" : ""}
-            >
-              <HelpCircle size={20} className="flex-shrink-0" />
-              {isExpanded && <span>FAQs</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  FAQs
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {isVisible("settings") && (
-            <NavLink
-              to="/admin/settings"
-              className={({ isActive }) =>
-                `flex items-center rounded-lg text-sm font-medium transition-colors relative group ${isExpanded
-                  ? 'gap-3 px-4 py-2.5'
-                  : 'justify-center px-2 py-3'
-                } ${isActive
-                  ? "bg-gray-100 text-gray-900"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                }`
-              }
-              title={!isExpanded ? "Popup Settings" : ""}
-            >
-              <SettingsIcon size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Popup Settings</span>}
-              {!isExpanded && (
-                <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Popup Settings
-                </div>
-              )}
-            </NavLink>
-          )}
-
-          {user?.role === "superAdmin" && !user.preview && (
-            <NavLink
-              to="/admin/manageAdmins"
-              aria-label="Staff accounts"
-              title={isExpanded ? undefined : "Staff accounts"}
-              className={`flex items-center rounded-lg text-sm font-medium ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
-            >
-              <Users size={20} className="flex-shrink-0" />
-              {isExpanded && <span>Staff accounts</span>}
-            </NavLink>
-          )}
-          <a
-            href="/collections"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="View storefront"
-            title={isExpanded ? undefined : "View storefront"}
-            className={`flex items-center rounded-lg text-sm font-medium transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900 relative group ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
-          >
-            <ExternalLink size={20} className="flex-shrink-0" />
-            {isExpanded && <span>View storefront</span>}
-            {!isExpanded && (
-              <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                View storefront
-              </div>
-            )}
-          </a>
-          <NavLink
-            to="/admin/help"
-            aria-label="Staff guide"
-            title={isExpanded ? undefined : "Staff guide"}
-            className={`flex items-center rounded-lg text-sm font-medium ${isExpanded ? "gap-3 px-4 py-2.5" : "justify-center px-2 py-3"}`}
-          >
-            <HelpCircle size={20} className="flex-shrink-0" />
-            {isExpanded && <span>Staff guide</span>}
-          </NavLink>
+            );
+          })}
         </nav>
 
         {/* Bottom section with logout */}
@@ -551,11 +324,6 @@ const SideNavbar = () => {
           >
             <LogOut size={20} className="flex-shrink-0" />
             {isExpanded && <span>{user?.preview ? "Back to storefront" : "Logout"}</span>}
-            {!isExpanded && (
-              <div className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                Logout
-              </div>
-            )}
           </button>
         </div>
       </div>

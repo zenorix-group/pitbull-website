@@ -4,28 +4,29 @@
 .site-navbar {
  position: absolute;
  z-index: 100;
- top: 2.3148vw;
+ top: 20px;
  left: 4.1667%;
  right: 4.1667%;
- height: 4.8942vw;
- min-height: 64px;
- padding: .7937vw 1.5873vw;
+ height: 72px;
+ min-height: 72px;
+ padding: 12px 24px;
  display: flex;
  align-items: center;
  justify-content: space-between;
  gap: 1.5873vw;
  box-sizing: border-box;
  border: 1px solid #ffffff22;
- border-radius: 999px;
- background: linear-gradient(100deg,#080b09ed,#212422e8);
+ border-radius: 36px;
+ background: linear-gradient(100deg,#080b09f2,#212422ed);
  backdrop-filter: blur(16px);
+ box-shadow: 0 14px 34px #0008;
  color: #f4f7f2;
  font-family: Inter,sans-serif;
 }
 .site-navbar * { box-sizing: border-box; }
 .site-navbar-brand { flex-shrink: 0; }
-.site-navbar-brand img { display:block; width:10.8466vw; height:auto; }
-.site-navbar-links { display:flex; align-items:center; justify-content:center; gap:1.9841vw; margin:0 auto; transform:translateX(2.3vw); }
+.site-navbar-brand img { display:block; width:140px; height:auto; }
+.site-navbar-links { display:flex; align-items:center; justify-content:center; gap:1.7vw; margin:0 auto; transform:translateX(1.8vw); }
 .site-navbar-links a {
  display:inline-flex;
  align-items:center;
@@ -43,9 +44,9 @@
 }
 .site-navbar-links a:hover { color:#9cff00; }
 .site-navbar-actions { display:flex; align-items:center; gap:.6614vw; }
-.site-navbar-icon { display:grid; place-items:center; width:2.9762vw; height:2.9762vw; border:1px solid #ffffff20; border-radius:50%; background:#ffffff09; color:#f4f7f2; }
-.site-navbar-icon svg { width:1.0582vw; height:1.0582vw; min-width:14px; min-height:14px; }
-.site-navbar-shop { display:inline-flex; justify-content:center; align-items:center; padding:1.0582vw 1.7196vw; border-radius:999px; background:#9cff00; color:#050706; font-size:.8598vw; line-height:1; font-weight:800; text-transform:uppercase; text-decoration:none; white-space:nowrap; }
+.site-navbar-icon { display:grid; place-items:center; width:38px; height:38px; border:1px solid #ffffff20; border-radius:50%; background:#ffffff09; color:#f4f7f2; }
+.site-navbar-icon svg { width:17px; height:17px; }
+.site-navbar-shop { display:inline-flex; justify-content:center; align-items:center; padding:13px 22px; border-radius:999px; background:#9cff00; color:#050706; font-size:12.23px; line-height:1; font-weight:800; text-transform:uppercase; text-decoration:none; white-space:nowrap; }
 .site-navbar-orders { display:inline-flex; justify-content:center; align-items:center; padding:.92vw 1.25vw; border:1px solid #ffffff28; border-radius:999px; background:#ffffff08; color:#f4f7f2; font-size:.74vw; line-height:1; font-weight:800; letter-spacing:.04em; text-transform:uppercase; text-decoration:none; white-space:nowrap; }
 .site-navbar-orders:hover { border-color:#9cff00; color:#9cff00; }
 .site-navbar-links .site-navbar-orders { padding:0; border:0; border-radius:0; background:transparent; color:#d1d6ce; font-size:12.23px; font-weight:900; letter-spacing:1.35px; }
@@ -74,6 +75,12 @@
 .site-navbar-cart{position:relative;flex:none}.site-navbar-cart-count{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:99px;padding:0 3px;display:grid;place-items:center;background:#a3ff00;color:#050706;font:800 9px/1 Inter,sans-serif;border:1px solid #0b1007}
 .site-navbar-wishlist{position:relative;flex:none}.site-navbar-wishlist svg{stroke-width:1.8}
 .site-navbar-spacer { height:calc(7.21vw + 24px); min-height:115px; }
+/* Larger nav text needs tighter spacing on narrow desktop widths. */
+@media(min-width:1101px) and (max-width:1400px) {
+ .site-navbar { gap:16px; }
+ .site-navbar-links { gap:1.25vw; transform:none; }
+ .site-navbar-actions { gap:6px; }
+}
 @media(max-width:1100px) {
  .site-navbar { top:16px; left:4%; right:4%; height:60px; min-height:0; padding:10px 14px; gap:12px; }
  .site-navbar-brand img { width:108px; }
@@ -96,3 +103,21 @@
  .site-navbar-shop { padding:11px 9px; font-size:8px; }
 }
 @media(max-width:460px){.site-navbar{padding:10px 12px;gap:8px}.site-navbar-brand img{width:92px}.site-navbar-actions{gap:6px}.site-navbar-icon{width:26px;height:26px;flex:none}.site-navbar-shop{font-size:8px;padding:11px 9px}.site-navbar-menu svg{width:22px;height:22px}.site-navbar-cart-count{top:-5px;right:-5px;min-width:15px;height:15px;font-size:8px}}
+
+/* Safety shoes dropdown: toggle matches the nav links, menu lists shop categories. */
+.site-navbar-dropdown { position:relative; display:inline-flex; }
+.site-navbar-dropdown-toggle { display:inline-flex; align-items:center; gap:6px; padding:0; border:0; background:transparent; cursor:pointer; color:#d1d6ce; font-family:Inter,sans-serif; font-weight:900; font-size:12.23px; line-height:100%; letter-spacing:1.35px; text-transform:uppercase; white-space:nowrap; }
+.site-navbar-dropdown-toggle svg { width:14px; height:14px; transition:transform .18s ease; }
+.site-navbar-dropdown-toggle:hover, .site-navbar-dropdown.is-open .site-navbar-dropdown-toggle { color:#9cff00; }
+.site-navbar-dropdown.is-open .site-navbar-dropdown-toggle svg { transform:rotate(180deg); }
+.site-navbar-dropdown-menu { position:absolute; top:calc(100% + 26px); left:50%; translate:-50% 0; min-width:210px; display:grid; gap:2px; padding:8px; border:1px solid #ffffff22; border-radius:16px; background:#0c110ef7; backdrop-filter:blur(16px); box-shadow:0 18px 40px #0008; z-index:110; }
+.site-navbar-links .site-navbar-dropdown-menu a { display:flex; padding:11px 14px; border-radius:10px; color:#d1d6ce; font-size:12px; font-weight:800; letter-spacing:1px; }
+.site-navbar-links .site-navbar-dropdown-menu a:hover, .site-navbar-links .site-navbar-dropdown-menu a[aria-current="page"] { background:#9cff001a; color:#9cff00; }
+.site-navbar-dropdown-empty { padding:11px 14px; color:#8b9386; font-size:12px; }
+@media (prefers-reduced-motion: reduce) { .site-navbar-dropdown-toggle svg { transition:none; } }
+@media(max-width:1100px) {
+ .site-navbar-dropdown { display:grid; }
+ .site-navbar-links.is-open > a { justify-content:flex-start; }
+ .site-navbar-dropdown-toggle { min-height:24px; }
+ .site-navbar-dropdown-menu { position:static; translate:none; min-width:0; margin-top:10px; padding:4px 0 0 12px; border:0; border-left:1px solid #ffffff22; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; }
+}

@@ -103,6 +103,12 @@ const productsSchema = new Schema(
       },
     }],
     safetyBadges: { type: [String], default: [] },
+    application: { type: [String], default: [] },
+    industries: { type: [String], default: [] },
+    featurePoints: [{
+      title: { type: String, trim: true, maxlength: 40 },
+      value: { type: String, trim: true, maxlength: 160 },
+    }],
     technicalOverview: {
       safetyStandard: { type: String, trim: true, default: "" },
       toeProtection: { type: String, trim: true, default: "" },

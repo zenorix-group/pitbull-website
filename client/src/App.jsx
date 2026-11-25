@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Link, useMatch } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link, useMatch, useLocation } from "react-router-dom";
 import { StorefrontHead } from "@/components/StorefrontHead";
 import StorefrontAnalytics from "@/components/StorefrontAnalytics";
 
@@ -30,6 +30,7 @@ import Footer from "./components/Footer";
 import Home2 from "./page/user/others/Home2";
 import NewsletterModal from "./components/NewsletterModal";
 import FirstOrderPromo from "./components/FirstOrderPromo";
+import { MotionProvider, RouteTransition, ScrollReveal } from "./components/motion/StorefrontMotion";
 
 const Login = lazy(() => import("./page/auth/Login"));
 const Register = lazy(() => import("./page/auth/Register"));
@@ -92,8 +93,14 @@ function App() {
   // Small components that conditionally render Navbar/Footer
   // depending on the current location (we hide them for the root coming-soon page)
   function InnerNavFooter({ user }) {
-    // keep previous behavior for roles: show Navbar for regular users, hide for admin roles
-    return user ? (user.role === "user" && <Navbar usercheck={true} />) : <Navbar usercheck={false} />;
+    const location = useLocation();
+    const isDedicatedStorefront = location.pathname === "/storefront";
+
+    // Keep the back office chrome separate, but show the storefront navigation
+    // when an admin previews the dedicated storefront route.
+    return user
+      ? ((user.role === "user" || isDedicatedStorefront) && <Navbar usercheck={true} />)
+      : <Navbar usercheck={false} />;
   }
 
   function InnerFooter({ user }) {
@@ -104,6 +111,7 @@ function App() {
     <>
       <Toaster position="top-center" />
 
+      <MotionProvider>
       <BrowserRouter>
         <StorefrontHead />
         <StorefrontOnly>
@@ -111,8 +119,10 @@ function App() {
           <InnerNavFooter user={user} />
           <NewsletterModal />
           <FirstOrderPromo />
+          <ScrollReveal />
         </StorefrontOnly>
 
+        <RouteTransition>
         <Suspense fallback={<main role="status" className="min-h-48 p-8 text-center">Loading page…</main>}>
         <Routes>
             <Route
@@ -228,8 +238,10 @@ function App() {
           } />
         </Routes>
         </Suspense>
+        </RouteTransition>
         <StorefrontOnly><InnerFooter user={user} /></StorefrontOnly>
       </BrowserRouter>
+      </MotionProvider>
     </>
   );
 }

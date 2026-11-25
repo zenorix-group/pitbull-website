@@ -14,6 +14,7 @@ import { getImageUrl } from "@/Common/functions";
 import toast from "react-hot-toast";
 import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
+import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
 
 const EditProduct = () => {
   const dispatch = useDispatch();
@@ -58,6 +59,7 @@ const EditProduct = () => {
     batchNo: "",
     expiryDate: "",
     technicalOverview: emptyTechnicalOverview(),
+    featurePoints: emptyFeaturePoints(),
   });
 
   const [faqQuestion, setFaqQuestion] = useState("");
@@ -139,7 +141,7 @@ const EditProduct = () => {
           withCredentials: true,
         });
 
-        setFetchedData({ ...data.product, safetyBadges: Array.isArray(data.product.safetyBadges) ? data.product.safetyBadges : [], technicalOverview: { ...emptyTechnicalOverview(), ...(data.product.technicalOverview || {}) } });
+        setFetchedData({ ...data.product, safetyBadges: Array.isArray(data.product.safetyBadges) ? data.product.safetyBadges : [], featurePoints: Array.isArray(data.product.featurePoints) ? data.product.featurePoints : emptyFeaturePoints(), technicalOverview: { ...emptyTechnicalOverview(), ...(data.product.technicalOverview || {}) } });
         setDuplicateFetchData({ ...data.product });
       } catch (error) {
         console.error("Failed fetching product details:", error);
@@ -184,7 +186,7 @@ const EditProduct = () => {
       if (duplicateFetchData[key] !== fetchedData[key]) {
         if (key === "attributes") {
           formData.append("attributes", JSON.stringify(fetchedData.attributes));
-        } else if (key === "technicalOverview" || key === "safetyBadges") {
+        } else if (key === "technicalOverview" || key === "safetyBadges" || key === "featurePoints") {
           // These structured fields are serialized once below.
         } else if (key === "moreImageURL") {
           // Append existing images first
@@ -233,6 +235,7 @@ const EditProduct = () => {
     formData.append("faqs", JSON.stringify(cleanedFaqs));
     formData.append("technicalOverview", JSON.stringify({ ...emptyTechnicalOverview(), ...(fetchedData.technicalOverview || {}) }));
     formData.append("safetyBadges", JSON.stringify(Array.isArray(fetchedData.safetyBadges) ? fetchedData.safetyBadges : []));
+    formData.append("featurePoints", JSON.stringify(Array.isArray(fetchedData.featurePoints) ? fetchedData.featurePoints : []));
 
     dispatch(updateProduct({ id: id, formData: formData }));
     navigate(-1);
@@ -479,6 +482,10 @@ const EditProduct = () => {
                   setFetchedData((current) => ({ ...current, technicalOverview: { ...current.technicalOverview, technicalImageURL: "" } }));
                 }
               }}
+            />
+            <ProductFeaturePointsFields
+              value={fetchedData.featurePoints}
+              onChange={(featurePoints) => setFetchedData((current) => ({ ...current, featurePoints }))}
             />
             <ProductStorefrontOptionsFields
               attributes={fetchedData.attributes}

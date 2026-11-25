@@ -16,6 +16,7 @@ import { AiOutlineCalendar } from "react-icons/ai";
 import OutsideTouchCloseComponent from "../../../components/OutsideTouchCloseComponent";
 import { debounce } from "time-loom";
 import { useSearchParams } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
 
 const AdminHome = () => {
   const { orders, loading, error } = useSelector((state) => state.orders);
@@ -53,11 +54,23 @@ const AdminHome = () => {
           }
         />
       )}
-  <div className="p-6 w-full overflow-auto bg-gray-50 min-h-screen">
+  <div className="p-6 w-full bg-gray-50 min-h-screen">
         {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-black mb-2">Welcome back, {user?.firstName}!</h1>
-          <p className="text-gray-500 text-lg">Here's what's happening with your store today.</p>
+        <div className="pitbull-admin-dashboard-header sticky top-0 z-40 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-black mb-2">Welcome back, {user?.firstName}!</h1>
+            <p className="text-gray-500 text-lg">Here's what's happening with your store today.</p>
+          </div>
+          <a
+            className="pitbull-admin-storefront-button"
+            href="/storefront"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open storefront in a new tab"
+          >
+            <ExternalLink size={16} />
+            <span>View storefront</span>
+          </a>
         </div>
         
         <div className="flex flex-col sm:flex-row justify-between items-center text-xs font-semibold pb-6">

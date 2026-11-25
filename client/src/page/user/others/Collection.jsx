@@ -10,16 +10,10 @@ import { addToWishlist, deleteOneProductFromWishlist, getWishlist } from "@/redu
 import { trackAddToWishlist } from "@/lib/analytics";
 import { money } from "../components/checkout-reference";
 import { previewCatalog, normalizeProduct } from "./shop-catalog";
+import { APPLICATION_OPTIONS, INDUSTRY_OPTIONS, SAFETY_BADGE_OPTIONS } from "@/constants/productFilters";
 import "./shop.css";
 import "./shop-filters.css";
 
-const tabs = [
-  ["All products", ""], ["Safety shoes", "safety-shoes"], ["ESD", "esd"],
-  ["Workwear", "work-shoes"], ["PPE", "ppe"], ["Accessories", "accessories"],
-];
-const types = ["Low Ankle Boots", "High Ankle Boots", "Slip-on Shoes"];
-const ratings = ["S3 SRC", "S1P", "ESD Class 1"];
-const sizes = ["38", "39", "40", "41", "42", "43", "44", "45"];
 const pageSize = 12;
 const idPattern = /^[a-f0-9]{24}$/i;
 const previewWishlistKey = "pitbull_preview_wishlist";
@@ -34,12 +28,12 @@ function readPreviewWishlist() {
   }
 }
 
-function previewResults({ category, selectedTypes, selectedRatings, size, sort, search, requestedPage }) {
+function previewResults({ category, selectedApplications, selectedIndustries, selectedSafetyBadges, sort, search, requestedPage }) {
   const products = previewCatalog.filter(product =>
     (!category || product.category === category) &&
-    (!selectedTypes.length || selectedTypes.includes(product.type)) &&
-    (!selectedRatings.length || selectedRatings.includes(product.rating)) &&
-    (!size || product.sizes.includes(size)) &&
+    (!selectedApplications.length || selectedApplications.some(value => (product.application || []).includes(value))) &&
+    (!selectedIndustries.length || selectedIndustries.some(value => (product.industries || []).includes(value))) &&
+    (!selectedSafetyBadges.length || selectedSafetyBadges.some(value => (product.safetyBadges || []).includes(value))) &&
     (!search || `${product.name} ${product.description} ${product.eyebrow}`.toLowerCase().includes(search.toLowerCase()))
   );
   if (sort === "name-asc") products.sort((a, b) => a.name.localeCompare(b.name));
@@ -51,12 +45,20 @@ function previewResults({ category, selectedTypes, selectedRatings, size, sort, 
   return { products: products.slice((page - 1) * pageSize, page * pageSize), total: products.length, page, pages };
 }
 
+function ClassificationSelect({ label, queryKey, options, params, change }) {
+  return <label className="ps-extra-filter">
+    <span>{label}</span>
+    <select value={params.get(queryKey) || ""} onChange={event => change({ [queryKey]: event.target.value })}>
+      <option value="">All {label.toLowerCase()}</option>
+      {options.map(option => <option key={option} value={option}>{option}</option>)}
+    </select>
+  </label>;
+}
+
 function CatalogFilters({ open, clear, preview, params, toggle, change, categories, categoryId }) {
   const [min, setMin] = useState(params.get("minPrice") || "");
   const [max, setMax] = useState(params.get("maxPrice") || "");
   const [priceError, setPriceError] = useState("");
-  const selectedTypes = checked(params, "type");
-  const selectedRatings = checked(params, "protection");
   function applyPrice(event) {
     event.preventDefault();
     if (min && max && Number(min) > Number(max)) {
@@ -75,39 +77,19 @@ function CatalogFilters({ open, clear, preview, params, toggle, change, categori
         {categories.map(category => <option key={category._id} value={category._id}>{category.name}</option>)}
       </select>
     </label>}
-    <fieldset><legend>Product type</legend>
-      {types.map(type => <label key={type}><input type="checkbox" checked={selectedTypes.includes(type)} onChange={() => toggle("type", type)} /><span>{type}</span></label>)}
-    </fieldset>
-    <fieldset><legend>Protection rating</legend>
-      {ratings.map(rating => <label key={rating}><input type="checkbox" checked={selectedRatings.includes(rating)} onChange={() => toggle("protection", rating)} /><span>{rating}</span></label>)}
-    </fieldset>
-    <fieldset><legend>Size (EU)</legend><div className="ps-sizes">
-      {sizes.map(size => <button key={size} type="button" aria-pressed={params.get("size") === size}
-        className={params.get("size") === size ? "active" : ""} onClick={() => change({ size: params.get("size") === size ? null : size })}>{size}</button>)}
-    </div></fieldset>
-    {!preview && <>
-      <fieldset><legend>Availability</legend><label>
-        <input type="checkbox" checked={params.get("inStock") === "1"} onChange={event => change({ inStock: event.target.checked ? "1" : null })} />
-        <span>In stock only</span>
-      </label></fieldset>
-      <label className="ps-extra-filter">
-        <span>Customer rating</span>
-        <select value={params.get("rating") || ""} onChange={event => change({ rating: event.target.value })}>
-          <option value="">Any rating</option>
-          {[5, 4, 3, 2, 1].map(rating => <option key={rating} value={rating}>{rating}+ stars</option>)}
-        </select>
-      </label>
-      <form onSubmit={applyPrice} className="ps-price-filter">
-        <fieldset><legend>Price range (INR)</legend>
-          <div className="ps-price-fields">
-            <label><span>Minimum</span><input type="number" min="0" max="99999999" step="0.01" value={min} onChange={event => setMin(event.target.value)} /></label>
-            <label><span>Maximum</span><input type="number" min="0" max="99999999" step="0.01" value={max} onChange={event => setMax(event.target.value)} /></label>
-          </div>
-          {priceError && <p role="alert">{priceError}</p>}
-          <button type="submit">Apply price</button>
-        </fieldset>
-      </form>
-    </>}
+    <form onSubmit={applyPrice} className="ps-price-filter">
+      <fieldset><legend>Price range (INR)</legend>
+        <div className="ps-price-fields">
+          <label><span>Minimum</span><input type="number" min="0" max="99999999" step="0.01" value={min} onChange={event => setMin(event.target.value)} /></label>
+          <label><span>Maximum</span><input type="number" min="0" max="99999999" step="0.01" value={max} onChange={event => setMax(event.target.value)} /></label>
+        </div>
+        {priceError && <p role="alert">{priceError}</p>}
+        <button type="submit">Apply price</button>
+      </fieldset>
+    </form>
+    <ClassificationSelect label="Application" queryKey="application" options={APPLICATION_OPTIONS} params={params} change={change} />
+    <ClassificationSelect label="Industries" queryKey="industry" options={INDUSTRY_OPTIONS} params={params} change={change} />
+    <ClassificationSelect label="Safety badges" queryKey="safetyBadge" options={SAFETY_BADGE_OPTIONS} params={params} change={change} />
   </aside>;
 }
 
@@ -134,15 +116,15 @@ export default function Collections() {
   if (category) query.set("category", category);
   if (categoryId) query.set("categoryId", categoryId);
   if (search) query.set("search", search);
-  for (const name of ["type", "protection", "size", "minPrice", "maxPrice", "rating", "inStock"]) {
+  for (const name of ["minPrice", "maxPrice", "application", "industry", "safetyBadge"]) {
     if (params.get(name)) query.set(name, params.get(name));
   }
   const requestUrl = `${URL}/public/catalog?${query}`;
   const requestKey = `${requestUrl}:${retry}`;
   const current = !preview && response?.key === requestKey ? response : null;
   const result = preview ? previewResults({
-    category, selectedTypes: checked(params, "type"), selectedRatings: checked(params, "protection"),
-    size: params.get("size"), sort, search, requestedPage,
+    category, selectedApplications: checked(params, "application"), selectedIndustries: checked(params, "industry"),
+    selectedSafetyBadges: checked(params, "safetyBadge"), sort, search, requestedPage,
   }) : current?.data;
   const products = result?.products || [];
 
@@ -222,8 +204,11 @@ export default function Collections() {
       }} />
       <section className="ps-catalog" aria-label="Shop products">
         <div className="ps-tabs" aria-label="Product groups">
-          {tabs.map(([label, value]) => <button key={label} className={!categoryId && category === value ? "active" : ""}
-            aria-pressed={!categoryId && category === value} onClick={() => change({ category: value, categoryId: null })}>{label}</button>)}
+          {/* "All products" plus the categories added in the admin panel. */}
+          <button className={!categoryId && !category ? "active" : ""} aria-pressed={!categoryId && !category}
+            onClick={() => change({ category: null, categoryId: null })}>All products</button>
+          {availableCategories.map(item => <button key={item._id} className={categoryId === String(item._id) ? "active" : ""}
+            aria-pressed={categoryId === String(item._id)} onClick={() => change({ categoryId: item._id, category: null })}>{item.name}</button>)}
         </div>
         <form className="ps-catalog-search" role="search" onSubmit={event => { event.preventDefault(); change({ search: searchDraft.trim() }); }}>
           <input type="search" aria-label="Search products" maxLength={120} placeholder="Search products, categories or SKU" value={searchDraft}

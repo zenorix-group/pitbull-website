@@ -47,6 +47,9 @@
 }
 
 .pitbull-admin-sidebar {
+  /* Grow with the menu so the border wraps every item; the wrap scrolls when it is taller than the screen. */
+  height: auto !important;
+  min-height: 100%;
   width: 264px;
   background: #0d100c !important;
   color: var(--admin-text);
@@ -172,6 +175,24 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
 }
 
+.pitbull-admin-dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin: -24px -24px 32px;
+  padding: 24px;
+  background: rgba(8, 10, 8, 0.96);
+  border-bottom: 1px solid var(--admin-border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(12px);
+}
+
+.pitbull-admin-dashboard-header .pitbull-admin-storefront-button {
+  position: static;
+  flex: 0 0 auto;
+}
+
 .pitbull-admin-storefront-button:hover {
   background: #c0ff58;
   border-color: #c0ff58;
@@ -179,6 +200,18 @@
 }
 
 @media (max-width: 640px) {
+  .pitbull-admin-dashboard-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    margin: -16px -16px 24px;
+    padding: 16px;
+  }
+
+  .pitbull-admin-dashboard-header .pitbull-admin-storefront-button {
+    align-self: flex-start;
+  }
+
   .pitbull-admin-storefront-button {
     top: 12px;
     right: 64px;
@@ -411,4 +444,56 @@
     font-size: 8px;
     letter-spacing: 0.04em;
   }
+}
+
+/* Sidebar groups: related pages stacked in one box that opens like a dropdown. */
+.pitbull-admin-group {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.pitbull-admin-group.is-open {
+  background: #12160f;
+  border-color: var(--admin-border);
+  padding-bottom: 6px;
+}
+
+.pitbull-admin-sidebar nav .pitbull-admin-group-toggle {
+  background: transparent;
+  cursor: pointer;
+}
+
+.pitbull-admin-sidebar nav .pitbull-admin-group.is-active > .pitbull-admin-group-toggle,
+.pitbull-admin-sidebar nav .pitbull-admin-group.is-active > .pitbull-admin-group-toggle svg {
+  color: #d7ff9c !important;
+}
+
+.pitbull-admin-group-chevron {
+  transition: transform 180ms ease;
+}
+
+.pitbull-admin-group.is-open .pitbull-admin-group-chevron {
+  transform: rotate(180deg);
+}
+
+.pitbull-admin-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 8px 0 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--admin-border);
+}
+
+.pitbull-admin-sidebar nav a.pitbull-admin-subitem {
+  min-height: 36px;
+  padding: 8px 12px !important;
+  gap: 10px !important;
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pitbull-admin-group,
+  .pitbull-admin-group-chevron { transition: none; }
 }

@@ -9,6 +9,16 @@ const parseStringArray = (value) => {
   return Array.isArray(parsed) ? parsed.map((item) => String(item).trim()).filter(Boolean) : [];
 };
 
+const parseFeaturePoints = (value) => {
+  if (typeof value === "undefined" || value === null || value === "") return [];
+  const parsed = Array.isArray(value) ? value : JSON.parse(value);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.slice(0, 3).map((point) => ({
+    title: String(point?.title || "").trim().slice(0, 40),
+    value: String(point?.value || "").trim().slice(0, 160),
+  })).filter((point) => point.title || point.value);
+};
+
 const parseTechnicalOverview = (value) => normalizeTechnicalOverview(typeof value === "string" ? JSON.parse(value) : value);
 
 // Helper: format Mongoose validation errors into user-friendly messages
@@ -220,6 +230,19 @@ const addProduct = async (req, res) => {
       return res.status(400).json({ error: "Invalid safety badges format." });
     }
 
+    try {
+      formData.application = parseStringArray(formData.application);
+      formData.industries = parseStringArray(formData.industries);
+    } catch (e) {
+      return res.status(400).json({ error: "Invalid product classification format." });
+    }
+
+    try {
+      formData.featurePoints = parseFeaturePoints(formData.featurePoints);
+    } catch (e) {
+      return res.status(400).json({ error: "Invalid product feature points format." });
+    }
+
     if (typeof formData.faqs === "string" && formData.faqs.trim() !== "") {
       try {
         const parsedFaqs = JSON.parse(formData.faqs);
@@ -358,6 +381,24 @@ const updateProduct = async (req, res) => {
         formData.safetyBadges = parseStringArray(formData.safetyBadges);
       } catch (e) {
         return res.status(400).json({ error: "Invalid safety badges format." });
+      }
+    }
+
+    for (const field of ["application", "industries"]) {
+      if (typeof formData[field] !== "undefined") {
+        try {
+          formData[field] = parseStringArray(formData[field]);
+        } catch (e) {
+          return res.status(400).json({ error: "Invalid product classification format." });
+        }
+      }
+    }
+
+    if (typeof formData.featurePoints !== "undefined") {
+      try {
+        formData.featurePoints = parseFeaturePoints(formData.featurePoints);
+      } catch (e) {
+        return res.status(400).json({ error: "Invalid product feature points format." });
       }
     }
 

@@ -1,13 +1,17 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 export const SAFETY_BADGE_OPTIONS = ["S3", "S1P", "WRU", "SRC", "HRO", "ESD", "CI", "HI"];
 
 const optionNames = { colour: ["colour", "color"], size: ["size", "sizes"] };
 
+const splitOptionValues = (kind, value) => String(value || "")
+  .split(kind === "colour" ? /[,\n.]/ : /[,\n]/)
+  .map((item) => item.trim())
+  .filter(Boolean);
+
 const readOptionValues = (attributes, kind) => (Array.isArray(attributes) ? attributes : [])
   .filter((attribute) => optionNames[kind].includes(String(attribute?.name || "").trim().toLowerCase()))
-  .map((attribute) => String(attribute?.value || "").trim())
-  .filter(Boolean)
+  .flatMap((attribute) => splitOptionValues(kind, attribute?.value))
   .join(", ");
 
 const updateOption = (attributes, kind, rawValue) => {
@@ -15,7 +19,7 @@ const updateOption = (attributes, kind, rawValue) => {
   const retained = (Array.isArray(attributes) ? attributes : []).filter(
     (attribute) => !names.includes(String(attribute?.name || "").trim().toLowerCase())
   );
-  const values = rawValue.split(/[,\n]/).map((value) => value.trim()).filter(Boolean);
+  const values = splitOptionValues(kind, rawValue);
   return [...retained, ...values.map((value) => ({
     name: kind === "colour" ? "Colour" : "Size",
     value,
@@ -25,7 +29,24 @@ const updateOption = (attributes, kind, rawValue) => {
   }))];
 };
 
-const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safetyBadges, onSafetyBadgesChange }) => (
+const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safetyBadges, onSafetyBadgesChange }) => {
+  const [draftValues, setDraftValues] = useState({
+    colour: readOptionValues(attributes, "colour"),
+    size: readOptionValues(attributes, "size"),
+  });
+
+  useEffect(() => {
+    setDraftValues({
+      colour: readOptionValues(attributes, "colour"),
+      size: readOptionValues(attributes, "size"),
+    });
+  }, [attributes]);
+
+  const commitOption = (kind) => {
+    onAttributesChange(updateOption(attributes, kind, draftValues[kind] || ""));
+  };
+
+  return (
   <div className="admin-div">
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="font-bold">Storefront product options</h3>
@@ -38,7 +59,20 @@ const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safety
       {[["colour", "Colour options", "Navy / Graphite, Black"], ["size", "Size options", "38, 39, 40, 41, 42"]].map(([kind, label, placeholder]) => (
         <label key={kind} className="block">
           <span className="admin-label">{label}</span>
-          <input className="admin-input" value={readOptionValues(attributes, kind)} placeholder={placeholder} onChange={(event) => onAttributesChange(updateOption(attributes, kind, event.target.value))} />
+          <input
+            className="admin-input"
+            value={draftValues[kind]}
+            placeholder={placeholder}
+            onChange={(event) => setDraftValues((current) => ({ ...current, [kind]: event.target.value }))}
+            onBlur={() => commitOption(kind)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitOption(kind);
+                event.currentTarget.blur();
+              }
+            }}
+          />
         </label>
       ))}
     </div>
@@ -55,6 +89,7 @@ const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safety
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default ProductStorefrontOptionsFields;

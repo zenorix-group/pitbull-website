@@ -27,6 +27,7 @@ app.use(logger("dev"));
 // Setting up CORS
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://127.0.0.1:5173",
   process.env.CLIENT_URL,
   process.env.FRONTEND_URL
 ].filter(Boolean);
@@ -35,7 +36,7 @@ const corsOptions = {
   origin: (origin, callback) => {
     const isLocalDevelopmentOrigin =
       process.env.NODE_ENV !== "production" &&
-      /^https?:\/\/localhost:\d+$/.test(origin || "");
+      /^https?:\/\/(?:localhost|127\.0\.0\.1):\d+$/.test(origin || "");
 
     if (!origin || allowedOrigins.includes(origin) || isLocalDevelopmentOrigin) {
       callback(null, true);
