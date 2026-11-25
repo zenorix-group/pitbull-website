@@ -6,6 +6,19 @@
   --admin-text: #f3f5ed;
   --admin-muted: #a3aa98;
   --admin-lime: #a3ff12;
+  --admin-sidebar: #0d100c;
+  --admin-nav-text: #b9c0b1;
+  --admin-nav-icon: #9ba48f;
+  --admin-hover: #1a1f15;
+  --admin-hover-border: #303a25;
+  --admin-accent-text: #d7ff9c;
+  --admin-input: #090b08;
+  --admin-input-border: #30372a;
+  --admin-placeholder: #7f8876;
+  --admin-thead: #171b14;
+  --admin-group-open: #12160f;
+  --admin-header-bg: rgba(8, 10, 8, 0.96);
+  --admin-color-scheme: dark;
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -30,7 +43,7 @@
   min-height: 30px;
   background: rgba(163, 255, 18, 0.1);
   border-bottom: 1px solid rgba(163, 255, 18, 0.24);
-  color: #caff79;
+  color: var(--admin-accent-text);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 10px;
@@ -51,7 +64,7 @@
   height: auto !important;
   min-height: 100%;
   width: 264px;
-  background: #0d100c !important;
+  background: var(--admin-sidebar) !important;
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
   border-radius: 18px;
@@ -82,7 +95,7 @@
 }
 
 .pitbull-admin-sidebar h2 {
-  color: #f5f7ef !important;
+  color: var(--admin-text) !important;
   font-size: 11px;
   letter-spacing: 0.16em;
 }
@@ -98,7 +111,7 @@
   min-height: 42px;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #b9c0b1 !important;
+  color: var(--admin-nav-text) !important;
   font-size: 13px;
   letter-spacing: 0.01em;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
@@ -106,15 +119,15 @@
 
 .pitbull-admin-sidebar nav a svg,
 .pitbull-admin-sidebar nav button svg {
-  color: #9ba48f;
+  color: var(--admin-nav-icon);
   transition: color 160ms ease;
 }
 
 .pitbull-admin-sidebar nav a:hover,
 .pitbull-admin-sidebar nav button:hover {
-  background: #1a1f15 !important;
-  border-color: #303a25;
-  color: #f4f7ec !important;
+  background: var(--admin-hover) !important;
+  border-color: var(--admin-hover-border);
+  color: var(--admin-text) !important;
 }
 
 .pitbull-admin-sidebar nav a:hover svg,
@@ -125,7 +138,7 @@
 .pitbull-admin-sidebar nav a[aria-current="page"] {
   background: rgba(163, 255, 18, 0.12) !important;
   border-color: rgba(163, 255, 18, 0.3);
-  color: #d7ff9c !important;
+  color: var(--admin-accent-text) !important;
   box-shadow: inset 3px 0 0 var(--admin-lime);
 }
 
@@ -139,7 +152,7 @@
 
 .pitbull-admin-sidebar-wrap button,
 .pitbull-admin-sidebar-wrap button svg {
-  color: #aab19f;
+  color: var(--admin-nav-icon);
 }
 
 .pitbull-admin-content {
@@ -182,7 +195,7 @@
   gap: 24px;
   margin: -24px -24px 32px;
   padding: 24px;
-  background: rgba(8, 10, 8, 0.96);
+  background: var(--admin-header-bg);
   border-bottom: 1px solid var(--admin-border);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
@@ -237,7 +250,7 @@
 .pitbull-admin-content h2,
 .pitbull-admin-content h3,
 .pitbull-admin-content h4 {
-  color: #f4f6ee;
+  color: var(--admin-text);
   letter-spacing: -0.025em;
 }
 
@@ -258,7 +271,7 @@
 .pitbull-admin-content .bg-gray-50,
 .pitbull-admin-content [class~="bg-gray-50"],
 .pitbull-admin-content [class~="bg-gray-100"] {
-  background-color: #0d100c !important;
+  background-color: var(--admin-sidebar) !important;
 }
 
 .pitbull-admin-content [class~="bg-white"] {
@@ -273,11 +286,24 @@
   color: #10140b !important;
 }
 
+/* Modal backdrops also use bg-black (with bg-opacity-*). They must stay a dark dim layer,
+   not turn into the lime that the rule above gives to black buttons. */
+.pitbull-admin-content [class~="fixed"][class~="inset-0"][class~="bg-black"],
+.pitbull-admin [class~="fixed"][class~="inset-0"][class~="bg-black"] {
+  background-color: rgba(4, 6, 4, 0.78) !important;
+  backdrop-filter: blur(4px);
+  color: inherit !important;
+}
+
+:root[data-admin-theme="light"] .pitbull-admin [class~="fixed"][class~="inset-0"][class~="bg-black"] {
+  background-color: rgba(21, 26, 16, 0.45) !important;
+}
+
 .pitbull-admin-content [class~="text-black"],
 .pitbull-admin-content [class~="text-gray-900"],
 .pitbull-admin-content [class~="text-gray-800"],
 .pitbull-admin-content [class~="text-gray-700"] {
-  color: #edf0e7 !important;
+  color: var(--admin-text) !important;
 }
 
 .pitbull-admin-content [class~="text-gray-600"],
@@ -338,26 +364,26 @@
 }
 
 .pitbull-admin-content input[type="date"] {
-  color-scheme: dark;
+  color-scheme: var(--admin-color-scheme);
 }
 
 .pitbull-admin-content input,
 .pitbull-admin-content select,
 .pitbull-admin-content textarea {
-  background-color: #090b08;
-  color: #f3f5ed;
-  border-color: #30372a;
+  background-color: var(--admin-input);
+  color: var(--admin-text);
+  border-color: var(--admin-input-border);
   caret-color: var(--admin-lime);
 }
 
 .pitbull-admin-content select option {
-  background-color: #121510;
-  color: #f3f5ed;
+  background-color: var(--admin-panel);
+  color: var(--admin-text);
 }
 
 .pitbull-admin-content input::placeholder,
 .pitbull-admin-content textarea::placeholder {
-  color: #7f8876;
+  color: var(--admin-placeholder);
 }
 
 .pitbull-admin-content input:focus,
@@ -369,12 +395,12 @@
 }
 
 .pitbull-admin-content table {
-  color: #e7eadf;
+  color: var(--admin-text);
 }
 
 .pitbull-admin-content thead,
 .pitbull-admin-content tr[class~="bg-gray-50"] {
-  background: #171b14 !important;
+  background: var(--admin-thead) !important;
 }
 
 .pitbull-admin-content tbody tr:hover {
@@ -383,7 +409,7 @@
 
 .pitbull-admin-mobile-header {
   border-bottom: 1px solid var(--admin-border);
-  background: #0d100c;
+  background: var(--admin-sidebar);
 }
 
 .pitbull-admin-menu-trigger {
@@ -392,7 +418,7 @@
 }
 
 .pitbull-admin-mobile-drawer {
-  background: #0d100c !important;
+  background: var(--admin-sidebar) !important;
   border-color: var(--admin-border) !important;
 }
 
@@ -454,7 +480,7 @@
 }
 
 .pitbull-admin-group.is-open {
-  background: #12160f;
+  background: var(--admin-group-open);
   border-color: var(--admin-border);
   padding-bottom: 6px;
 }
@@ -466,7 +492,7 @@
 
 .pitbull-admin-sidebar nav .pitbull-admin-group.is-active > .pitbull-admin-group-toggle,
 .pitbull-admin-sidebar nav .pitbull-admin-group.is-active > .pitbull-admin-group-toggle svg {
-  color: #d7ff9c !important;
+  color: var(--admin-accent-text) !important;
 }
 
 .pitbull-admin-group-chevron {
@@ -496,4 +522,98 @@
 @media (prefers-reduced-motion: reduce) {
   .pitbull-admin-group,
   .pitbull-admin-group-chevron { transition: none; }
+}
+
+/* Light theme: same layout, light surfaces, PITBULL lime kept as the accent.
+   Turned on by the sidebar toggle, which sets data-admin-theme="light" on <html>. */
+:root[data-admin-theme="light"] .pitbull-admin {
+  --admin-bg: #f3f5ef;
+  --admin-panel: #ffffff;
+  --admin-panel-raised: #f7f8f4;
+  --admin-border: #dde2d5;
+  --admin-text: #151a10;
+  --admin-muted: #5f6857;
+  --admin-sidebar: #ffffff;
+  --admin-nav-text: #4a5243;
+  --admin-nav-icon: #6b7462;
+  --admin-hover: #f0f5e6;
+  --admin-hover-border: #d3e3b6;
+  --admin-accent-text: #3d6b00;
+  --admin-input: #ffffff;
+  --admin-input-border: #cfd5c6;
+  --admin-placeholder: #8c9584;
+  --admin-thead: #eef1e8;
+  --admin-group-open: #f5f8ef;
+  --admin-header-bg: rgba(243, 245, 239, 0.96);
+  --admin-color-scheme: light;
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-sidebar {
+  box-shadow: 0 10px 30px rgba(30, 40, 20, 0.08);
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-sidebar nav a[aria-current="page"] {
+  background: rgba(163, 255, 18, 0.22) !important;
+  border-color: rgba(110, 170, 20, 0.45);
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-sidebar nav a:hover svg,
+:root[data-admin-theme="light"] .pitbull-admin-sidebar nav button:hover svg,
+:root[data-admin-theme="light"] .pitbull-admin-sidebar nav a[aria-current="page"] svg {
+  color: var(--admin-accent-text);
+}
+
+:root[data-admin-theme="light"] .pitbull-admin :focus-visible {
+  outline-color: #6fae12;
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-content {
+  background: radial-gradient(ellipse at 88% 0%, rgba(163, 255, 18, 0.12), transparent 34%), var(--admin-bg);
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-content [class~="bg-white"],
+:root[data-admin-theme="light"] .pitbull-admin-dashboard-header {
+  box-shadow: 0 8px 24px rgba(30, 40, 20, 0.06);
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-content tbody tr:hover {
+  background: rgba(163, 255, 18, 0.1) !important;
+}
+
+/* Theme switch in the sidebar footer */
+.pitbull-admin-theme-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 6px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-panel-raised);
+  color: var(--admin-nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.pitbull-admin-theme-toggle:hover {
+  border-color: var(--admin-lime);
+  color: var(--admin-text);
+}
+
+.pitbull-admin-theme-toggle svg {
+  color: var(--admin-accent-text);
+}
+
+.pitbull-admin-theme-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--admin-lime);
+  color: #10140b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }

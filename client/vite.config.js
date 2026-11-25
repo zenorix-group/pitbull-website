@@ -20,6 +20,14 @@ export default defineConfig({
     // Keep the development URL stable so the storefront and admin tab remain reachable.
     port: 5173,
     strictPort: true,
+    // Serve the API from the same origin as the site, so the login cookie is first-party
+    // and is sent on every admin request (localhost vs 127.0.0.1 counts as cross-site).
+    proxy: {
+      "/api": {
+        target: process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:3001",
+        changeOrigin: true,
+      },
+    },
     watch: {
       ignored: ["**/dist/**", "**/node_modules/**"],
     },

@@ -9,6 +9,7 @@ import {getCart} from '../redux/actions/user/cartActions';
 import {getWishlist} from '../redux/actions/user/wishlistActions';
 import {readPreviewCart} from '../Common/preview-cart';
 import logo from '../assets/pitbull-logo.png';
+import AnnouncementBar,{useAnnouncements} from './AnnouncementBar';
 import './site-navbar.css';
 
 const links=[
@@ -71,8 +72,11 @@ export default function SiteNavbar(){
  const heroPage=['/','/about-us','/collections','/storefront'].includes(location.pathname);
  useEffect(()=>setOpen(false),[location.pathname,location.search]);
  const close=()=>setOpen(false);
+ const announcements=useAnnouncements();
+ const hasAnnouncement=announcements.length>0;
  return <>
-  <motion.header className="site-navbar" initial={{opacity:0,y:-24}} animate={{opacity:1,y:0}} transition={{duration:.6,ease:[0.22,0.8,0.36,1]}} onKeyDown={event=>{if(event.key==='Escape')close();}}>
+  <AnnouncementBar items={announcements}/>
+  <motion.header className={hasAnnouncement?"site-navbar has-announcement":"site-navbar"} initial={{opacity:0,y:-24}} animate={{opacity:1,y:0}} transition={{duration:.6,ease:[0.22,0.8,0.36,1]}} onKeyDown={event=>{if(event.key==='Escape')close();}}>
    <Link className="site-navbar-brand" to="/" aria-label="PITBULL home" onClick={close}><img src={logo} alt="PITBULL Sicurezza"/></Link>
    <nav id={menuId} className={open?'site-navbar-links is-open':'site-navbar-links'} aria-label="Main navigation">
     {links.map(([label,to])=>to===null?<SafetyShoesMenu key={label} onNavigate={close}/>:<Link key={label} className={label==='My orders'?'site-navbar-orders':''} to={to} onClick={close} aria-current={location.pathname+location.search===to?'page':undefined}>{label}</Link>)}
@@ -86,6 +90,6 @@ export default function SiteNavbar(){
     <button className="site-navbar-menu" type="button" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls={menuId} onClick={()=>setOpen(value=>!value)}>{open?<X aria-hidden="true"/>:<Menu aria-hidden="true"/>}</button>
    </div>
   </motion.header>
-  {!heroPage&&<div className="site-navbar-spacer" aria-hidden="true"/>}
+  {!heroPage&&<div className={hasAnnouncement?"site-navbar-spacer has-announcement":"site-navbar-spacer"} aria-hidden="true"/>}
  </>;
 }

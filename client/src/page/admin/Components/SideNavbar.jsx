@@ -26,7 +26,10 @@ import {
   UserRound,
   LayoutTemplate,
   ShieldCheck,
+  Sun,
+  Moon,
 } from "lucide-react";
+import useAdminTheme from "../useAdminTheme";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../../redux/actions/userActions";
 import axios from "axios";
@@ -91,8 +94,11 @@ const SideNavbar = () => {
   const dispatch = useDispatch();
   const [isExpanded, setIsExpanded] = useState(true);
   const [unreadOrderCount, setUnreadOrderCount] = useState(0);
-  const [openGroups, setOpenGroups] = useState(() => new Set());
+  // Only one sidebar group may be open at a time (null = all closed).
+  const [openGroup, setOpenGroup] = useState(null);
   const idPrefix = useId();
+  const { theme, toggleTheme } = useAdminTheme();
+  const isLight = theme === "light";
 
   // Fetch unread order count for super admin
   useEffect(() => {
@@ -118,10 +124,10 @@ const SideNavbar = () => {
     return () => clearInterval(interval);
   }, [user, location.pathname]);
 
-  // Keep the group that holds the current page open.
+  // Open the group that holds the current page (closing any other).
   useEffect(() => {
     const active = GROUPS.find((group) => group.items.some((item) => isItemActive(item, location.pathname)));
-    if (active) setOpenGroups((current) => (current.has(active.id) ? current : new Set(current).add(active.id)));
+    if (active) setOpenGroup(active.id);
   }, [location.pathname]);
 
   const handleLogout = async () => {
@@ -179,15 +185,11 @@ const SideNavbar = () => {
     // In the icon-only sidebar, clicking a group widens the sidebar and opens that group.
     if (!isExpanded) {
       setIsExpanded(true);
-      setOpenGroups((current) => new Set(current).add(id));
+      setOpenGroup(id);
       return;
     }
-    setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    // Opening a group closes whichever one was open; clicking the open group closes it.
+    setOpenGroup((current) => (current === id ? null : id));
   };
 
   const renderItem = (item) => {
@@ -274,7 +276,7 @@ const SideNavbar = () => {
             const items = group.items.filter(canSee);
             if (!items.length) return null;
             const GroupIcon = group.icon;
-            const open = isExpanded && openGroups.has(group.id);
+            const open = isExpanded && openGroup === group.id;
             const groupActive = items.some((item) => isItemActive(item, location.pathname));
             const groupBadge = !open && group.id === "sales" && showOrderBadge && items.some((item) => item.badge === "orders");
             const panelId = `${idPrefix}-${group.id}`;
@@ -314,6 +316,21 @@ const SideNavbar = () => {
 
         {/* Bottom section with logout */}
         <div className="pt-3 border-t border-gray-200 mt-4">
+          <button
+            type="button"
+            className={`pitbull-admin-theme-toggle ${isExpanded ? "gap-3 px-4" : "justify-center px-2"}`}
+            onClick={toggleTheme}
+            aria-pressed={isLight}
+            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
+          >
+            {isLight ? <Moon size={18} className="flex-shrink-0" /> : <Sun size={18} className="flex-shrink-0" />}
+            {isExpanded && (
+              <>
+                <span>{isLight ? "Dark theme" : "Light theme"}</span>
+                <span className="pitbull-admin-theme-pill">{isLight ? "Light" : "Dark"}</span>
+              </>
+            )}
+          </button>
           <button
             className={`flex items-center rounded-lg text-sm font-medium transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900 w-full relative group ${isExpanded
               ? 'gap-3 px-4 py-2.5'

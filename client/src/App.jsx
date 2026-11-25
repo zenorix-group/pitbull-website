@@ -103,8 +103,11 @@ function App() {
       : <Navbar usercheck={false} />;
   }
 
+  // Same rule as the navbar: an admin previewing /storefront sees the full storefront, footer included.
   function InnerFooter({ user }) {
-    return user ? (user.role === "user" && <Footer />) : <Footer />;
+    const location = useLocation();
+    const isDedicatedStorefront = location.pathname === "/storefront";
+    return user ? ((user.role === "user" || isDedicatedStorefront) && <Footer />) : <Footer />;
   }
 
   return (

@@ -19,10 +19,10 @@ const Announcement = () => {
     endDate: "",
     isMarquee: true,
     // new customization options
-    bgColor: "#ffffff",
+    bgColor: "#0d100c",
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial",
     fontSize: 16,
-    fontColor: '#111827'
+    fontColor: '#a3ff12'
   });
 
   // font key -> CSS font-family mapping
@@ -150,10 +150,10 @@ const Announcement = () => {
           startDate: new Date().toISOString().split('T')[0],
           endDate: "",
           isMarquee: true,
-          bgColor: "#ffffff",
+          bgColor: "#0d100c",
           fontFamily: FONT_MAP.system,
           fontSize: 16,
-          fontColor: '#111827',
+          fontColor: '#a3ff12',
           useGoogleFont: false,
           googleFontLink: ""
         });
@@ -201,10 +201,10 @@ const Announcement = () => {
       startDate: new Date().toISOString().split('T')[0],
       endDate: "",
       isMarquee: true,
-      bgColor: "#ffffff",
+      bgColor: "#0d100c",
       fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial",
       fontSize: 16,
-      fontColor: '#111827',
+      fontColor: '#a3ff12',
       useGoogleFont: false,
       googleFontLink: ""
     });
