@@ -617,3 +617,209 @@
   letter-spacing: .06em;
   text-transform: uppercase;
 }
+
+/* Table row actions: edit as an icon button, delete as a clear red button at the end. */
+.pitbull-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pitbull-admin-content .pitbull-icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-panel-raised);
+  color: var(--admin-accent-text) !important;
+  cursor: pointer;
+}
+
+.pitbull-admin-content .pitbull-icon-action:hover {
+  border-color: var(--admin-lime) !important;
+  background: rgba(163, 255, 18, 0.12);
+}
+
+.pitbull-admin-content .pitbull-delete-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 92, 92, 0.45);
+  border-radius: 9px;
+  background: rgba(255, 70, 70, 0.12);
+  color: #ff8a8a !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+}
+
+.pitbull-admin-content .pitbull-delete-action:hover {
+  border-color: #ff5c5c !important;
+  background: #e5484d;
+  color: #ffffff !important;
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-content .pitbull-delete-action {
+  background: #fff1f1;
+  border-color: #f3b4b4;
+  color: #c62828 !important;
+}
+
+:root[data-admin-theme="light"] .pitbull-admin-content .pitbull-delete-action:hover {
+  background: #e5484d;
+  border-color: #e5484d !important;
+  color: #ffffff !important;
+}
+
+/* Centred confirm dialog (replaces the browser's confirm() box). */
+.pitbull-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 6, 4, 0.72);
+  backdrop-filter: blur(6px);
+  animation: pitbull-confirm-fade 140ms ease-out;
+}
+
+:root[data-admin-theme="light"] .pitbull-confirm-backdrop {
+  background: rgba(21, 26, 16, 0.4);
+}
+
+.pitbull-confirm {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 28px 26px 22px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: var(--admin-panel);
+  color: var(--admin-text);
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  animation: pitbull-confirm-pop 180ms cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.pitbull-confirm-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+}
+
+.pitbull-confirm.is-danger .pitbull-confirm-icon {
+  background: rgba(255, 70, 70, 0.14);
+  color: #ff6b6b;
+  box-shadow: 0 0 0 6px rgba(255, 70, 70, 0.06);
+}
+
+.pitbull-confirm.is-primary .pitbull-confirm-icon {
+  background: rgba(163, 255, 18, 0.14);
+  color: var(--admin-accent-text);
+  box-shadow: 0 0 0 6px rgba(163, 255, 18, 0.06);
+}
+
+.pitbull-confirm h2 {
+  margin: 0 0 8px;
+  color: var(--admin-text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pitbull-confirm p {
+  margin: 0 auto;
+  max-width: 330px;
+  color: var(--admin-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.pitbull-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.pitbull-confirm-actions button {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.pitbull-confirm-cancel {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-panel-raised);
+  color: var(--admin-text);
+}
+
+.pitbull-confirm-cancel:hover {
+  border-color: var(--admin-muted);
+}
+
+.pitbull-confirm.is-danger .pitbull-confirm-ok {
+  border: 1px solid #e5484d;
+  background: #e5484d;
+  color: #ffffff;
+}
+
+.pitbull-confirm.is-danger .pitbull-confirm-ok:hover {
+  background: #ff5c62;
+  border-color: #ff5c62;
+}
+
+.pitbull-confirm.is-primary .pitbull-confirm-ok {
+  border: 1px solid var(--admin-lime);
+  background: var(--admin-lime);
+  color: #10140b;
+}
+
+.pitbull-confirm.is-primary .pitbull-confirm-ok:hover {
+  background: #c0ff58;
+}
+
+.pitbull-confirm-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--admin-muted);
+  cursor: pointer;
+}
+
+.pitbull-confirm-close:hover {
+  background: var(--admin-hover);
+  color: var(--admin-text);
+}
+
+.pitbull-confirm :focus-visible {
+  outline: 2px solid var(--admin-lime);
+  outline-offset: 2px;
+}
+
+@keyframes pitbull-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pitbull-confirm-pop { from { opacity: 0; transform: scale(.94) translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pitbull-confirm-backdrop, .pitbull-confirm { animation: none; }
+}

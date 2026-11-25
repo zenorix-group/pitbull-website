@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import BreadCrumbs from "../../Components/BreadCrumbs";
 import { commonRequest } from "../../../../Common/api";
+import { Pencil, Trash2 } from "lucide-react";
+import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const Announcement = () => {
   const [announcements, setAnnouncements] = useState([]);
@@ -170,7 +172,7 @@ const Announcement = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this announcement?")) {
+    if (!(await confirmDialog({ title: "Delete announcement?", message: "This announcement will be removed from the storefront. This cannot be undone." }))) {
       return;
     }
     
@@ -455,18 +457,26 @@ const Announcement = () => {
                             {formatDate(announcement.endDate)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <button
-                              onClick={() => openEditModal(announcement)}
-                              className="text-indigo-600 hover:text-indigo-900 mr-3"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleDelete(announcement._id)}
-                              className="text-red-600 hover:text-red-900"
-                            >
-                              Delete
-                            </button>
+                            <div className="pitbull-row-actions">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(announcement)}
+                                className="pitbull-icon-action"
+                                aria-label={`Edit announcement ${announcement.title}`}
+                                title="Edit"
+                              >
+                                <Pencil size={16} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(announcement._id)}
+                                className="pitbull-delete-action"
+                                aria-label={`Delete announcement ${announcement.title}`}
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))

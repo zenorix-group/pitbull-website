@@ -7,6 +7,7 @@ import SearchBar from "../../../../components/SearchBar";
 import Pagination from "../../../../components/Pagination";
 import Modal from "../../../../components/Modal";
 import { AiOutlineClose, AiOutlineEye, AiOutlineDelete, AiOutlineCheck } from "react-icons/ai";
+import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const PendingOrders = () => {
   const dispatch = useDispatch();
@@ -40,14 +41,14 @@ const PendingOrders = () => {
     dispatch(getPendingOrders(queries.toString()));
   }, [page, search, dispatch]);
 
-  const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this pending order?")) {
+  const handleDelete = async (id) => {
+    if (await confirmDialog({ title: "Delete pending order?", message: "This pending order will be permanently removed. This cannot be undone." })) {
       dispatch(deletePendingOrder(id));
     }
   };
 
-  const handleConfirm = (id) => {
-    if (window.confirm("Are you sure you want to confirm this pending order? This will convert it to a regular order and record the payment.")) {
+  const handleConfirm = async (id) => {
+    if (await confirmDialog({ title: "Confirm this order?", message: "This converts the pending order into a regular order and records the payment.", confirmLabel: "Confirm order", tone: "primary" })) {
       dispatch(confirmPendingOrder(id));
       setDetailModal(false);
     }

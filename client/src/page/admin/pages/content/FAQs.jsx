@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import BreadCrumbs from "../../Components/BreadCrumbs";
 import { commonRequest } from "../../../../Common/api";
 import { Edit2, Trash2, Search } from "lucide-react";
+import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const FAQs = () => {
   const [faqs, setFaqs] = useState([]);
@@ -51,7 +52,7 @@ const FAQs = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Delete this FAQ?")) return;
+    if (!(await confirmDialog({ title: "Delete FAQ?", message: "This question and answer will be removed from the storefront. This cannot be undone." }))) return;
     try {
       await commonRequest("delete", `/admin/faq/${id}`);
       await loadFaqs();

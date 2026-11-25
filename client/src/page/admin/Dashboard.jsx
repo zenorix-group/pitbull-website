@@ -3,6 +3,7 @@ import SideNavbar from "./Components/SideNavbar";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import SmallDeviceNavbar from "./Components/SmallDeviceNavbar";
+import { ConfirmDialogHost } from "./Components/ConfirmDialog";
 
 const Dashboard = () => {
   const { user, loading } = useSelector((state) => state.user);
@@ -25,6 +26,7 @@ const Dashboard = () => {
       <div className="pitbull-admin-content flex-1 h-full overflow-y-auto">
         <Outlet />
       </div>
+      <ConfirmDialogHost />
     </div>
   );
 };

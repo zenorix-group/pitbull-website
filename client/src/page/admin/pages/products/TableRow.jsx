@@ -7,6 +7,7 @@ import { URL } from "@common/api";
 import { getImageUrl } from "@/Common/functions";
 import axios from "axios";
 import { config } from "@/Common/configurations";
+import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const TableRow = ({ index, length, product }) => {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ const TableRow = ({ index, length, product }) => {
 
 
   const handleDelete = async (productId) => {
-    const isConfirmed = window.confirm("Are you sure you want to delete this product?");
+    const isConfirmed = await confirmDialog({ title: "Delete product?", message: "This product will be removed from the catalog and the storefront. This cannot be undone." });
     if (isConfirmed) {
       try {
         const response = await axios.delete(`${URL}/admin/product/${productId}`, config);

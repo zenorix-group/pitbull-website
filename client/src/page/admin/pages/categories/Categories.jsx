@@ -15,6 +15,7 @@ import SearchBar from "../../../../components/SearchBar";
 import { URL } from "@common/api";
 import { getImageUrl } from "../../../../Common/functions";
 import Pagination from "../../../../components/Pagination";
+import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const TotalProductsCard = ({ total }) => {
   return (
@@ -169,9 +170,10 @@ const Categories = () => {
                               className="hover:text-red-500"
                               onClick={async (e) => {
                                 e.stopPropagation();
-                                const ok = window.confirm(
-                                  `Delete category "${category.name}"? This cannot be undone.`
-                                );
+                                const ok = await confirmDialog({
+                                  title: "Delete category?",
+                                  message: `"${category.name}" will be deleted. This cannot be undone.`,
+                                });
                                 if (!ok) return;
                                 try {
                                   await dispatch(deleteCategory(category._id)).unwrap();
