@@ -35,3 +35,7 @@ _legacy-media-archive/
 
 
 # public
+.vercel
+.env*
+
+!.env.example

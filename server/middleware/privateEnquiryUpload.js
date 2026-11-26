@@ -3,7 +3,10 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 
-const privateDirectory = path.resolve(__dirname, "../private/enquiries");
+// Vercel functions can only write to the temp dir, and files there are not kept.
+const privateDirectory = process.env.VERCEL
+  ? path.join(require("os").tmpdir(), "enquiries")
+  : path.resolve(__dirname, "../private/enquiries");
 fs.mkdirSync(privateDirectory, { recursive: true });
 
 const allowedTypes = new Map([

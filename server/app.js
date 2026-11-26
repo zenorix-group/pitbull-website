@@ -14,6 +14,13 @@ const mongoose = require("mongoose");
 
 const app = express();
 
+// Resolves once the first MongoDB connection attempt settles. Serverless cold
+// starts would otherwise answer requests before the database is ready.
+let dbReady = Promise.resolve();
+app.use((_req, _res, next) => {
+  dbReady.then(() => next(), () => next());
+});
+
 // Mounting necessary middlewares.
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
@@ -99,15 +106,20 @@ if (process.env.SERVE_STOREFRONT === "true") {
   app.use(createStorefrontRouter());
 }
 
+// On Vercel the platform invokes the exported app per request; don't bind a port.
+const isServerless = Boolean(process.env.VERCEL);
+
 // Keep HTTP available while the database connects.
-const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Listening on Port: ${PORT}`);
-});
+const server = isServerless
+  ? null
+  : app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Listening on Port: ${PORT}`);
+    });
 
 if (!process.env.MONGO_URI || /<[^>]+>|example\.mongodb\.net/.test(process.env.MONGO_URI)) {
   console.error("MongoDB is not configured. Set a real MONGO_URI in server/.env.");
 } else {
-  mongoose
+  dbReady = mongoose
     .connect(process.env.MONGO_URI)
     .then(() => {
       console.log("MongoDB connected");
@@ -117,4 +129,6 @@ if (!process.env.MONGO_URI || /<[^>]+>|example\.mongodb\.net/.test(process.env.M
     .catch((error) => console.error("MongoDB Connection Error:", error.message));
 }
 
-module.exports = { app, server };
+module.exports = app;
+module.exports.app = app;
+module.exports.server = server;

@@ -36,3 +36,6 @@ rzp.csv
 
 # Hosting
 _host_local
+# Vercel
+.vercel
+.env*.local
