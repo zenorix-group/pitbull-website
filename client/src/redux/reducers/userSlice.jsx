@@ -15,6 +15,8 @@ const userSlice = createSlice({
     loading: false,
     user: null,
     error: null,
+    // True once the startup session restore (getUserDataFirst) has settled.
+    sessionChecked: false,
   },
   reducers: {
     updateUserOnOTPValidation: (state, { payload }) => {
@@ -56,11 +58,13 @@ const userSlice = createSlice({
       })
       .addCase(getUserDataFirst.fulfilled, (state, { payload }) => {
         state.loading = false;
+        state.sessionChecked = true;
         state.error = null;
         state.user = payload;
       })
       .addCase(getUserDataFirst.rejected, (state) => {
         state.loading = false;
+        state.sessionChecked = true;
         state.user = null;
         state.error = null;
       })
@@ -75,7 +79,7 @@ const userSlice = createSlice({
         state.user = payload;
         // Store a flag so we know to re-fetch user data on next page load.
         // The actual auth uses httpOnly cookies; this is just a client-side hint.
-        localStorage.setItem("token", payload.token || "authenticated");
+        localStorage.setItem("token", "authenticated");
       })
       
       .addCase(loginUser.rejected, (state, { payload }) => {

@@ -1,5 +1,6 @@
 const Product = require("../../model/productModel");
 const mongoose = require("mongoose");
+const { escapeRegex } = require("../../util/escapeRegex");
 const { normalizeTechnicalOverview } = require("../../constants/productTechnicalOverview");
 
 const parseStringArray = (value) => {
@@ -150,7 +151,7 @@ const getProducts = async (req, res) => {
       filter.status = status;
     }
     if (search) {
-      filter.name = { $regex: new RegExp(search, "i") };
+      filter.name = { $regex: new RegExp(escapeRegex(search), "i") };
     }
     const skip = (page - 1) * limit;
 

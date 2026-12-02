@@ -94,18 +94,13 @@ const AllManagerOrders = () => {
     const pageNumber = params.get("page");
     setPage(parseInt(pageNumber || 1));
   }, []);
-  const { user } = useSelector((state) => state.user);
 
   // Getting all the orders on page load
   useEffect(() => {
-    console.log("user");
-    console.log(user);
     async function fetchmo(params) {
       const { data } = await axios.get(`${URL}/manager/orders/a/${id}/${searchParams && `?${searchParams}`}`, {
         withCredentials: true,
       });
-      console.log("data orders");
-      console.log(data);
       setorders(data.orders)
       setloading(false)
     }
@@ -115,7 +110,6 @@ const AllManagerOrders = () => {
     const pageNumber = params.get("page");
     setPage(parseInt(pageNumber || 1));
   }, [searchParams]);
-  console.log(orders);
 
   // Export Modal
   const [showExportModal, setShowExportModal] = useState(false);

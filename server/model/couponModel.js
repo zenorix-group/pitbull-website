@@ -2,6 +2,16 @@ const mongoose = require("mongoose");
 
 const { Schema } = mongoose;
 
+// Returns an error message when a coupon's discount value is out of range.
+// Percentages must be 1-100; fixed amounts must be non-negative.
+function couponValueError(type, value) {
+  const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (typeof number !== "number" || !Number.isFinite(number)) return "Enter a numeric discount value.";
+  if (type === "percentage" && (number < 1 || number > 100)) return "Percentage discounts must be between 1 and 100.";
+  if (number < 0) return "Discount value cannot be negative.";
+  return null;
+}
+
 const couponSchema = new Schema(
   {
     code: {
@@ -25,6 +35,16 @@ const couponSchema = new Schema(
       required: true,
       min: 0,
       default: 0,
+      validate: {
+        validator: function (value) {
+          // On update queries the document type is only known if the update sets it.
+          const type = this instanceof mongoose.Query
+            ? (this.getUpdate()?.$set?.type ?? this.getUpdate()?.type)
+            : this.type;
+          return !couponValueError(type, value);
+        },
+        message: "Percentage discounts must be between 1 and 100.",
+      },
     },
     minimumPurchaseAmount: {
       type: Number,
@@ -70,3 +90,4 @@ const couponSchema = new Schema(
 );
 
 module.exports = mongoose.model("Coupon", couponSchema);
+module.exports.couponValueError = couponValueError;

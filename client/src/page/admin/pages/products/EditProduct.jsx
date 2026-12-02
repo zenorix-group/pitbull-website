@@ -428,7 +428,7 @@ const EditProduct = () => {
                     {fetchedData.moreImageURL.map((img, index) => (
                       <div
                         className="bg-white p-2 rounded-lg shadow-lg mb-2 w-28 h-28 relative"
-                        key={index}
+                        key={typeof img === "string" ? img : index}
                       >
                         <img
                           src={getImageUrl(img, URL)}
@@ -627,7 +627,7 @@ const EditProduct = () => {
                 </thead>
                 <tbody>
                   {fetchedData.attributes.map((at, index) => (
-                    <tr key={index}>
+                    <tr key={at._id || index}>
                       <td className="px-2 py-1">
                         <input
                           className="admin-input-no-m w-full"

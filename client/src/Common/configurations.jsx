@@ -1,4 +1,6 @@
+// Public OAuth client ID; override per environment with VITE_GOOGLE_CLIENT_ID.
 export const GOOGLE_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   "628424458787-qkhchkq95n7ht13oneer3692talfp63f.apps.googleusercontent.com";
 
 export const config = {
@@ -22,13 +24,11 @@ export const configMultiPart = {
 };
 
 export const handleError = (error, rejectWithValue) => {
-  if (error.response && error.response.data.error) {
-    console.log(error.response.data.error);
-
-    return rejectWithValue(error.response.data.error);
-  } else {
-    return rejectWithValue(error.message);
+  const serverMessage = error?.response?.data?.error;
+  if (serverMessage) {
+    return rejectWithValue(serverMessage);
   }
+  return rejectWithValue(error?.message || "Something went wrong. Please try again.");
 };
 
 export const lineChartNoDecoration = {

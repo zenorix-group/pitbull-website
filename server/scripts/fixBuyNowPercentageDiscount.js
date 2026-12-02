@@ -1,7 +1,7 @@
 // Corrects buy-now orders whose saved `discount` is the coupon's raw percentage
 // (e.g. 10) instead of the rupee amount that was actually charged.
 // The correct amount is derived from what the customer paid:
-//   subTotal + shipping - totalPrice
+//   subTotal + shipping + exclusive tax - totalPrice
 // Dry run by default; pass --apply to write changes.
 require("dotenv").config({ path: __dirname + "/../.env" });
 const mongoose = require("mongoose");
@@ -23,7 +23,8 @@ async function run() {
 
   let fixed = 0;
   for (const order of orders) {
-    const charged = (order.subTotal || 0) + (order.shipping || 0) - (order.totalPrice || 0);
+    const tax = order.taxIncluded ? 0 : order.tax || 0;
+    const charged = (order.subTotal || 0) + (order.shipping || 0) + tax - (order.totalPrice || 0);
     const correct = Math.round(charged * 100) / 100;
     if (correct <= 0 || Math.abs(order.discount - correct) < 0.01) continue;
 

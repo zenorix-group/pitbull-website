@@ -41,6 +41,10 @@ async function razorpayWebhook(req, res) {
     else if (pending) console.warn("Legacy checkout needs manual reconciliation:", payment.order_id);
     return res.sendStatus(200);
   } catch (error) {
+    // The payment was refunded because it could not become an order. That is
+    // final, so acknowledge it and stop Razorpay retrying. Anything else (for
+    // example the database or the provider being unreachable) is retried.
+    if (error.refunded) return res.sendStatus(200);
     console.error("Captured payment webhook needs retry:", payment.order_id, error.message);
     return res.sendStatus(503);
   }

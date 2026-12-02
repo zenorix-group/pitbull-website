@@ -118,11 +118,21 @@ function applyDiscount(lines, amount, code) {
   return discount;
 }
 
+// One store coupon per order. Rewards vouchers (coupons owned by a customer,
+// bought with points) may be combined with it.
+function assertCouponStacking(codes, byCode) {
+  const storeCoupons = codes.filter(code => byCode.has(code) && !byCode.get(code).rewardOwner);
+  if (storeCoupons.length > 1) {
+    throw new CheckoutError(`Only one discount code can be used per order. Remove ${storeCoupons.slice(1).join(", ")} to continue.`, 409);
+  }
+}
+
 async function priceCoupons(lines, couponCodes, user, exchangeRate) {
   if (!couponCodes.length) return [];
   const codes = [...new Set(couponCodes)];
   const coupons = await Coupon.find({ code: { $in: codes } }).lean();
   const byCode = new Map(coupons.map(coupon => [coupon.code, coupon]));
+  assertCouponStacking(codes, byCode);
   codes.sort((left, right) => Number(Boolean(byCode.get(left)?.rewardOwner)) - Number(Boolean(byCode.get(right)?.rewardOwner)));
   const appliedCoupons = [];
   for (const code of codes) {
@@ -209,4 +219,4 @@ function serializeQuote(quote) {
   };
 }
 
-module.exports = { quoteCheckout, serializeQuote, checkoutCartVersion, catalogLines, parseLine, maxLines };
+module.exports = { quoteCheckout, serializeQuote, checkoutCartVersion, catalogLines, parseLine, maxLines, assertCouponStacking };

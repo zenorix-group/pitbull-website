@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 
 // Redux
 import { getUserDataFirst } from "./redux/actions/userActions";
+import { useSessionPending } from "./Common/session";
 
 // General
 // import Home from "./page/public/Home";
@@ -21,7 +22,6 @@ import Navbar from "./components/SiteNavbar";
 import Footer from "./components/Footer";
 
 // Auth
-// ...existing code...
 
 // User
 
@@ -35,7 +35,7 @@ import { MotionProvider, RouteTransition, ScrollReveal } from "./components/moti
 const Login = lazy(() => import("./page/auth/Login"));
 const Register = lazy(() => import("./page/auth/Register"));
 const ForgetPassword = lazy(() => import("./page/auth/ForgetPassword"));
-const Dashboard = lazy(() => import("./page/Dashboard"));
+const Dashboard = import.meta.env.DEV ? lazy(() => import("./page/Dashboard")) : null;
 const Cart = lazy(() => import("./page/user/PitbullCart"));
 const Checkout = lazy(() => import("./page/user/Checkout"));
 const ProfilePage = lazy(() => import("./page/user/ProfilePage"));
@@ -45,22 +45,20 @@ const Wallet = lazy(() => import("./page/user/profileDashboard/pages/wallet"));
 const Addresses = lazy(() => import("./page/user/profileDashboard/pages/addresses"));
 const TrackOrder = lazy(() => import("./page/user/profileDashboard/pages/trackOrder"));
 const WishList = lazy(() => import("./page/user/profileDashboard/pages/wishlist"));
-const BuyNow = lazy(() => import("./page/user/buyNow"));
 const TrackOrderPublic = lazy(() => import("./page/public/TrackOrder"));
 const Rewards = lazy(() => import("./page/user/Rewards"));
 const RecoverCart = lazy(() => import("./page/user/RecoverCart"));
 const OrderConfirmation = lazy(() => import("./page/user/components/OrderConfirmation"));
 const About = lazy(() => import("./page/user/others/About"));
-const Collectionsold = lazy(() => import("./page/user/others/Collectionsold"));
+const Collectionsold = import.meta.env.DEV ? lazy(() => import("./page/user/others/Collectionsold")) : null;
 const Collections = lazy(() => import("./page/user/others/Collection"));
 const Contact = lazy(() => import("./page/user/others/Contact"));
 const SingleProduct = lazy(() => import("./page/user/others/PitbullProduct"));
-const LoginDemo = lazy(() => import("./page/user/others/LoginDemo"));
+const LoginDemo = import.meta.env.DEV ? lazy(() => import("./page/user/others/LoginDemo")) : null;
 const ReturnPolicy = lazy(() => import("./page/user/others/ReturnPolicy"));
 const StoreFaqs = lazy(() => import("./page/user/others/StoreFaqs"));
-const ManagerSignup = lazy(() => import("./page/manager/ManagerSignup"));
-const OldRegister = lazy(() => import("./page/auth/OldRegister"));
-const ProductPageDesign = lazy(() => import("./page/ProductPageDesign"));
+const OldRegister = import.meta.env.DEV ? lazy(() => import("./page/auth/OldRegister")) : null;
+const ProductPageDesign = import.meta.env.DEV ? lazy(() => import("./page/ProductPageDesign")) : null;
 const OrderHistory = lazy(() => import("./page/user/orders/OrderPages").then(module => ({ default: module.MyOrders })));
 const OrderDetail = lazy(() => import("./page/user/orders/OrderPages").then(module => ({ default: module.MyOrderDetails })));
 const AdminRoutes = lazy(() => import("./BackOfficeRoutes").then(module => ({ default: module.AdminRoutes })));
@@ -72,43 +70,59 @@ function StorefrontOnly({ children }) {
   return admin || manager ? null : children;
 }
 
+// Waits for the session restore before deciding: a refresh on /dashboard/* must
+// not bounce a signed-in visitor to the login page while /user/ is in flight.
+function ProtectedRoute({ element }) {
+  const user = useSelector((state) => state.user.user);
+  const sessionPending = useSessionPending();
+  const location = useLocation();
+
+  if (user) return element;
+  if (sessionPending) {
+    return <main role="status" className="min-h-48 p-8 text-center">Checking your session…</main>;
+  }
+  const redirect = `${location.pathname}${location.search}`;
+  return <Navigate to={`/login?${new URLSearchParams({ redirect })}`} replace />;
+}
+
+// Small components that conditionally render Navbar/Footer
+// depending on the current location.
+function InnerNavFooter({ user }) {
+  const location = useLocation();
+  const isDedicatedStorefront = location.pathname === "/storefront";
+
+  // Keep the back office chrome separate, but show the storefront navigation
+  // when an admin previews the dedicated storefront route.
+  return user
+    ? ((user.role === "user" || isDedicatedStorefront) && <Navbar usercheck={true} />)
+    : <Navbar usercheck={false} />;
+}
+
+// Same rule as the navbar: an admin previewing /storefront sees the full storefront, footer included.
+function InnerFooter({ user }) {
+  const location = useLocation();
+  const isDedicatedStorefront = location.pathname === "/storefront";
+  return user ? ((user.role === "user" || isDedicatedStorefront) && <Footer />) : <Footer />;
+}
+
+const NotFound = () => (
+  <main className="pd-page pd-state">
+    <h1>Page not found</h1>
+    <Link to="/collections">Browse the shop</Link>
+  </main>
+);
+
 function App() {
   const { user } = useSelector((state) => state.user);
   const dispatch = useDispatch();
 
   useEffect(() => {
-    // Only attempt to fetch user data if we have a token stored
+    // Only attempt to fetch user data if we have a session flag stored
     const token = localStorage.getItem("token");
     if (!user && token) {
       dispatch(getUserDataFirst());
     }
   }, [dispatch, user]);
-
-  const ProtectedRoute = ({ element }) => {
-    const { user } = useSelector((state) => state.user);
-
-    return user ? element : <Navigate to="/login" />;
-  };
-
-  // Small components that conditionally render Navbar/Footer
-  // depending on the current location (we hide them for the root coming-soon page)
-  function InnerNavFooter({ user }) {
-    const location = useLocation();
-    const isDedicatedStorefront = location.pathname === "/storefront";
-
-    // Keep the back office chrome separate, but show the storefront navigation
-    // when an admin previews the dedicated storefront route.
-    return user
-      ? ((user.role === "user" || isDedicatedStorefront) && <Navbar usercheck={true} />)
-      : <Navbar usercheck={false} />;
-  }
-
-  // Same rule as the navbar: an admin previewing /storefront sees the full storefront, footer included.
-  function InnerFooter({ user }) {
-    const location = useLocation();
-    const isDedicatedStorefront = location.pathname === "/storefront";
-    return user ? ((user.role === "user" || isDedicatedStorefront) && <Footer />) : <Footer />;
-  }
 
   return (
     <>
@@ -152,18 +166,19 @@ function App() {
                 to their panel. */}
             <Route path="/storefront" element={<Home2 />} />
 
-          <Route path="/manager-signup" element={<ManagerSignup />} />
-          <Route path="/design-demo" element={<ProductPageDesign />} />
-          <Route path="/login-demo" element={<LoginDemo />} />
+          {/* Design previews and demos are development-only. */}
+          {import.meta.env.DEV && <Route path="/design-demo" element={<ProductPageDesign />} />}
+          {import.meta.env.DEV && <Route path="/login-demo" element={<LoginDemo />} />}
           <Route path="/about-us" element={<About />} />
           <Route path="/contact-us" element={<Contact />} />
           <Route path="/return-policy" element={<ReturnPolicy />} />
           <Route path="/faqs" element={<StoreFaqs />} />
-          <Route path="/collection" element={<Collectionsold />} />
+          {import.meta.env.DEV && <Route path="/collection" element={<Collectionsold />} />}
           <Route path="/collections" element={<Collections />} />
           {/* <Route path="/productnew" element={<SingleProduct2 />} /> */}
-          <Route path="/product" element={<SingleProduct />} />
-          <Route path="/home" element={<Dashboard />} />
+          {/* /product without an id renders the sample product in development only. */}
+          <Route path="/product" element={import.meta.env.DEV ? <SingleProduct /> : <NotFound />} />
+          {import.meta.env.DEV && <Route path="/home" element={<Dashboard />} />}
           <Route path="/track-order/:id?" element={<TrackOrderPublic />} />
 
           {/* Auth Pages */}
@@ -171,8 +186,7 @@ function App() {
           <Route path="login" element={<Login />} />
           <Route path="/admin/login" element={<Login admin />} />
           <Route path="register" element={<Register />} />
-          <Route path="old-register" element={<OldRegister />} />
-// ...existing code...
+          {import.meta.env.DEV && <Route path="old-register" element={<OldRegister />} />}
           <Route path="forgot-password" element={<ForgetPassword />} />
           {/* <Route path="/admin/managers/:id" element={<AllManagerOrders />} /> */}
 
@@ -195,7 +209,6 @@ function App() {
             element={<OrderConfirmation />}
           />
 
-          <Route path="/buy-now" element={<BuyNow />} />
           <Route path="/my-orders" element={<OrderHistory />} />
           <Route path="/my-orders/:id" element={<OrderDetail />} />
           <Route path="/dashboard/order-history" element={<OrderHistory />} />
@@ -233,12 +246,7 @@ function App() {
           <Route path="/admin/*" element={<AdminRoutes />} />
           <Route path="/manager/*" element={<ManagerRoutes />} />
 
-          <Route path="*" element={
-            <main className="pd-page pd-state">
-              <h1>Page not found</h1>
-              <Link to="/collections">Browse the shop</Link>
-            </main>
-          } />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         </RouteTransition>

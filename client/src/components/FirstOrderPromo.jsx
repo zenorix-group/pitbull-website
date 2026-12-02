@@ -20,18 +20,6 @@ const FirstOrderPromo = () => {
     sessionStorage.getItem("dismiss_first_order_promo") === "true"
   );
   const [applying, setApplying] = useState(false);
-  const [buyNowAppliedCode, setBuyNowAppliedCode] = useState("");
-
-  // Listen to coupon applications on /buy-now to hide the banner reactively
-  useEffect(() => {
-    const handleApplied = (e) => {
-      setBuyNowAppliedCode(e.detail || "");
-    };
-    window.addEventListener("buy-now-coupon-applied", handleApplied);
-    return () => {
-      window.removeEventListener("buy-now-coupon-applied", handleApplied);
-    };
-  }, []);
 
   useEffect(() => {
     // Only fetch for logged-in regular users
@@ -41,12 +29,11 @@ const FirstOrderPromo = () => {
       return;
     }
 
-    // Only show on /cart, /checkout, and /buy-now pages
-    const isCartOrCheckoutOrBuyNow =
+    // Only show on /cart and /checkout pages
+    const isCartOrCheckout =
       location.pathname === "/cart" ||
-      location.pathname === "/checkout" ||
-      location.pathname === "/buy-now";
-    if (!isCartOrCheckoutOrBuyNow) {
+      location.pathname === "/checkout";
+    if (!isCartOrCheckout) {
       setVisible(false);
       return;
     }
@@ -57,9 +44,7 @@ const FirstOrderPromo = () => {
         if (data && data.coupon) {
           setCoupon(data.coupon);
           
-          // Decide matching code based on page type
-          const currentAppliedCode =
-            location.pathname === "/buy-now" ? buyNowAppliedCode : couponCode;
+          const currentAppliedCode = couponCode;
 
           // Only show if not dismissed and not already applied
           if (!dismissed && currentAppliedCode !== data.coupon.code) {
@@ -77,7 +62,7 @@ const FirstOrderPromo = () => {
     };
 
     fetchPromo();
-  }, [user, location.pathname, dismissed, couponCode, buyNowAppliedCode]);
+  }, [user, location.pathname, dismissed, couponCode]);
 
   const handleDismiss = () => {
     sessionStorage.setItem("dismiss_first_order_promo", "true");
@@ -89,13 +74,8 @@ const FirstOrderPromo = () => {
     if (!coupon) return;
     setApplying(true);
     try {
-      if (location.pathname === "/buy-now") {
-        // Dispatch custom event for local buyNow component
-        window.dispatchEvent(new CustomEvent("apply-buy-now-coupon", { detail: coupon.code }));
-      } else {
-        await dispatch(applyCoupon(coupon.code)).unwrap();
-        toast.success("Welcome discount applied successfully!");
-      }
+      await dispatch(applyCoupon(coupon.code)).unwrap();
+      toast.success("Welcome discount applied successfully!");
     } catch (err) {
       // toast is already fired inside redux action on failure
     } finally {

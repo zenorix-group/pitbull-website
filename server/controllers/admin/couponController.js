@@ -1,5 +1,17 @@
 const Coupon = require("../../model/couponModel");
+const { couponValueError } = require("../../model/couponModel");
 const mongoose = require("mongoose");
+const { escapeRegex } = require("../../util/escapeRegex");
+
+function validateCouponValue(type, value) {
+  const message = couponValueError(type, value);
+  if (message) throw new Error(message);
+}
+
+// Fields an admin form may not set directly.
+function stripProtectedFields(body) {
+  for (const key of ["_id", "used", "createdAt", "updatedAt", "__v"]) delete body[key];
+}
 
 function validatePublicCoupon(body) {
   if (Object.hasOwn(body, "rewardOwner") || (typeof body.code === "string" && /^PBR-/i.test(body.code.trim()))) {
@@ -54,7 +66,7 @@ const getCoupons = async (req, res) => {
     }
 
     if (search) {
-      filter.code = { $regex: new RegExp(search, "i") };
+      filter.code = { $regex: new RegExp(escapeRegex(search), "i") };
     }
 
     const skip = (page - 1) * limit;
@@ -97,7 +109,9 @@ const addCoupon = async (req, res) => {
   try {
     const body = req.body;
     validatePublicCoupon(body);
+    stripProtectedFields(body);
     validateSchedule(body);
+    validateCouponValue(body.type, body.value ?? 0);
     if (body.isFirstOrder && !body.expirationDate) {
       body.expirationDate = new Date("2099-12-31");
     }
@@ -121,7 +135,15 @@ const editCoupon = async (req, res) => {
 
     let formData = req.body;
     validatePublicCoupon(formData);
+    stripProtectedFields(formData);
     validateSchedule(formData);
+    if (formData.type !== undefined || formData.value !== undefined) {
+      const existing = await Coupon.findOne({ _id: id, rewardOwner: null }).select("type value").lean();
+      if (!existing) throw Error("No such Coupon");
+      validateCouponValue(formData.type ?? existing.type, formData.value ?? existing.value);
+      // Lets the model validator see the effective type on this update.
+      formData.type = formData.type ?? existing.type;
+    }
     if (formData.isFirstOrder && !formData.expirationDate) {
       formData.expirationDate = new Date("2099-12-31");
     }
@@ -129,7 +151,7 @@ const editCoupon = async (req, res) => {
     const coupon = await Coupon.findOneAndUpdate(
       { _id: id, rewardOwner: null },
       { $set: { ...formData } },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!coupon) {

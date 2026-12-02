@@ -66,8 +66,6 @@ const Payments = () => {
 
   useEffect(() => {
     dispatch(getPayments(searchParams));
-    console.log("payments");
-    console.log(payments);
 
     const params = new URLSearchParams(window.location.search);
     const pageNumber = params.get("page");
@@ -143,7 +141,7 @@ const Payments = () => {
                   const adjustedIndex = (page - 1) * 10 + index + 1;
                   return (
                     <tr
-                      key={index}
+                      key={item._id || index}
                       className={`${classes} hover:bg-gray-200 active:bg-gray-300 cursor-pointer`}
                       // onClick={() => navigate(`detail/${item._id}`)}
                     >

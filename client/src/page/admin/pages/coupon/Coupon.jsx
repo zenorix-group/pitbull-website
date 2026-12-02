@@ -137,7 +137,7 @@ const Coupon = () => {
                   return (
                     <TableRow
                       coupon={item}
-                      key={index}
+                      key={item._id || index}
                       index={index}
                       length={coupons.length}
                     />

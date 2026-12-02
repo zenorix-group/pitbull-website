@@ -188,7 +188,7 @@ const ReturnRequests = () => {
                     : "p-4 border-b border-gray-200 ";
                   return (
                     <tr
-                      key={index}
+                      key={item._id || index}
                       className={`${classes} hover:bg-gray-200 active:bg-gray-300 cursor-pointer`}
                       onClick={() => navigate(`detail/${item._id}`)}
                     >

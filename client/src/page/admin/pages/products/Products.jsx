@@ -192,7 +192,7 @@ const Products = () => {
                         index={index}
                         length={products.length}
                         product={product}
-                        key={index}
+                        key={product._id || index}
                       />
                     );
                   })}

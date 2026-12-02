@@ -25,9 +25,6 @@ const Dashboard = () => {
       return;
     }
 
-    // Debug: log mounting and user role to help diagnose blank /manager
-    // eslint-disable-next-line no-console
-    console.log("[ManagerDash] mounted, user:", user);
   }, [user]);
 
   return (

@@ -5,7 +5,7 @@ const CURRENCY = "INR";
 const consentKey = "pitbull_analytics_choice";
 const purchaseKey = "pitbull_analytics_purchases";
 const purchases = new Set();
-const trackablePages = new Set(["/", "/collections", "/cart", "/checkout", "/buy-now", "/order-confirmation", "/about-us", "/contact-us"]);
+const trackablePages = new Set(["/", "/collections", "/cart", "/checkout", "/order-confirmation", "/about-us", "/contact-us"]);
 const metaEvents = {
   page_view: "PageView",
   view_item: "ViewContent",
@@ -49,7 +49,6 @@ function metaAllowed(location) {
   if (location.hash) return false;
   // Meta may attach the browser URL to its event. Only permit known, non-sensitive query values.
   return [...new URLSearchParams(location.search)].every(([name, value]) =>
-    (name === "buyNow" && value === "1") ||
     (name === "page" && /^\d{1,5}$/.test(value)) ||
     (name === "category" && ["safety-shoes", "work-shoes", "work-wear", "ppe", "esd", "accessories"].includes(value))
   );

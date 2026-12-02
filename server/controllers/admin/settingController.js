@@ -54,7 +54,6 @@ exports.upsertSetting = async (req, res) => {
       });
     }
 
-    console.log(`upsertSetting called for key=${key}`, settingValue);
     const s = await Setting.findOneAndUpdate(
       { key },
       { value: settingValue },

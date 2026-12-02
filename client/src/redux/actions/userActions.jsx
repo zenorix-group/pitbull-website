@@ -28,9 +28,12 @@ export const getUserDataFirst = createAsyncThunk(
       const { data } = await axios.get(`${URL}/user/`, config);
       return data;
     } catch (error) {
-      // Cookie expired / invalid → clear the stale localStorage token so the
-      // app treats this visitor as a guest on subsequent checks.
-      localStorage.removeItem("token");
+      // Only an auth rejection means the cookie is gone. Network errors and
+      // 5xx keep the flag so the next load retries the session restore.
+      const status = error?.response?.status;
+      if (status === 401 || status === 403) {
+        localStorage.removeItem("token");
+      }
       return handleError(error, rejectWithValue);
     }
   }
@@ -70,22 +73,6 @@ export const googleLoginOrSignUp = createAsyncThunk(
   }
 );
 
-export const signUpManager = createAsyncThunk(
-  "user/signUpUser",
-  async (userCredentials, { rejectWithValue }) => {
-    try {
-      const { data } = await axios.post(
-        `${URL}/auth/manager-signup`,
-        userCredentials,
-        configMultiPart
-      );
-
-      return data;
-    } catch (error) {
-      return handleError(error, rejectWithValue);
-    }
-  }
-);
 export const signUpUser = createAsyncThunk(
   "user/signUpUser",
   async (userCredentials, { rejectWithValue }) => {

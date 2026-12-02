@@ -64,7 +64,7 @@ export default function SiteNavbar(){
  const wishlist=useSelector(s=>s.wishlist?.wishlist||[]);
  const [previewCart,setPreviewCart]=useState(()=>readPreviewCart()||[]);
  useEffect(()=>{dispatch(getCart());dispatch(getWishlist());const refresh=()=>dispatch(getCart());const refreshPreview=()=>setPreviewCart(readPreviewCart()||[]);const refreshWishlist=()=>dispatch(getWishlist());window.addEventListener('guest_cart_updated',refresh);window.addEventListener('preview_cart_updated',refreshPreview);window.addEventListener('guest_wishlist_updated',refreshWishlist);return()=>{window.removeEventListener('guest_cart_updated',refresh);window.removeEventListener('preview_cart_updated',refreshPreview);window.removeEventListener('guest_wishlist_updated',refreshWishlist);};},[dispatch,user]);
- const usePreviewCart=!user&&!cart.length&&previewCart.length>0;
+ const usePreviewCart=import.meta.env.DEV&&!user&&!cart.length&&previewCart.length>0;
  const count=(usePreviewCart?previewCart:cart).reduce((sum,item)=>sum+Number(item.quantity||0),0);
  const wishlistCount=wishlist.length;
  const [open,setOpen]=useState(false);

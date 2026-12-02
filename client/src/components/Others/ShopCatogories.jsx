@@ -184,7 +184,6 @@ const ShopCategories = () => {
   const loadCategories = async () => {
     const { data } = await axios.get(`${URL}/user/categories`, config);
     setCategories(data.categories);
-    console.log(data.categories);
   };
 
   useEffect(() => {

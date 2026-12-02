@@ -11,13 +11,14 @@ import {getPreviewProduct} from '../others/preview-products';
 import {money} from '../components/checkout-reference';
 import CourierStatus from '../components/CourierStatus';
 import {sampleOrders,normalizeOrder,statusLabel,orderNumber,dateText} from './order-data';
+import {useSessionPending} from '../../../Common/session';
 import './orders.css';
 
 const imageFor = product => { const src=product?.imageURL || product?.image; return src?.startsWith('/') ? src : src ? getImageUrl(src,URL) : null; };
 function Status({status}) { return <span className={`po-status po-status-${String(status || 'pending').replaceAll(' ','-')}`}><i/>{statusLabel(status)}</span>; }
 function PreviewNote(){return <div className="po-preview">Development preview · Sample order data. No sign-in or real purchase required.</div>;}
 function AccountTabs(){return <nav className="po-tabs" aria-label="Account navigation">{[['Profile','/dashboard/profile'],['My orders','/my-orders'],['Wishlist','/wishlist'],['Addresses','/dashboard/addresses'],['Account settings','/dashboard/profile']].map(([label,path])=><Link key={label} to={path} className={label==='My orders'?'is-current':''} aria-current={label==='My orders'?'page':undefined}>{label}</Link>)}</nav>;}
-function AccountGate({details=false}){return <main className="po-page"><div className="po-state"><Package size={42}/><h1>{details?'Order details':'My orders'}</h1><p>Sign in to view your orders, or explore the design with sample data.</p><Link className="po-primary" to={`/login?redirect=${encodeURIComponent(details?window.location.pathname:'/my-orders')}`}>Sign in</Link><Link to={details?'/my-orders/PB-10482?preview=1':'/my-orders?preview=1'}>Open design preview →</Link></div></main>;}
+function AccountGate({details=false}){return <main className="po-page"><div className="po-state"><Package size={42}/><h1>{details?'Order details':'My orders'}</h1><p>Sign in to view your orders.</p><Link className="po-primary" to={`/login?redirect=${encodeURIComponent(details?window.location.pathname:'/my-orders')}`}>Sign in</Link>{import.meta.env.DEV&&<Link to={details?'/my-orders/PB-10482?preview=1':'/my-orders?preview=1'}>Open design preview →</Link>}</div></main>;}
 
 async function buyAgain(order,navigate,setBusy=()=>{},onlyItem) {
   const products=onlyItem?[onlyItem]:order.products;
@@ -43,16 +44,17 @@ async function buyAgain(order,navigate,setBusy=()=>{},onlyItem) {
 }
 
 export function MyOrders(){
-  const user=useSelector(s=>s.user.user),[params,setParams]=useSearchParams(),preview=params.get('preview')==='1';
+  const user=useSelector(s=>s.user.user),[params,setParams]=useSearchParams(),preview=import.meta.env.DEV&&params.get('preview')==='1';
   const [orders,setOrders]=useState([]),[total,setTotal]=useState(0),[state,setState]=useState('loading'),[retry,setRetry]=useState(0),[filters,setFilters]=useState(false);
   const [buying,setBuying]=useState(null);
-  const navigate=useNavigate();const page=Math.max(1,parseInt(params.get('page'))||1),status=params.get('status')||'',limit=2;
+  const navigate=useNavigate();const page=Math.max(1,parseInt(params.get('page'))||1),status=params.get('status')||'',limit=10;
+  const sessionPending=useSessionPending();
   useEffect(()=>{
     window.scrollTo(0,0);if(!user&&!preview)return;
     if(preview){const found=sampleOrders.filter(o=>!status||o.status===status);setOrders(found.slice((page-1)*limit,page*limit).map(normalizeOrder));setTotal(found.length);setState('ready');return;}
     const controller=new AbortController();setState('loading');axios.get(`${URL}/user/orders`,{params:{page,limit,...(status?{status}:{})},withCredentials:true,timeout:10000,signal:controller.signal}).then(({data})=>{setOrders((data.orders||[]).map(normalizeOrder));setTotal(Number(data.totalAvailableOrders)||0);setState('ready');}).catch(()=>{if(!controller.signal.aborted)setState('error');});return()=>controller.abort();
   },[user,preview,page,status,retry]);
-  if(!user&&!preview)return <AccountGate/>;
+  if(!user&&!preview)return sessionPending?<main className="po-page"><div className="po-state" role="status">Loading your orders…</div></main>:<AccountGate/>;
   const detailHref=order=>`/my-orders/${order._id}${preview?'?preview=1':''}`;
   const change=(key,value)=>{const next=new URLSearchParams(params);value?next.set(key,String(value)):next.delete(key);if(key!=='page')next.delete('page');setParams(next);};
   return <main className="po-page po-orders"><nav className="po-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><span>My orders</span></nav>{preview&&<PreviewNote/>}<header className="po-list-heading"><span>Account</span><h1>My orders</h1><span className="po-order-count">{total} {total===1?'order':'orders'}</span></header><AccountTabs/>
@@ -64,20 +66,21 @@ export function MyOrders(){
 }
 
 export function MyOrderDetails(){
-  const user=useSelector(s=>s.user.user),{id}=useParams(),[params]=useSearchParams(),preview=params.get('preview')==='1';
+  const user=useSelector(s=>s.user.user),{id}=useParams(),[params]=useSearchParams(),preview=import.meta.env.DEV&&params.get('preview')==='1';
   const [order,setOrder]=useState(null),[state,setState]=useState('loading'),[retry,setRetry]=useState(0),[invoiceBusy,setInvoiceBusy]=useState(false),[buying,setBuying]=useState(false);
   const [trackingOpen, setTrackingOpen] = useState(false);
   const [returnBusy, setReturnBusy] = useState(false);
   const [returnError, setReturnError] = useState("");
   const returnDialog = useRef(null);
   const dialog=useRef(null),navigate=useNavigate();
+  const sessionPending=useSessionPending();
   useEffect(()=>{
     if(!user&&!preview)return;window.scrollTo(0,0);
     if(preview){const sample=sampleOrders.find(o=>o._id===id);setOrder(sample?normalizeOrder(sample):null);setState(sample?'ready':'error');return;}
     const controller=new AbortController();setState('loading');axios.get(`${URL}/user/order/${id}`,{withCredentials:true,timeout:10000,signal:controller.signal}).then(({data})=>{if(!data.order)throw new Error('Order not found');setOrder(normalizeOrder({...data.order,paymentStatus:data.paymentStatus}));setState('ready');}).catch(()=>{if(!controller.signal.aborted)setState('error');});return()=>controller.abort();
   },[id,preview,user,retry]);
   useEffect(()=>{if(state==='ready'&&window.location.hash==='#delivery-status')document.getElementById('delivery-status')?.scrollIntoView({block:'center'});},[state]);
-  if(!user&&!preview)return <AccountGate details/>;
+  if(!user&&!preview)return sessionPending?<main className="po-page"><div className="po-state" role="status">Loading order…</div></main>:<AccountGate details/>;
   if(state!=='ready'||!order)return <main className="po-page"><div className="po-state" role={state==='loading'?'status':'alert'}><h1>{state==='loading'?'Loading order…':'Order unavailable'}</h1>{state!=='loading'&&<><p>We could not load this order. It may be unavailable or the server could not be reached.</p>{!preview&&<button className="po-primary" onClick={()=>setRetry(v=>v+1)}>Retry</button>}<Link to={`/my-orders${preview?'?preview=1':''}`}>Back to my orders</Link></>}</div></main>;
   const stages=['Order placed','Processing','Shipped','Out for delivery','Delivered'];
   const statusIndex=({pending:0,processing:1,shipped:2,'out for delivery':3,delivered:4})[order.status]??-1;

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Provider, useSelector } from "react-redux";
 import { createAppStore } from "./redux/store";
+import "./page/admin/admin-theme.css";
 import Reports from "./page/admin/pages/reports/Reports";
 import AdminDash from "./page/admin/Dashboard";
 import ManagerDash from "./page/manager/Dashboard";

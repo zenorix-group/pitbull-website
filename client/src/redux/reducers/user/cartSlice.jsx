@@ -33,8 +33,6 @@ const cartSlice = createSlice({
         const qty = item && typeof item.quantity === "number" ? item.quantity : Number(item.quantity) || 0;
         return total + price * qty;
       }, 0);
-      // console.log("sum");
-      // console.log(sum);
       
       // state.tax = sum * 0.08;
       state.tax = 0;

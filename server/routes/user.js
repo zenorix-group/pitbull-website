@@ -7,6 +7,8 @@ const {
   logoutUser,
   editUser,
   changePassword,
+  requestEmailChange,
+  confirmEmailChange,
 } = require("../controllers/userController");
 const {
   getProducts,
@@ -75,7 +77,8 @@ const {
 const { getCategories } = require("../controllers/user/categoryController");
 
 const router = express.Router();
-const { requireAuth } = require("../middleware/requireAuth");
+const { requireAuth, optionalAuth } = require("../middleware/requireAuth");
+const { otpSendLimiter, otpSendPerEmailLimiter, otpVerifyLimiter } = require("../middleware/rateLimits");
 const { mergeShoppingLists } = require("../controllers/user/shoppingListsController");
 const { getCheckoutQuote } = require("../controllers/public/checkoutQuoteController");
 const { saveCartReminder, cancelCartReminder, recoverCart } = require("../controllers/public/cartRecoveryController");
@@ -88,16 +91,19 @@ router.get("/rewards", requireAuth, getRewards);
 router.post("/rewards/redeem", requireAuth, redeemRewards);
 
 // To get user data on initial page load.
-router.get("/", getUserDataFirst);
+router.get("/", requireAuth, getUserDataFirst);
 
 // Logout
 router.get("/logout", logoutUser);
 
-// Edit User profile
-router.post("/edit-profile", upload.single("profileImgURL"), editUser);
+// Edit User profile (auth runs before the upload so anonymous or blocked
+// users can't push files through the upload pipeline).
+router.post("/edit-profile", requireAuth, upload.single("profileImgURL"), editUser);
 
 // Change User Password
-router.post("/change-password", changePassword);
+router.post("/change-password", requireAuth, changePassword);
+router.post("/email-change/request", requireAuth, otpSendLimiter, otpSendPerEmailLimiter, requestEmailChange);
+router.post("/email-change/confirm", requireAuth, otpVerifyLimiter, confirmEmailChange);
 
 // Products
 router.get("/products", getProducts);
@@ -106,13 +112,13 @@ router.get("/product-quantity/:id", getAvailableQuantity);
 
 // Order
 router.post("/order", requireAuth, walletCheckout);
-router.get("/orders", getOrders);
-router.get("/order/:id", getOrder);
+router.get("/orders", requireAuth, getOrders);
+router.get("/order/:id", requireAuth, getOrder);
 router.post("/cancel-order/:id", requireAuth, cancelOrder);
 router.post("/request-return/:id", requireAuth, requestReturn);
 router.get("/order/:id/shipment", requireAuth, getShipmentStatus);
-router.get("/order-invoice/:id", generateOrderInvoice);
-router.get("/order-count/", orderCount);
+router.get("/order-invoice/:id", requireAuth, generateOrderInvoice);
+router.get("/order-count/", requireAuth, orderCount);
 router.post("/buy-now/:id", requireAuth, walletCheckout);
 
 // Cart
@@ -145,8 +151,8 @@ router.post("/razor-verify", requireAuth, confirmCheckoutPayment);
 router.get("/razor-key", getKey);
 
 // Wallet
-router.get("/wallet", getWallet);
-router.get("/wallet-total", getWalletTotal);
+router.get("/wallet", requireAuth, getWallet);
+router.get("/wallet-total", requireAuth, getWalletTotal);
 
 // Wishlist
 router.get("/wishlist", requireAuth, getWishlist);
@@ -157,10 +163,11 @@ router.delete("/wishlist-delete-item/:productId", requireAuth, deleteOneProductF
 // Coupon
 router.get("/coupons", getCoupons);
 router.get("/product-coupons/:productId", getProductCoupons);
-router.post("/coupon-apply", applyCoupon);
-router.get("/coupon-remove", removeCoupon);
-router.get("/first-order-coupon", getFirstOrderCoupon);
-router.post("/coupon-check", checkCoupon);
+router.post("/coupon-apply", requireAuth, applyCoupon);
+// Changes the cart, so it is POST (a GET could be triggered by a link or image).
+router.post("/coupon-remove", requireAuth, removeCoupon);
+router.get("/first-order-coupon", optionalAuth, getFirstOrderCoupon);
+router.post("/coupon-check", requireAuth, checkCoupon);
 // Reviews
 router.get("/reviews/:id", readProductReviews);
 router.get("/review/:id", requireAuth, readProductReview);

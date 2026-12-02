@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const { sendOTPMail } = require("../util/mailFunction");
 
 const otpSchema = new mongoose.Schema({
   email: {
@@ -20,6 +19,11 @@ const otpSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  // Set for email-change codes: only this signed-in user can confirm the code.
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -27,19 +31,8 @@ const otpSchema = new mongoose.Schema({
   },
 });
 
-async function sendVerificationEmail(email, otp) {
-  try {
-    await sendOTPMail(email, otp);
-  } catch (error) {
-    console.log("Error occurred while sending email: ", error);
-    throw error;
-  }
-}
-otpSchema.pre("save", async function (next) {
-  if (this.isNew) {
-    await sendVerificationEmail(this.email, this.otp);
-  }
-  next();
-});
+// The OTP email is sent by the controller that creates the record (see
+// controllers/otpController.js), where a mail failure is caught and logged
+// instead of surfacing as an unhandled promise rejection.
 
 module.exports = mongoose.model("OTP", otpSchema);

@@ -22,6 +22,8 @@ const {
   getRecoveryAvailability, saveCartReminder, cancelCartReminder, recoverCart, unsubscribe,
 } = require("../controllers/public/cartRecoveryController");
 
+const { orderTrackingLimiter } = require("../middleware/rateLimits");
+
 const router = express.Router();
 
 router.get("/banners", getBanners);
@@ -45,12 +47,13 @@ router.post("/checkout/recovery/cancel", cancelCartReminder);
 router.post("/checkout/recovery/load", recoverCart);
 router.post("/checkout/recovery/unsubscribe", unsubscribe);
 
-// Public site settings
-router.get('/setting/:key', getPublicSetting);
-
-// Public announcements
+// Public announcements. The marquee route must be registered before
+// /setting/:key, otherwise "/setting/marquee" is captured by getPublicSetting.
 router.get('/announcements', getActiveAnnouncements);
 router.get('/setting/marquee', getMarqueeAnnouncements);
+
+// Public site settings (allow-listed keys only; see getPublicSetting)
+router.get('/setting/:key', getPublicSetting);
 
 // Customer and business enquiries from the PITBULL contact page.
 router.post("/enquiries", receiveEnquiryAttachment, createStoreEnquiry);
@@ -60,8 +63,8 @@ router.post('/guest-order', retiredCheckout);
 router.post('/guest-razor-verify', confirmCheckoutPayment);
 
 // Order tracking
-router.post("/order/:id", getPublicOrder);
-router.post("/order/:id/shipment", getGuestShipmentStatus);
+router.post("/order/:id", orderTrackingLimiter, getPublicOrder);
+router.post("/order/:id/shipment", orderTrackingLimiter, getGuestShipmentStatus);
 
 // Razorpay (available to guests too)
 router.post('/razor-order', createCheckoutPayment);

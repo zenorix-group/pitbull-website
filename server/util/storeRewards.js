@@ -29,10 +29,17 @@ async function saveRewards(value) {
   const previous = await readRewards();
   const settings = {
     enabled, spendPerPoint, referralPoints, redemptionPaise,
-    enabledSince: previous.enabledSince || (enabled ? new Date() : null),
+    enabledSince: nextEnabledSince(previous, enabled),
   };
   await Setting.updateOne({ key: REWARD_SETTING }, { $set: { value: settings } }, { upsert: true });
   return settings;
+}
+
+// Orders placed while rewards were switched off never earn points: turning the
+// program back on starts a new earning window from now.
+function nextEnabledSince(previous, enabled, now = new Date()) {
+  if (!enabled) return previous?.enabledSince || null;
+  return previous?.enabled && previous.enabledSince ? previous.enabledSince : now;
 }
 
 function newCode(bytes) {
@@ -176,9 +183,11 @@ async function settleRewards() {
 }
 
 function startRewardSettlement() {
+  // Serverless instances don't keep timers alive; Vercel Cron calls /api/cron/rewards instead.
+  if (process.env.VERCEL) return;
   const run = () => settleRewards().catch(error => console.error("Reward settlement unavailable:", error.message));
   run();
   setInterval(run, 5 * 60 * 1000).unref();
 }
 
-module.exports = { REWARD_SETTING, readRewards, saveRewards, resolveReferral, accountRewards, redeemPoints, settleRewards, startRewardSettlement };
+module.exports = { REWARD_SETTING, nextEnabledSince, readRewards, saveRewards, resolveReferral, accountRewards, redeemPoints, settleRewards, startRewardSettlement };

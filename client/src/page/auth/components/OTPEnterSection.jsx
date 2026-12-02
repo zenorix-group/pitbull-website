@@ -99,7 +99,6 @@ const OTPEnterSection = ({
         }
       })
       .catch(({ response }) => {
-        console.log(response);
         setError(response.data.error);
         setLoading(false);
       });

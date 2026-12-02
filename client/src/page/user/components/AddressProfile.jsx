@@ -84,7 +84,7 @@ const AddressProfile = () => {
                 return (
                   <AddressProfileRow
                     item={item}
-                    key={index}
+                    key={item._id || index}
                     setToBeEditedAddress={setToBeEditedAddress}
                     toggleDeleteModal={toggleDeleteModal}
                     toggleEditAddress={toggleEditAddress}

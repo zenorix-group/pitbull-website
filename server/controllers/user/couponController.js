@@ -1,5 +1,4 @@
 const Coupon = require("../../model/couponModel");
-const jwt = require("jsonwebtoken");
 const Cart = require("../../model/cartModel");
 const mongoose = require("mongoose");
 const { isCouponAvailable, couponMatchesBuyer } = require("../../util/couponAvailability");
@@ -42,16 +41,7 @@ const applyCoupon = async (req, res) => {
     if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) throw Error("Coupon has expired");
     if (Number(coupon.maximumUses) > 0 && coupon.used >= coupon.maximumUses) throw Error("Coupon Usage Limit Reached");
 
-    const token = req.cookies.user_token;
-    if (!token) {
-      throw Error("User is not authenticated");
-    }
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
+    const _id = req.user._id;
     if (!couponMatchesBuyer(coupon, _id)) throw Error("Coupon not found.");
 
     const User = require("../../model/userModel");
@@ -86,6 +76,19 @@ const applyCoupon = async (req, res) => {
     const alreadyApplied = cart.appliedCoupons.some(c => c.code.toLowerCase() === coupon.code.toLowerCase());
     if (alreadyApplied) {
       throw Error("Voucher code already applied!");
+    }
+
+    // Checkout allows one store coupon per order (rewards vouchers can be
+    // combined with it), so reject a second store coupon here too.
+    if (!coupon.rewardOwner && cart.appliedCoupons.length > 0) {
+      const appliedCodes = cart.appliedCoupons.map((c) => c.code);
+      const appliedStoreCoupon = await Coupon.findOne({
+        code: { $in: appliedCodes },
+        rewardOwner: null,
+      }).select("code");
+      if (appliedStoreCoupon) {
+        throw Error(`Only one discount code can be used per order. Remove ${appliedStoreCoupon.code} to use this one.`);
+      }
     }
 
     const hasApplicableProducts = coupon.applicableProducts && coupon.applicableProducts.length > 0;
@@ -170,14 +173,11 @@ const applyCoupon = async (req, res) => {
 
 const removeCoupon = async (req, res) => {
   try {
-    const { code } = req.query;
-    const token = req.cookies.user_token;
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
+    // POST body; the query string is still read so older clients that send
+    // ?code= on the new POST route keep working.
+    const rawCode = req.body?.code ?? req.query.code;
+    const code = typeof rawCode === "string" ? rawCode : "";
+    const _id = req.user._id;
 
     const cart = await Cart.findOne({ user: _id });
     if (!cart) {
@@ -215,26 +215,14 @@ const removeCoupon = async (req, res) => {
 
 const getFirstOrderCoupon = async (req, res) => {
   try {
-    const token = req.cookies && req.cookies.user_token;
-    if (!token) {
+    // optionalAuth sets req.user only for a valid session of an active
+    // account; guests and blocked users get no first-order coupon.
+    if (!req.user) {
       return res.status(200).json({ coupon: null });
     }
-
-    let _id;
-    try {
-      const decoded = jwt.verify(token, process.env.SECRET);
-      _id = decoded._id;
-    } catch (err) {
-      return res.status(200).json({ coupon: null });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      return res.status(200).json({ coupon: null });
-    }
-
-    const User = require("../../model/userModel");
-    const user = await User.findById(_id);
-    if (!user || user.hasPlacedFirstOrder || user.firstOrderOfferUsed) {
+    const _id = req.user._id;
+    const user = req.user;
+    if ( user.hasPlacedFirstOrder || user.firstOrderOfferUsed) {
       return res.status(200).json({ coupon: null });
     }
 
@@ -279,16 +267,7 @@ const checkCoupon = async (req, res) => {
     if (coupon.expirationDate && new Date(coupon.expirationDate) <= currentDate) throw Error("Coupon has expired");
     if (Number(coupon.maximumUses) > 0 && coupon.used >= coupon.maximumUses) throw Error("Coupon Usage Limit Reached");
 
-    const token = req.cookies.user_token;
-    if (!token) {
-      throw Error("User is not authenticated");
-    }
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid ID!!!");
-    }
+    const _id = req.user._id;
     if (!couponMatchesBuyer(coupon, _id)) throw Error("Coupon not found.");
 
     const User = require("../../model/userModel");

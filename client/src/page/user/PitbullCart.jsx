@@ -10,13 +10,16 @@ import { getImageUrl } from '../../Common/functions';
 import { URL } from '../../Common/api';
 import { readPreviewCart, writePreviewCart, readPreviewCartDiscount, writePreviewCartDiscount, cartReferenceItems, cartSubtotal, previewCartOrder } from '../../Common/preview-cart';
 import { money } from './components/checkout-reference';
+import { usePendingGuestPayment } from './pendingPayment';
+import PendingPaymentBanner from './PendingPaymentBanner';
 import './pitbull-cart.css';
 
 export default function PitbullCart() {
-  const [params] = useSearchParams(); const preview = params.get('preview') === '1';
+  const [params] = useSearchParams(); const preview = import.meta.env.DEV && params.get('preview') === '1';
   const dispatch = useDispatch(), navigate = useNavigate();
   const { user } = useSelector(s => s.user);
   const state = useSelector(s => s.cart);
+  const previousPayment = usePendingGuestPayment(!preview && !user);
   const [samples, setSamples] = useState(() => readPreviewCart() ?? cartReferenceItems);
   const [pending, setPending] = useState(null), [pin, setPin] = useState(''), [delivery, setDelivery] = useState(''), [code, setCode] = useState('');
   const [deliveryQuote, setDeliveryQuote] = useState(null);
@@ -91,6 +94,7 @@ export default function PitbullCart() {
   };
   return <main className="pc-page">
     <nav className="pc-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><span>Cart</span></nav>
+    <PendingPaymentBanner {...previousPayment} />
     {preview && <p className="pc-preview">Design preview · Sample cart only. No real order or payment will be created. <Link to="/cart">View actual cart</Link><button type="button" onClick={() => {persistSamples(cartReferenceItems);setSampleDiscount(50);}}>Reset sample cart</button></p>}
     <header className="pc-heading"><span>Your selection</span><h1>Your cart</h1><p>Review your safety footwear before checkout.</p><span className="pc-item-count"><i/>{count} {count === 1 ? 'item' : 'items'}</span></header>
     {!preview && state.loading ? <div className="pc-empty" role="status">Loading your cart…</div> : !preview && state.error && !items.length ? <div className="pc-empty" role="alert"><h2>Your cart could not be loaded</h2><p>{state.error}</p><button onClick={() => dispatch(getCart())}>Retry</button></div> : !items.length ? <div className="pc-empty"><ShoppingBag size={48}/><h2>Your cart is empty</h2><p>Explore the collection and add your favourite safety footwear.</p><Link className="pc-primary" to="/collections">Continue shopping <ArrowRight size={18}/></Link>{import.meta.env.DEV && <Link to="/cart?preview=1">View cart design preview</Link>}</div> : <div className="pc-layout">

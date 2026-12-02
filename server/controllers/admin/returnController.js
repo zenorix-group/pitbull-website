@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Payment = require("../../model/paymentModel");
 const transactionResult = require("../../util/transactionResult");
 const { creditWallet } = require("../../util/orderRefund");
+const { sourcesFor, roundMoney } = require("../../util/orderStatus");
 
 class RefundError extends Error {
   constructor(message) {
@@ -146,7 +147,7 @@ const updateReturnOrderStatus = async (req, res) => {
         statusHistory: {
           status,
           description,
-          date: new Date(date),
+          date: date && !isNaN(new Date(date).getTime()) ? new Date(date) : new Date(),
           ...(reason ? { reason } : {}),
         },
       },
@@ -181,7 +182,7 @@ const updateReturnOrderStatus = async (req, res) => {
         await creditWallet(
           {
             userId: returned.user,
-            amount: returned.totalPrice,
+            amount: roundMoney(returned.totalPrice),
             description: description || "Return Refund",
             orderId: returned._id,
           },
@@ -191,10 +192,17 @@ const updateReturnOrderStatus = async (req, res) => {
         return returned;
       });
     } else {
-      updatedOrder = await Order.findByIdAndUpdate(id, statusUpdate, {
-        new: true,
-        runValidators: true,
-      });
+      // Follow the return workflow: request -> approved/rejected,
+      // approved -> pickup completed -> returned.
+      updatedOrder = await Order.findOneAndUpdate(
+        { _id: id, status: { $in: sourcesFor(status) } },
+        statusUpdate,
+        { new: true, runValidators: true }
+      );
+      if (!updatedOrder) {
+        const exists = await Order.exists({ _id: id });
+        if (exists) return res.status(409).json({ error: `This order cannot be moved to "${status}" from its current status.` });
+      }
     }
 
     if (!updatedOrder) {

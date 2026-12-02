@@ -1,79 +1,37 @@
 const User = require("../model/userModel");
 const OTP = require("../model/otpModel");
-const jwt = require("jsonwebtoken");
 const validator = require("validator");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const { sendOTPMail, passwordChangedMail } = require("../util/mailFunction");
+const { normalizeEmail } = require("../util/normalizeEmail");
 
 const MAX_OTP_ATTEMPTS = 5;
 const hashToken = (token) =>
   crypto.createHash("sha256").update(String(token)).digest("hex");
 const generateOTP = () => crypto.randomInt(100000, 1000000);
 
-// Sending OTP to email for validation
-const sendOTP = async (req, res) => {
-  console.log("Sending OTP  to email for validation", req.body);
+// Mail failures are logged (without the code) rather than thrown, so the
+// response doesn't depend on whether an email exists or the mail server is up.
+const sendOTPMailSafely = async (email, otp) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      throw Error("Provide an Email");
-    }
-
-    if (!validator.isEmail(email)) {
-      throw Error("Invalid Email");
-    }
-
-    const user = await User.findOne({ email });
-
-    if (user) {
-      throw Error("Email is already registered");
-    }
-
-    let otp = generateOTP();
-
-    const exists = await OTP.findOne({ email });
-
-    if (exists) {
-      throw Error("OTP already send");
-    }
-
-    await OTP.create({ email, otp });
-
-    res.status(200).json({ success: true, message: "OTP sent Successfully" });
+    await sendOTPMail(email, otp);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    console.error("Could not send password reset code:", error?.message || error);
   }
 };
 
-// Validating above OTP
-const validateOTP = async (req, res) => {
-  const { email, otp } = req.body;
-
-  try {
-    const data = await OTP.findOne({ email });
-
-    if (!data) {
-      throw Error("OTP expired");
-    }
-
-    if (otp !== data.otp) {
-      throw Error("OTP is not matched");
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "OTP validation Success",
-    });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
+// Same response whether or not an account exists for the email, so this form
+// can't be used to find out who has an account.
+const RESET_CODE_SENT = {
+  msg: "If an account exists for this email, a reset code has been sent to it",
+  success: true,
 };
 
 // Incase the user forget the password can reset after verifying otp
 const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     if (!email) {
       throw Error("Provide an Email");
@@ -83,10 +41,10 @@ const forgotPassword = async (req, res) => {
       throw Error("Invalid Email");
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findByEmail(email, { _id: 1 });
 
     if (!user) {
-      throw Error("Email is not Registered");
+      return res.status(200).json(RESET_CODE_SENT);
     }
 
     const otpExists = await OTP.findOne({ email });
@@ -98,10 +56,11 @@ const forgotPassword = async (req, res) => {
     let otp = generateOTP();
 
     await OTP.create({ email, otp });
+    // Awaited (not fire-and-forget) so serverless hosts don't freeze the
+    // function before the email goes out.
+    await sendOTPMailSafely(email, otp);
 
-    res
-      .status(200)
-      .json({ msg: "OTP is send to your email Address", success: true });
+    return res.status(200).json(RESET_CODE_SENT);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
@@ -113,7 +72,8 @@ const forgotPassword = async (req, res) => {
 // so nobody can change another account's password, including the super admin's.
 const validateForgotOTP = async (req, res) => {
   try {
-    const { email, otp } = req.body;
+    const { otp } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     if (!email || !otp) {
       throw Error("All fields are required");
@@ -123,12 +83,8 @@ const validateForgotOTP = async (req, res) => {
       throw Error("Invalid Email");
     }
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      throw Error("Email is not Registered");
-    }
-
+    // OTPs are only ever created for registered emails, so "no OTP" covers
+    // unknown emails too without saying which it was.
     const validOTP = await OTP.findOne({ email });
 
     if (!validOTP || validOTP.resetTokenHash) {
@@ -170,7 +126,8 @@ const validateForgotOTP = async (req, res) => {
 // Setting up new password (requires the reset token from validateForgotOTP)
 const newPassword = async (req, res) => {
   try {
-    const { email, password, passwordAgain, resetToken } = req.body;
+    const { password, passwordAgain, resetToken } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     if (!email || !password || !passwordAgain) {
       throw Error("All fields are required");
@@ -205,10 +162,12 @@ const newPassword = async (req, res) => {
         .json({ error: "Reset link is invalid or expired. Please request a new OTP" });
     }
 
-    const oldUserData = await User.findOne({ email });
+    const oldUserData = await User.findByEmail(email);
 
     if (!oldUserData) {
-      throw Error("Email is not Registered");
+      return res
+        .status(403)
+        .json({ error: "Reset link is invalid or expired. Please request a new OTP" });
     }
 
     if (oldUserData.password) {
@@ -238,14 +197,20 @@ const newPassword = async (req, res) => {
       {
         $set: {
           password: hash,
+          // Signs out every existing session for this account.
+          passwordChangedAt: new Date(),
+          // Completing the emailed OTP proves the user owns this address.
+          isEmailVerified: true,
         },
       }
     );
 
     if (user) {
-      Promise.resolve()
-        .then(() => passwordChangedMail(email))
-        .catch((error) => console.log("Error occurred while sending email: ", error));
+      try {
+        await passwordChangedMail(email);
+      } catch (error) {
+        console.error("Could not send password-changed email:", error?.message || error);
+      }
     }
 
     return res.status(200).json({ success: true });
@@ -257,7 +222,7 @@ const newPassword = async (req, res) => {
 // Resending OTP incase the user doesn't receive the OTP
 const resentOTP = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     if (!email) {
       throw Error("Email is required");
@@ -269,25 +234,22 @@ const resentOTP = async (req, res) => {
 
     const otpData = await OTP.findOne({ email });
 
-    if (!otpData) {
-      throw Error("No OTP found in this email. Try again...");
+    // Only resend a code that is still waiting to be entered. The response is
+    // the same either way so it doesn't reveal whether the email has an account.
+    if (otpData?.otp && !otpData.resetTokenHash) {
+      await sendOTPMailSafely(email, otpData.otp);
     }
 
-    if (otpData.otp) {
-      sendOTPMail(email, otpData.otp);
-    } else {
-      throw Error("Cannot find OTP");
-    }
-
-    res.status(200).json({ message: "OTP resend successfully", success: true });
+    return res.status(200).json({
+      message: "If a reset code is pending for this email, it has been sent again",
+      success: true,
+    });
   } catch (error) {
     return res.status(400).json({ error: error.message });
   }
 };
 
 module.exports = {
-  sendOTP,
-  validateOTP,
   forgotPassword,
   validateForgotOTP,
   newPassword,

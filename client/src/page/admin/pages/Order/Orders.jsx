@@ -210,7 +210,7 @@ const Orders = () => {
 
                   return (
                     <OrderTableRow
-                      key={index}
+                      key={item._id || index}
                       index={adjustedIndex}
                       item={item}
                       toggleUpdateModal={toggleUpdateModal}

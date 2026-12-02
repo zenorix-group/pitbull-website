@@ -11,8 +11,48 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const logger = require("morgan");
 const mongoose = require("mongoose");
+const helmet = require("helmet");
+const multer = require("multer");
+
+// Safety net: a promise rejection nobody handled (e.g. a background email that
+// failed) is logged instead of crashing the process.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason instanceof Error ? reason.stack || reason.message : reason);
+});
 
 const app = express();
+app.disable("x-powered-by");
+
+// Behind Vercel's proxy, req.ip must come from X-Forwarded-For so rate limits
+// count each visitor separately instead of lumping everyone under the proxy's
+// address. TRUST_PROXY overrides this for other hosts (a hop count such as
+// "1", "true"/"false", or an Express trust-proxy subnet list).
+const trustProxySetting = (process.env.TRUST_PROXY || "").trim();
+if (trustProxySetting) {
+  app.set(
+    "trust proxy",
+    /^\d+$/.test(trustProxySetting) ? Number(trustProxySetting)
+      : trustProxySetting === "true" ? true
+      : trustProxySetting === "false" ? false
+      : trustProxySetting
+  );
+} else if (process.env.VERCEL) {
+  app.set("trust proxy", 1);
+}
+
+// Security headers. The Content-Security-Policy is off because the same app can
+// serve the storefront SPA (SERVE_STOREFRONT), which loads Razorpay, Google
+// sign-in and other third-party scripts. Images and uploads must stay loadable
+// from the client's domain, and Google/Razorpay popups need opener access.
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    strictTransportSecurity: { maxAge: 15552000, includeSubDomains: false },
+  })
+);
 
 // Resolves once the first MongoDB connection attempt settles. Serverless cold
 // starts would otherwise answer requests before the database is ready.
@@ -48,27 +88,19 @@ const corsOptions = {
     if (!origin || allowedOrigins.includes(origin) || isLocalDevelopmentOrigin) {
       callback(null, true);
     } else {
-      callback(new Error("Not allowed by CORS"));
+      const error = new Error("Not allowed by CORS");
+      error.status = 403;
+      error.code = "CORS_REJECTED";
+      callback(error);
     }
   },
   credentials: true,
   optionSuccessStatus: 200,
 };
 
+// cors() answers preflight (OPTIONS) requests itself for allowed origins and
+// rejects others, so no separate OPTIONS handler is needed.
 app.use(cors(corsOptions));
-
-// Handling preflight requests manually
-app.use((req, res, next) => {
-  if (req.method === "OPTIONS") {
-    res.header("Access-Control-Allow-Origin", req.headers.origin);
-    res.header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE");
-    res.header("Access-Control-Allow-Headers", "Content-Type, Origin, Authorization");
-    // Allow cookies to be sent in preflight responses
-    res.header("Access-Control-Allow-Credentials", "true");
-    return res.status(200).json({});
-  }
-  next();
-});
 
 // Loading Routes
 const userRoutes = require("./routes/user");
@@ -86,6 +118,8 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/super-admin", superAdminRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/setting", publicRoutes);
+// Scheduled jobs (Vercel Cron). Protected by `Authorization: Bearer ${CRON_SECRET}`.
+app.use("/api/cron", require("./controllers/cron/cronController").router);
 
 // Public API for accessing images
 // Uploaded files are served with headers that stop the browser from running
@@ -113,6 +147,32 @@ if (process.env.SERVE_STOREFRONT === "true") {
   const { createStorefrontRouter } = require("./routes/storefront");
   app.use(createStorefrontRouter());
 }
+
+// Final error handler: always JSON, never a stack trace.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+
+  if (err?.code === "CORS_REJECTED") {
+    return res.status(403).json({ error: "This origin is not allowed" });
+  }
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: "The uploaded file was rejected. Upload images of up to 5 MB." });
+  }
+  if (err?.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid request body" });
+  }
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request is too large" });
+  }
+  const status = Number(err?.status || err?.statusCode);
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ error: err.expose && err.message ? err.message : "Bad request" });
+  }
+
+  console.error(`Unhandled error on ${req.method} ${req.originalUrl.split("?")[0]}:`, err?.stack || err);
+  return res.status(500).json({ error: "Something went wrong" });
+});
 
 // On Vercel the platform invokes the exported app per request; don't bind a port.
 const isServerless = Boolean(process.env.VERCEL);

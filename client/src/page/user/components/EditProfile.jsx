@@ -13,7 +13,7 @@ import { RiCalendarEventFill } from "react-icons/ri";
 
 import InputWithIcon from "../../../components/InputWithIcon";
 import CustomSingleFileInput from "../../admin/Components/CustomSingleFileInput";
-import { editUserProfile } from "../../../redux/actions/userActions";
+import { editUserProfile, getUserDataFirst } from "../../../redux/actions/userActions";
 import { URL } from "../../../Common/api";
 import { appJson } from "../../../Common/configurations";
 import toast from "react-hot-toast";
@@ -58,7 +58,7 @@ const EditProfile = ({ closeToggle }) => {
         setNewEmail(value.email);
         const data = await commonRequest(
           "POST",
-          "/auth/send-otp",
+          "/user/email-change/request",
           { email: value.email },
           appJson
         );
@@ -69,7 +69,7 @@ const EditProfile = ({ closeToggle }) => {
           toast.success("OTP Sent successfully");
         } else {
           // Handle OTP request failure
-          toast.error(data.response.data.error);
+          toast.error(data?.response?.data?.error || "Could not send the code. Please try again.");
         }
       } else {
         const formData = new FormData();
@@ -100,7 +100,7 @@ const EditProfile = ({ closeToggle }) => {
   const verifyOTP = async () => {
     const data = await commonRequest(
       "POST",
-      "/auth/validate-otp",
+      "/user/email-change/confirm",
       { email: newEmail, otp: parseInt(otp) },
       appJson
     );
@@ -108,14 +108,15 @@ const EditProfile = ({ closeToggle }) => {
     if (data) {
       if (data.success) {
         setIsOTPVerified(true);
-        toast.success("OTP Verified");
+        // The server has already switched the account to the new email.
+        dispatch(getUserDataFirst());
+        toast.success("Email updated");
         return;
       } else {
-        toast.error(data.response.data.message);
+        toast.error(data?.response?.data?.error || "Wrong code. Please check again.");
       }
     } else {
-      setError(data.error);
-      toast.error(data.error);
+      toast.error("Could not verify the code. Please try again.");
     }
   };
 

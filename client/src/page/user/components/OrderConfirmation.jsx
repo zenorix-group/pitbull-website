@@ -1,17 +1,52 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import axios from 'axios';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Check, Truck, Package, Home, ArrowRight } from 'lucide-react';
 import { OrderItems, OrderTotals } from './CheckoutDesign';
 import { confirmationExample } from './checkout-reference';
 import { previewCheckoutOrder } from '../others/preview-products';
+import { URL } from '../../../Common/api';
+import { useSessionPending } from '../../../Common/session';
 import './checkout-design.css';
+
+// Rebuilds the confirmation view from a saved order (used after a refresh, when router state is gone).
+function fromSavedOrder(order) {
+  return {
+    ...order, orderId: order.orderId || order._id, email: order.address?.email, authenticated: true,
+    subtotal: order.subTotal,
+    items: (order.products || []).map(item => ({
+      _id: item._id, quantity: item.quantity, attributes: item.attributes || {},
+      product: { ...(item.productId || {}), price: item.price },
+    })),
+  };
+}
 
 export default function OrderConfirmation() {
   const location = useLocation(); const [params] = useSearchParams();
   useEffect(() => { window.scrollTo(0, 0); }, []);
-  const preview = params.get('preview') === '1';
-  const order = preview ? location.state?.previewOrder || previewCheckoutOrder(params) || confirmationExample : location.state;
-  if (!order?.orderId && !order?._id) return <main className="oc-page"><section className="co-panel oc-missing"><h1>No order confirmation to display</h1><p>Complete checkout to see your order here. If you already placed an order, sign in to view your order history.</p><Link className="co-primary" to="/dashboard/order-history">View order history</Link><p><Link to="/collections">Continue shopping →</Link></p></section></main>;
+  const preview = import.meta.env.DEV && params.get('preview') === '1';
+  const user = useSelector(state => state.user.user);
+  const sessionPending = useSessionPending();
+  const orderParam = params.get('order') || '';
+  const stateOrder = preview ? location.state?.previewOrder || previewCheckoutOrder(params) || confirmationExample : location.state;
+  const needsFetch = !preview && !stateOrder?.orderId && !stateOrder?._id && Boolean(orderParam) && Boolean(user);
+  const [fetched, setFetched] = useState({ id: null, order: null, failed: false });
+  useEffect(() => {
+    if (!needsFetch) return;
+    const controller = new AbortController();
+    axios.get(`${URL}/user/order/${encodeURIComponent(orderParam)}`, { withCredentials: true, timeout: 10000, signal: controller.signal })
+      .then(({ data }) => {
+        if (!data.order) throw new Error('Order not found');
+        setFetched({ id: orderParam, order: fromSavedOrder(data.order), failed: false });
+      })
+      .catch(() => { if (!controller.signal.aborted) setFetched({ id: orderParam, order: null, failed: true }); });
+    return () => controller.abort();
+  }, [needsFetch, orderParam]);
+  const order = stateOrder?.orderId || stateOrder?._id ? stateOrder : fetched.id === orderParam ? fetched.order : null;
+  const loadingSaved = !order && orderParam && !preview && (sessionPending || (needsFetch && fetched.id !== orderParam));
+  if (loadingSaved) return <main className="oc-page"><section className="co-panel oc-missing" role="status"><h1>Loading your order…</h1></section></main>;
+  if (!order?.orderId && !order?._id) return <main className="oc-page"><section className="co-panel oc-missing"><h1>{orderParam ? 'Your order was received' : 'No order confirmation to display'}</h1><p>{orderParam ? 'We could not show the confirmation again on this page. Your confirmation email has the full order details, and you can track the order at any time.' : 'Complete checkout to see your order here. If you already placed an order, sign in to view your order history.'}</p>{user ? <Link className="co-primary" to="/my-orders">View my orders</Link> : <Link className="co-primary" to={orderParam ? `/track-order/${encodeURIComponent(orderParam)}` : '/track-order'}>Track your order</Link>}<p>{!user && <><Link to={`/login?${new URLSearchParams({ redirect: '/my-orders' })}`}>Sign in to view my orders</Link> · </>}<Link to="/collections">Continue shopping →</Link></p></section></main>;
   const address = order.address || {};
   const currentStatus = String(order.status || 'order placed').toLowerCase();
   const statusIndex = /deliver/.test(currentStatus) ? 3 : /ship/.test(currentStatus) ? 2 : /process/.test(currentStatus) ? 1 : 0;

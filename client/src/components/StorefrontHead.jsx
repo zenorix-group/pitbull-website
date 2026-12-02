@@ -8,7 +8,7 @@ function storefrontOrigin() {
 }
 
 function applyHead({ title, description, url, image, type = 'website', noindex, schema }) {
-  document.head.querySelectorAll('[data-storefront-seo]').forEach(node => node.remove());
+  document.head.querySelectorAll('[data-storefront-seo],[data-default-seo]').forEach(node => node.remove());
   document.title = title;
   const add = (tag, attributes, text) => {
     const element = document.createElement(tag);

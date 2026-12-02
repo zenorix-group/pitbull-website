@@ -86,9 +86,12 @@ function cleanPostalCode(value, market) {
 const toMinor = (value) => Math.round(value * 100);
 
 function deliveryTotals(market, postalCode, subtotal, discount, carrierRate) {
+  // Free-shipping thresholds are judged on what the customer pays for goods,
+  // i.e. the subtotal after discounts.
+  const merchandise = Math.max(0, subtotal - (discount || 0));
   const shipping = carrierRate ?? (market.shippingMethod === "india-postcode"
-    ? toMinor(getShippingCharge(postalCode, subtotal / 100))
-    : market.freeShippingAt !== null && subtotal >= toMinor(market.freeShippingAt)
+    ? toMinor(getShippingCharge(postalCode, merchandise / 100))
+    : market.freeShippingAt != null && merchandise >= toMinor(market.freeShippingAt)
       ? 0 : toMinor(market.shippingPrice));
   const taxBase = subtotal - discount + (market.taxOnShipping ? shipping : 0);
   const taxIncluded = market.taxMode === "inclusive";

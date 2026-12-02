@@ -9,9 +9,6 @@
     "dev:server": "npm run dev --prefix server",
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\""
   },
-  "dependencies": {
-    "react-scroll": "^1.9.3"
-  },
   "devDependencies": {
     "concurrently": "^8.2.2"
   }

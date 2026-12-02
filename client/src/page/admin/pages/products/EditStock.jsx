@@ -22,7 +22,6 @@ const EditStock = () => {
   );
 
   const { user } = useSelector((state) => state.user);
-console.log("user",user);
 
 
   useEffect(() => {
@@ -98,7 +97,7 @@ console.log("user",user);
         setFetchedData({ ...data.product });
         setDuplicateFetchData({ ...data.product });
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
     getProductDetails();
@@ -117,7 +116,6 @@ console.log("user",user);
   const handleSave = async () => {
     const formData = new FormData();
     // toast.error(fetchedData.stockQuantity);
-    // console.log(fetchedData.stockQuantity);
     /*
      attrvalue:"",
     attrname:"",
@@ -154,8 +152,6 @@ console.log("user",user);
     // if (newThumb) {
     //   formData.append("imageURL", newThumb);
     // }
-console.log("formData");
-console.log(formData);
 
     dispatch(updateProductManager({ id: fetchedData.productId, formData: formData }));
      axios.delete(`${URL}/manager/enquiry/${id}`, {
@@ -332,7 +328,7 @@ console.log(formData);
                     {fetchedData.moreImageURL.map((img, index) => (
                       <div
                         className="bg-white p-2 rounded-lg shadow-lg mb-2 w-28 h-28 relative"
-                        key={index}
+                        key={typeof img === "string" ? img : index}
                       >
                         <img
                           src={`${URL}/img/${img}`}
@@ -429,7 +425,7 @@ console.log(formData);
                 </thead>
                 <tbody>
                   {fetchedData.attributes.map((at, index) => (
-                    <tr key={index}>
+                    <tr key={at._id || index}>
                       <td className="px-2 py-1">
                         <input
                           className="admin-input-no-m w-full"

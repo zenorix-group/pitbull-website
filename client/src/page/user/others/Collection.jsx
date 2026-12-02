@@ -104,7 +104,7 @@ export default function Collections() {
   const dispatch = useDispatch();
   const wishlist = useSelector(state => state.wishlist?.wishlist || []);
   const userId = useSelector(state => state.user.user?._id);
-  const preview = params.get("preview") === "1";
+  const preview = import.meta.env.DEV && params.get("preview") === "1";
   const rawCategory = params.get("category") || "";
   const categoryId = params.get("categoryId") || (idPattern.test(rawCategory) ? rawCategory : "");
   const category = idPattern.test(rawCategory) ? "" : rawCategory === "work-wear" ? "work-shoes" : rawCategory;

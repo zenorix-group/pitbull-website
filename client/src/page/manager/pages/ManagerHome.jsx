@@ -4,9 +4,6 @@ import { useSelector } from "react-redux";
 const ManagerHome = () => {
   const { user } = useSelector((state) => state.user);
 
-  // Debug: confirm ManagerHome renders
-  // eslint-disable-next-line no-console
-  console.log("[ManagerHome] render, user:", user);
 
   return (
     <>

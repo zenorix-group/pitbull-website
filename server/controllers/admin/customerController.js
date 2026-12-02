@@ -1,5 +1,6 @@
 const User = require("../../model/userModel");
 const mongoose = require("mongoose");
+const { escapeRegex } = require("../../util/escapeRegex");
 
 const VALID_ADMIN_PERMISSIONS = new Set([
   "dashboard:view",
@@ -129,14 +130,15 @@ const getManagers = async (req, res) => {
     }
 
     if (search) {
-      if (search.includes(" ")) {
-        const [firstName, lastName] = search.split(" ");
+      const safeSearch = escapeRegex(search);
+      if (safeSearch.includes(" ")) {
+        const [firstName, lastName] = safeSearch.split(" ");
         filter.firstName = { $regex: new RegExp(firstName, "i") };
         filter.lastName = { $regex: new RegExp(lastName, "i") };
       } else {
         filter.$or = [
-          { firstName: { $regex: new RegExp(search, "i") } },
-          { lastName: { $regex: new RegExp(search, "i") } },
+          { firstName: { $regex: new RegExp(safeSearch, "i") } },
+          { lastName: { $regex: new RegExp(safeSearch, "i") } },
         ];
       }
     }

@@ -1,4 +1,5 @@
 const Payment = require("../../model/paymentModel");
+const { escapeRegex } = require("../../util/escapeRegex");
 
 // Getting all Payments
 const getPayments = async (req, res) => {
@@ -18,7 +19,7 @@ const getPayments = async (req, res) => {
       filter.status = status;
     }
     if (search) {
-      filter.payment_id = { $regex: new RegExp(search, "i") };
+      filter.payment_id = { $regex: new RegExp(escapeRegex(search), "i") };
     }
     const skip = (page - 1) * limit;
 

@@ -174,7 +174,7 @@ const AddressCheckoutSession = ({ selectedAddress, setSelectedAddress, guestAddr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {addresses.map((item, index) => {
               return (
-                <div key={index} className="bg-white border border-gray-100 rounded-lg p-4 shadow-sm">
+                <div key={item._id || index} className="bg-white border border-gray-100 rounded-lg p-4 shadow-sm">
                   <CheckoutAddressRow
                     item={item}
                     selectedAddress={selectedAddress}

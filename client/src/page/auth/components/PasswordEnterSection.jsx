@@ -33,7 +33,6 @@ const PasswordEnterSection = ({ email, resetToken, setPasswordSec, setFinalMessa
         config
       )
       .then(({ data }) => {
-        console.log(data);
         if (data.success) {
           setPasswordSec(false);
           setFinalMessage(true);
@@ -42,7 +41,6 @@ const PasswordEnterSection = ({ email, resetToken, setPasswordSec, setFinalMessa
         }
       })
       .catch(({ response }) => {
-        console.log(response);
         setError(response.data.error);
         setLoading(false);
       });

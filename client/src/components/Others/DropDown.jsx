@@ -10,7 +10,6 @@ const DropDown = ({ title, text, subItems, onSubItemClick }) => {
   };
 
   const handleSubItemClick = (subItem) => {
-    console.log(subItem);
     setSelectedOption(subItem);
     onSubItemClick(title, subItem);
   };
@@ -68,7 +67,6 @@ export default DropDown;
 //   const loadCategories = async () => {
 //     const { data } = await axios.get(`${URL}/user/categories`, config);
 //     setCategories(data.categories);
-//     console.log(data.categories);
 //   };
 //   useEffect(() => {
 //     loadCategories();

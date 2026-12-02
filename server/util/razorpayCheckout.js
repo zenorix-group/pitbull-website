@@ -18,6 +18,27 @@ const { sendOrderPlacedMail, sendAdminOrderNotification } = require("./mailFunct
 const { generateInvoicePDF } = require("../controllers/Common/invoicePDFGenFunctions");
 const { recoveryForPayment, markRecovered } = require("./cartRecovery");
 const transactionResult = require("./transactionResult");
+const { roundMoney } = require("./orderStatus");
+const { paidAfterQuoteExpired, refundableAmount } = require("./checkoutRefundRules");
+
+// A captured payment that can never become an order (stock or coupon ran out,
+// the quote expired, or the amount differs). These are refunded automatically.
+class UnfulfillableError extends CheckoutError {
+  constructor(reason) {
+    super(`${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`, 409);
+    this.reason = reason;
+  }
+}
+
+// The payment was refunded instead of turning into an order. Final: webhooks
+// acknowledge it so the provider stops retrying.
+class PaymentRefundedError extends CheckoutError {
+  constructor(reason, reference) {
+    super(`We could not complete this order (${reason}) so your payment has been refunded in full. ` +
+      `Refunds usually reach your account in 5-7 working days. Reference: ${reference}`, 409);
+    this.refunded = true;
+  }
+}
 
 function gateway() {
   const key = process.env.RAZORPAY_KEY_ID || process.env.KEY_ID;
@@ -80,10 +101,78 @@ async function beginPayment(input, user) {
 
 function confirmCaptured(quote, payment, orderId) {
   if (payment.status !== "captured") throw new CheckoutError("Payment capture is still pending. Check again in a moment.", 409);
-  if (!payment.id || payment.order_id !== orderId || payment.amount !== quote.total || payment.currency !== quote.currency ||
-    Number(payment.amount_refunded || 0) > 0) {
+  if (!payment.id || payment.order_id !== orderId || Number(payment.amount_refunded || 0) > 0) {
     throw new CheckoutError("The captured payment does not match the saved checkout.", 409);
   }
+  if (payment.amount !== quote.total || payment.currency !== quote.currency) {
+    throw new UnfulfillableError("the amount paid did not match the order total");
+  }
+}
+
+const REFUND_LOCK_MS = 5 * 60 * 1000;
+
+// Refunds a captured payment that cannot become an order, at most once.
+// The PendingOrder status is the idempotency record: open -> refunding -> refunded.
+// Provider or database failures leave it retryable (refund_failed or a stale
+// refunding claim), and re-reading the payment's refunded amount before calling
+// the provider stops a retry from refunding twice.
+async function refundAndReject(pending, payment, reason) {
+  const reference = pending.razorpay_order_id;
+  const now = new Date();
+  const claimed = await PendingOrder.findOneAndUpdate({
+    _id: pending._id, completedOrder: null,
+    $and: [
+      { $or: [{ capturedPaymentId: null }, { capturedPaymentId: payment.id }] },
+      { $or: [
+        { status: { $in: [null, "open", "refund_failed"] } },
+        { status: "refunding", refundClaimedAt: { $lt: new Date(now.getTime() - REFUND_LOCK_MS) } },
+      ] },
+    ],
+  }, {
+    $set: {
+      status: "refunding", refundClaimedAt: now, refundReason: reason, capturedPaymentId: payment.id,
+      checkoutIssue: `Refunding automatically: ${reason}`,
+    },
+  }, { new: true });
+
+  if (!claimed) {
+    const latest = await PendingOrder.findById(pending._id).lean();
+    if (latest?.status === "refunded") throw new PaymentRefundedError(latest.refundReason || reason, reference);
+    if (latest?.completedOrder) throw new CheckoutError("This checkout was completed. Refresh your orders.", 409);
+    if (latest?.capturedPaymentId && latest.capturedPaymentId !== payment.id) {
+      throw new CheckoutError("This checkout already has a different captured payment.", 409);
+    }
+    // Another request holds a fresh claim. Fail transiently so a webhook retries.
+    throw new Error(`Refund already in progress for ${reference}`);
+  }
+
+  try {
+    const { client } = gateway();
+    const current = await client.payments.fetch(payment.id);
+    const amount = refundableAmount(current);
+    let refundId = null;
+    if (amount > 0) {
+      const refund = await client.payments.refund(payment.id, {
+        amount, speed: "normal", notes: { reason: reason.slice(0, 200), razorpay_order_id: reference },
+      });
+      refundId = refund?.id || null;
+    }
+    await PendingOrder.updateOne({ _id: pending._id, status: "refunding" }, {
+      $set: {
+        status: "refunded", refundId, refundAmount: amount, refundedAt: new Date(),
+        checkoutIssue: `Payment refunded automatically: ${reason}`,
+      },
+    });
+    console.warn("Captured checkout refunded automatically:", reference, reason);
+  } catch (error) {
+    await PendingOrder.updateOne({ _id: pending._id, status: "refunding" }, {
+      $set: { status: "refund_failed", checkoutIssue: `Automatic refund failed (${reason}). Retry, or refund in Razorpay.` },
+    }).catch(() => {});
+    console.error("Automatic refund failed:", reference, error.message || error.error?.description);
+    // Not a CheckoutError: callers answer 5xx so the webhook is retried.
+    throw new Error(`Automatic refund failed for ${reference}`);
+  }
+  throw new PaymentRefundedError(reason, reference);
 }
 
 async function takeStock(lines, session) {
@@ -93,17 +182,17 @@ async function takeStock(lines, session) {
     if (!product) {
       product = await Product.findById(line.productId).session(session);
       if (!product || product.isActive === false || !["published", "low quantity"].includes(product.status)) {
-        throw new CheckoutError(`${line.name} is no longer available.`, 409);
+        throw new UnfulfillableError(`${line.name} is no longer available`);
       }
       products.set(line.productId, product);
     }
-    if (product.stockQuantity < line.quantity) throw new CheckoutError(`Insufficient stock for ${line.name}.`, 409);
+    if (product.stockQuantity < line.quantity) throw new UnfulfillableError(`${line.name} sold out`);
     product.stockQuantity -= line.quantity;
     // A saved quote can omit empty attributes for products without variants.
     for (const [name, value] of Object.entries(line.attributes ?? {})) {
       const option = product.attributes.find(attribute => attribute.name === name && attribute.value === value);
       if (!option || (Number.isFinite(option.quantity) && option.quantity < line.quantity)) {
-        throw new CheckoutError(`Insufficient stock for ${line.name} (${name}: ${value}).`, 409);
+        throw new UnfulfillableError(`${line.name} (${name}: ${value}) sold out`);
       }
       if (Number.isFinite(option.quantity)) option.quantity -= line.quantity;
     }
@@ -121,7 +210,7 @@ async function redeemCoupons(quote, userId, session) {
     const buyer = userId && await User.findById(userId).session(session);
     const existingOrder = buyer && await Order.exists({ user: userId, status: { $ne: "canceled" } }).session(session);
     if (!buyer || buyer.hasPlacedFirstOrder || buyer.firstOrderOfferUsed || existingOrder) {
-      throw new CheckoutError("The first-order discount has already been used.", 409);
+      throw new UnfulfillableError("the first-order discount has already been used");
     }
   }
   if (userId) {
@@ -133,7 +222,7 @@ async function redeemCoupons(quote, userId, session) {
       rewardOwner: { $in: userId ? [null, userId] : [null] },
       $or: [{ maximumUses: null }, { maximumUses: { $lte: 0 } }, { $expr: { $lt: [{ $ifNull: ["$used", 0] }, "$maximumUses"] } }],
     }, { $inc: { used: 1 } }, { session });
-    if (!result.matchedCount) throw new CheckoutError(`Discount code ${coupon.code} cannot be redeemed.`, 409);
+    if (!result.matchedCount) throw new UnfulfillableError(`discount code ${coupon.code} is no longer available`);
   }
 }
 
@@ -181,7 +270,17 @@ async function createFulfillmentOrder({ quote, address, notes, buyer, paymentMod
 async function finalizePayment(pending, payment) {
   const quote = pending.quote;
   if (!quote) throw new CheckoutError("This checkout predates payment verification. Contact store support.", 409);
-  confirmCaptured(quote, payment, pending.razorpay_order_id);
+  if (pending.status === "refunded") throw new PaymentRefundedError(pending.refundReason || "the order could not be placed", pending.razorpay_order_id);
+  try {
+    confirmCaptured(quote, payment, pending.razorpay_order_id);
+  } catch (error) {
+    if (error instanceof UnfulfillableError && !pending.completedOrder) return refundAndReject(pending, payment, error.reason);
+    throw error;
+  }
+  // A payment made long after the quote could honour old prices, stock or coupons.
+  if (!pending.completedOrder && paidAfterQuoteExpired(pending.createdAt, payment.created_at)) {
+    return refundAndReject(pending, payment, "the checkout expired before payment was made");
+  }
   // Keep the captured payment available to staff even if order completion needs attention.
   const recorded = await PendingOrder.updateOne({
     _id: pending._id, $or: [{ capturedPaymentId: null }, { capturedPaymentId: payment.id }],
@@ -196,6 +295,9 @@ async function finalizePayment(pending, payment) {
         const order = await Order.findById(current.completedOrder).session(session);
         if (!order) throw new CheckoutError("This order is no longer available. Contact store support.", 409);
         return { order, created: false };
+      }
+      if (["refunding", "refunded"].includes(current.status)) {
+        throw new PaymentRefundedError(current.refundReason || "the order could not be placed", pending.razorpay_order_id);
       }
       // Write this record first so callbacks and webhooks for the same payment serialize.
       await PendingOrder.updateOne({ _id: current._id }, { $unset: { checkoutIssue: 1 }, $set: { capturedPaymentId: payment.id } }, { session });
@@ -215,6 +317,8 @@ async function finalizePayment(pending, payment) {
     if (result.created) notifyPurchase(result.order, quote).catch(error => console.error("Checkout mail failed:", error.message));
     return { order: result.order, quote: serializeQuote(quote) };
   } catch (error) {
+    if (error instanceof PaymentRefundedError) throw error;
+    if (error instanceof UnfulfillableError) return refundAndReject(pending, payment, error.reason);
     const message = error instanceof CheckoutError ? error.message : "Order completion failed. Retry confirmation.";
     await PendingOrder.updateOne({ _id: pending._id, completedOrder: null }, { $set: { checkoutIssue: message } });
     console.error("Captured checkout needs attention:", pending.razorpay_order_id, error.message);
@@ -286,7 +390,7 @@ async function payWithWallet(input, user, productId) {
   }, user);
   if (quote.currency !== "INR") throw new CheckoutError("This market uses a different currency. Select Razorpay.");
   const address = deliveryAddress({ ...saved, email: saved.email || user.email, phoneNumber: saved.phoneNumber || user.phoneNumber }, quote);
-  const amount = quote.total / 100;
+  const amount = roundMoney(quote.total / 100);
   const order = await transactionResult(async session => {
     const debit = await Wallet.updateOne(
       { user: user._id, balance: { $gte: amount } }, { $inc: { balance: -amount } }, { session }
@@ -317,5 +421,5 @@ async function payWithWallet(input, user, productId) {
 
 module.exports = {
   beginPayment, confirmBrowserPayment, checkoutByGatewayId, finalizePayment, retryCapturedCheckout,
-  validSignature, payWithWallet,
+  validSignature, payWithWallet, PaymentRefundedError, UnfulfillableError,
 };

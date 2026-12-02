@@ -11,7 +11,7 @@
  * | Goa          | 403              | 99        |
  * | Others       | —                | 299       |
  *
- * Free shipping applies when order total >= ₹1399.
+ * Free shipping applies when the subtotal after discounts >= ₹1399.
  */
 
 const FREE_SHIPPING_THRESHOLD = 1399;
@@ -29,7 +29,7 @@ const DEFAULT_CHARGE = 299;
 /**
  * Get shipping charge for a given pin code and order total.
  * @param {string|number} pinCode - The delivery pin code.
- * @param {number} [orderTotal=0] - The order subtotal before shipping (₹).
+ * @param {number} [orderTotal=0] - The order subtotal after discounts, before shipping and tax (₹).
  * @returns {number} Shipping charge in ₹ (0 if free shipping applies).
  */
 function getShippingCharge(pinCode, orderTotal = 0) {

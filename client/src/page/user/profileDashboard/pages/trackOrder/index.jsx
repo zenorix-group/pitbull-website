@@ -71,7 +71,7 @@ function TrackOrder() {
             </div>
           )}
         </div>
-        <div>{output && <img src={output} />}</div>
+        <div>{output && <img src={output} alt="Cropped image preview" />}</div>
       </center>
     </div>
   );

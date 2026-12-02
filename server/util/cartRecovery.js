@@ -218,6 +218,8 @@ async function sendReminder(record) {
 }
 
 function startCartRecovery() {
+  // Serverless instances don't keep timers alive; Vercel Cron calls /api/cron/cart-recovery instead.
+  if (process.env.VERCEL) return;
   const run = () => sendRecoveryReminders().catch(error => console.error("Cart recovery unavailable:", error.code || error.name));
   run();
   setInterval(run, 5 * 60 * 1000).unref();

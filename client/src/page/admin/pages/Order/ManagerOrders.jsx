@@ -91,15 +91,12 @@ const ManagerOrders = () => {
 
   // Getting all the orders on page load
   useEffect(() => {
-console.log("user");
-console.log(user);
 
     dispatch(getManagerOrders({ queries: searchParams, userId: user._id }));
     const params = new URLSearchParams(window.location.search);
     const pageNumber = params.get("page");
     setPage(parseInt(pageNumber || 1));
   }, [searchParams]);
-console.log(orders);
 
   // Export Modal
   const [showExportModal, setShowExportModal] = useState(false);

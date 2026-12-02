@@ -53,7 +53,7 @@ export const commonReduxRequest = async (
 
     return response;
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return handleError(error, rejectWithValue);
   }
 };
@@ -72,7 +72,7 @@ export const commonRequest = async (method, route, body, config) => {
 
     return response;
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return error;
   }
 };

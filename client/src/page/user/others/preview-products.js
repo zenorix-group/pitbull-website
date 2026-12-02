@@ -7,6 +7,8 @@ export const previewProductPath = art => {
 };
 
 export function getPreviewProduct(id) {
+  // Sample products exist only for local design work, never in production builds.
+  if (!import.meta.env.DEV) return null;
   if (!id || ['pb3-performance-s3', 'preview', 'preview-1'].includes(id)) return referenceProduct;
   const item = previewCatalog.find(p => p.id === id);
   if (!item) return null;

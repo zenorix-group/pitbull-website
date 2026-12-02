@@ -20,7 +20,6 @@ import addressReducer from "./reducers/user/addressSlice";
 import walletReducer from "./reducers/user/walletSlice";
 import wishlistReducer from "./reducers/user/wishlistSlice";
 import reviewReducer from "./reducers/user/reviewSlice";
-import buyNowReducer from "./reducers/user/buyNowSlice";
 
 export const createAppStore = (preloadedState) => configureStore({
   preloadedState,
@@ -35,7 +34,6 @@ export const createAppStore = (preloadedState) => configureStore({
     wallet: walletReducer,
     wishlist: wishlistReducer,
     reviews: reviewReducer,
-    buyNow: buyNowReducer,
 
     // Admin Side
     products: productsReducer,

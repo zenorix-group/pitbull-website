@@ -31,3 +31,6 @@ dist-ssr
 .env*
 
 !.env.example
+
+# Local Vite cache from an alternate config
+.vite-cache-codex/

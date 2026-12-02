@@ -28,7 +28,6 @@ const sendEnquiryMail = async (email, enquiryData) => {
     attributes,
     moreImageURL,
   } = enquiryData;
-  console.log(enquiryData);
 
   const mailResponse = await mailSender(
     email,
@@ -199,8 +198,18 @@ const sendEnquiryWhtspMsg = async (recipient, enquiryData = {}) => {
     return { error: true };
   }
 };
-const sendOTPMail = async (email, otp) => {
-  const subject = "Password Reset Code";
+const sendOTPMail = async (email, otp, purpose = "reset") => {
+  const isEmailChange = purpose === "email-change";
+  const subject = isEmailChange ? "Confirm Your New Email" : "Password Reset Code";
+  const introText = isEmailChange
+    ? "We received a request to change the email address on your <strong>PITBULL</strong> account to this address."
+    : "We received a request to reset the password for your <strong>PITBULL</strong> account.";
+  const actionText = isEmailChange
+    ? "Please use the verification code below to confirm this email address."
+    : "Please use the verification code below to proceed with resetting your password.";
+  const ignoreText = isEmailChange
+    ? "If you did not request this change, please ignore this email. No changes have been made."
+    : "If you did not request a password reset, please ignore this email. Your account remains secure and no changes have been made.";
 
   // Build HTML matching the provided template style
   const mailResponse = await mailSender(
@@ -226,10 +235,10 @@ const sendOTPMail = async (email, otp) => {
       <div class="card">
         <div class="brand">PITBULL</div>
         <div class="lead">Hello,</div>
-        <p class="muted">We received a request to reset the password for your <strong>PITBULL</strong> account.</p>
-        <p class="muted">Please use the verification code below to proceed with resetting your password. This code is valid for <strong>5 minutes</strong>.</p>
+        <p class="muted">${introText}</p>
+        <p class="muted">${actionText} This code is valid for <strong>5 minutes</strong>.</p>
         <div class="code">${escapeHtml(String(otp))}</div>
-        <p class="muted">If you did not request a password reset, please ignore this email. Your account remains secure and no changes have been made.</p>
+        <p class="muted">${ignoreText}</p>
         <p class="muted">If you need assistance, contact our support team at <a class="support" href="mailto:${process.env.SUPPORT_EMAIL || 'support@example.com'}">${process.env.SUPPORT_EMAIL || 'support@example.com'}</a> — we’re happy to help.</p>
         <p style="margin-top:12px">Warm regards,<br/><strong>PITBULL</strong></p>
         <p style="font-size:12px;color:#9ca3af;margin-top:12px">&copy; ${new Date().getFullYear()} PITBULL. All rights reserved.</p>
@@ -237,7 +246,6 @@ const sendOTPMail = async (email, otp) => {
     </body>
     </html>`
   );
-  console.log("OTP email sent successfully: ", mailResponse);
 };
 
 const sendManagerNoti = async (email) => {

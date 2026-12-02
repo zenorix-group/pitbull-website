@@ -1,7 +1,46 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { commonReduxRequest } from "@common/api";
+import axios from "axios";
+import { commonReduxRequest, URL } from "@common/api";
 import { appJson } from "@common/configurations";
 import { transferGuestShopping } from "@/lib/transferGuestShopping";
+
+// Guest carts keep a product snapshot in localStorage. Refresh price and stock from the
+// public product endpoint so the cart does not show prices from when the item was added.
+// The checkout quote is still computed server-side; this only keeps the cart display current.
+const freshFields = ["price", "stockQuantity", "status", "name", "imageURL", "attributes", "markup", "offer"];
+const productCache = new Map(); // id -> { at, product }; avoids refetching on every quantity click
+
+async function latestProduct(id) {
+  const cached = productCache.get(id);
+  if (cached && Date.now() - cached.at < 60000) return cached.product;
+  const { data } = await axios.get(`${URL}/user/product/${encodeURIComponent(id)}`, { withCredentials: true, timeout: 6000 });
+  if (data?.product) productCache.set(id, { at: Date.now(), product: data.product });
+  return data?.product || null;
+}
+
+async function refreshGuestItems(items) {
+  const ids = [...new Set(items.map((item) => item.product?._id).filter(Boolean))];
+  if (!ids.length) return items;
+  const results = await Promise.allSettled(ids.map(latestProduct));
+  const latest = new Map();
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled" && result.value) latest.set(ids[index], result.value);
+  });
+  if (!latest.size) return items;
+  const refreshed = items.map((item) => {
+    const product = latest.get(item.product?._id);
+    if (!product) return item;
+    const updates = Object.fromEntries(freshFields.filter((key) => product[key] !== undefined).map((key) => [key, product[key]]));
+    return { ...item, product: { ...item.product, ...updates } };
+  });
+  try {
+    // No guest_cart_updated event here: listeners re-run getCart, which would loop.
+    localStorage.setItem("guest_cart", JSON.stringify(refreshed));
+  } catch {
+    // Storage full or unavailable; still show refreshed values.
+  }
+  return refreshed;
+}
 
 const lineQuery = (itemId) => itemId ? `?itemId=${encodeURIComponent(itemId)}` : "";
 
@@ -13,7 +52,8 @@ export const getCart = createAsyncThunk(
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_cart");
-        const items = raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        const items = await refreshGuestItems(Array.isArray(parsed) ? parsed : []);
         return { cart: { items, _id: "", discount: 0, type: "", couponCode: "" } };
       } catch (e) {
         return { cart: { items: [] } };
@@ -179,11 +219,10 @@ export const applyCoupon = createAsyncThunk(
 export const removeCoupon = createAsyncThunk(
   "cart/removeCoupon",
   async (couponCode, { rejectWithValue }) => {
-    const url = couponCode ? `/user/coupon-remove?code=${couponCode}` : `/user/coupon-remove`;
     return commonReduxRequest(
-      "get",
-      url,
-      {},
+      "post",
+      "/user/coupon-remove",
+      couponCode ? { code: couponCode } : {},
       appJson,
       rejectWithValue
     );

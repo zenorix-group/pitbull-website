@@ -3,6 +3,7 @@ const Enquiry = require("../../model/enquiryModel");
 const mongoose = require("mongoose");
 const { sendManagerNoti,sendEnquiryWhtspMsg, sendEnquiryMail } = require("../../util/mailFunction");
 const User = require("../../model/userModel");
+const { escapeRegex } = require("../../util/escapeRegex");
 
 const notify = (req, res) => {
   console.log("manager notified");
@@ -80,29 +81,56 @@ const deleteEnquiry = async (req, res) => {
 };
 
 
+// Fields a manager may change: stock levels only. Pricing, content and
+// ownership stay with admins.
+const MANAGER_EDITABLE = ["stockQuantity", "status", "attributes"];
+const MANAGER_STATUSES = ["published", "out of stock", "low quantity", "unpublished"];
+
+function managerProductUpdate(body) {
+  const update = {};
+  for (const key of MANAGER_EDITABLE) {
+    if (body?.[key] !== undefined) update[key] = body[key];
+  }
+  if (update.stockQuantity !== undefined) {
+    const quantity = Number(update.stockQuantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 0) throw Error("Stock quantity must be a whole number of 0 or more.");
+    update.stockQuantity = quantity;
+  }
+  if (update.status !== undefined && !MANAGER_STATUSES.includes(update.status)) {
+    throw Error("Choose a valid product status.");
+  }
+  if (update.attributes !== undefined) {
+    if (!Array.isArray(update.attributes) || update.attributes.length > 100) throw Error("Product options are invalid.");
+    update.attributes = update.attributes.map((option) => ({
+      name: String(option?.name ?? "").slice(0, 100),
+      value: String(option?.value ?? "").slice(0, 250),
+      quantity: Number(option?.quantity) || 0,
+      ...(option?.isHighlight !== undefined && { isHighlight: Boolean(option.isHighlight) }),
+      ...(option?.imageIndex !== undefined && { imageIndex: Number(option.imageIndex) }),
+    }));
+  }
+  if (!Object.keys(update).length) throw Error("Nothing to update.");
+  return update;
+}
+
 // Update a Product
 const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const formData = req.body;
-    console.log("Updation: ", formData);
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw Error("Invalid ID!!!");
     }
 
+    const update = managerProductUpdate(req.body);
+    // Managers may only edit products assigned to them; super admins may edit any.
+    const filter = { _id: id };
+    if (req.user?.role !== "superAdmin") filter.managerId = String(req.user?._id);
 
-    // Retrieve the existing product from the database
-    const existingProduct = await Product.findById(id);
-    if (!existingProduct) {
-      throw Error("No Such Product");
-    }
-
-    // Update the product in the database
     const product = await Product.findOneAndUpdate(
-      { _id: id },
-      { $set: { ...formData } },
-      { new: true }
+      filter,
+      { $set: update },
+      { new: true, runValidators: true }
     );
 
     if (!product) {
@@ -138,7 +166,7 @@ const getNotifiers = async (req, res) => {
       filter.status = status;
     }
     if (search) {
-      filter.name = { $regex: new RegExp(search, "i") };
+      filter.name = { $regex: new RegExp(escapeRegex(search), "i") };
     }
     const skip = (page - 1) * limit;
 
@@ -192,7 +220,7 @@ const getProducts = async (req, res) => {
       filter.status = status;
     }
     if (search) {
-      filter.name = { $regex: new RegExp(search, "i") };
+      filter.name = { $regex: new RegExp(escapeRegex(search), "i") };
     }
     const skip = (page - 1) * limit;
 
@@ -310,5 +338,5 @@ const addEnquiry = async (req, res) => {
 
 
 module.exports = {
-  notify, getProduct, updateProduct, getNotifiers, addEnquiry, getProducts, getEnquiry, deleteEnquiry
+  notify, getProduct, updateProduct, managerProductUpdate, getNotifiers, addEnquiry, getProducts, getEnquiry, deleteEnquiry
 };

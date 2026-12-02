@@ -23,7 +23,7 @@ const Dash = () => {
         setOrderCounts(data);
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   };
 
@@ -35,7 +35,7 @@ const Dash = () => {
         setRecentOrders(data.orders);
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setLoading(false);
     }

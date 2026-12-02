@@ -21,8 +21,6 @@ const TableRow = ({ index, length, product }) => {
     if (isConfirmed) {
       try {
         const response = await axios.delete(`${URL}/admin/product/${productId}`, config);
-        console.log("respons");
-        console.log(response);
 
         if (response.data.product) {
           alert("Product deleted successfully!");

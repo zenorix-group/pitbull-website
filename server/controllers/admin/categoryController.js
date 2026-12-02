@@ -1,5 +1,6 @@
 const Category = require("../../model/categoryModel");
 const mongoose = require("mongoose");
+const { escapeRegex } = require("../../util/escapeRegex");
 
 // Getting all Categories to list on admin dashboard
 const getCategories = async (req, res) => {
@@ -17,7 +18,7 @@ const getCategories = async (req, res) => {
     }
 
     if (search) {
-      filter.name = { $regex: new RegExp(search, "i") };
+      filter.name = { $regex: new RegExp(escapeRegex(search), "i") };
     }
 
     const skip = (page - 1) * limit;

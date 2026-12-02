@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { format, isAfter } from "date-fns";
 import { DayPicker } from "react-day-picker";
+import "react-day-picker/dist/style.css";
 import { AiOutlineCalendar } from "react-icons/ai";
 
 const RangeDatePicker = ({

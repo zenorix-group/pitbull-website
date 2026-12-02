@@ -1,16 +1,8 @@
 const Wallet = require("../../model/walletModel");
-const jwt = require("jsonwebtoken");
-const mongoose = require("mongoose");
 
 const getWalletTotal = async (req, res) => {
   try {
-    const token = req.cookies.user_token;
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid user Id!!!");
-    }
+    const _id = req.user._id;
 
     const wallet = await Wallet.findOne({ user: _id }, { balance: 1 });
 
@@ -26,13 +18,7 @@ const getWalletTotal = async (req, res) => {
 
 const getWallet = async (req, res) => {
   try {
-    const token = req.cookies.user_token;
-
-    const { _id } = jwt.verify(token, process.env.SECRET);
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      throw Error("Invalid user Id!!!");
-    }
+    const _id = req.user._id;
 
     const wallet = await Wallet.findOne({ user: _id });
 
