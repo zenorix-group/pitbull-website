@@ -4,7 +4,7 @@ import axios from "axios";
 import { config } from "../../../Common/configurations";
 import { URL } from "../../../Common/api";
 
-const PasswordEnterSection = ({ email, setPasswordSec, setFinalMessage }) => {
+const PasswordEnterSection = ({ email, resetToken, setPasswordSec, setFinalMessage }) => {
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
 
@@ -28,6 +28,7 @@ const PasswordEnterSection = ({ email, setPasswordSec, setFinalMessage }) => {
           email,
           password,
           passwordAgain,
+          resetToken,
         },
         config
       )

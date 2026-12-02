@@ -10,6 +10,16 @@ const otpSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  // Failed validation attempts; the OTP is discarded after too many.
+  attempts: {
+    type: Number,
+    default: 0,
+  },
+  // SHA-256 hash of the single-use password-reset token issued once the OTP is validated.
+  resetTokenHash: {
+    type: String,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -19,15 +29,13 @@ const otpSchema = new mongoose.Schema({
 
 async function sendVerificationEmail(email, otp) {
   try {
-    sendOTPMail(email, otp);
+    await sendOTPMail(email, otp);
   } catch (error) {
     console.log("Error occurred while sending email: ", error);
     throw error;
   }
 }
 otpSchema.pre("save", async function (next) {
-  console.log("New document saved to the database");
-
   if (this.isNew) {
     await sendVerificationEmail(this.email, this.otp);
   }

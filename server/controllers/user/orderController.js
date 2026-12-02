@@ -14,6 +14,8 @@ const Counter = require("../../model/counterModel");
 const managerOrderModel = require("../../model/managerOrderModel");
 const { sendOrderPlacedMail, sendAdminOrderNotification, sendOrderCancelledMail, sendReturnRequestMail, sendAdminOrderCancelledMail, sendAdminReturnRequestMail } = require("../../util/mailFunction");
 const { getShippingCharge } = require("../../utils/shippingCharges");
+const transactionResult = require("../../util/transactionResult");
+const { creditWallet, restockOrderLines } = require("../../util/orderRefund");
 
 // // Just the function increment or decrement product count
 // const updateProductList = async (id, count) => {
@@ -543,50 +545,63 @@ const cancelOrder = async (req, res) => {
       return res.status(409).json({ error: "Contact store support to cancel this order and arrange a refund in the original currency." });
     }
 
-    // Do not allow cancellation if order has already been shipped or beyond
-    const nonCancellableStatuses = [
-      "shipped",
-      "delivered",
-      "cancelled",
-      "canceled",
-      "return request",
-      "return approved",
-      "pickup completed",
-      "returned",
-    ];
+    // Allow-list: only orders that haven't shipped (and were never returned or
+    // return-rejected) can be cancelled.
+    const cancellableStatuses = ["pending", "processing"];
 
-    if (orderDetails && nonCancellableStatuses.includes(orderDetails.status)) {
-      return res.status(400).json({ error: "Order cannot be cancelled after it has been shipped." });
+    if (!cancellableStatuses.includes(orderDetails.status)) {
+      return res.status(400).json({ error: "This order can no longer be cancelled." });
     }
 
-    const products = orderDetails.products.map((item) => ({
-      productId: item.productId._id,
-      quantity: item.quantity,
-      attributes: item.attributes || new Map(), // Ensure attributes is always a Map
-    }));
-
-    const updateProductPromises = products.map((item) => {
-      return updateProductList(item.productId, item.quantity, item.attributes);
-    });
-
-    await Promise.all(updateProductPromises);
-
-    const order = await Order.findOneAndUpdate(
-      find,
-      {
-        $set: {
-          status: "canceled",
-        },
-        $push: {
-          statusHistory: {
+    // Cancel, restock and refund in one transaction. The status condition on the
+    // update means only one of several parallel requests can cancel the order,
+    // so the restock and refund happen exactly once.
+    const order = await transactionResult(async (session) => {
+      const cancelled = await Order.findOneAndUpdate(
+        { ...find, status: { $in: cancellableStatuses } },
+        {
+          $set: {
             status: "canceled",
-            date: Date.now(),
-            reason: reason,
+          },
+          $push: {
+            statusHistory: {
+              status: "canceled",
+              date: Date.now(),
+              reason: reason,
+            },
           },
         },
-      },
-      { new: true }
-    );
+        { new: true, session }
+      );
+
+      if (!cancelled) return null;
+
+      await restockOrderLines(orderDetails.products, session);
+
+      if (cancelled.paymentMode !== "cashOnDelivery") {
+        await Payment.findOneAndUpdate(
+          { order: cancelled._id },
+          { $set: { status: "refunded" } },
+          { session }
+        );
+
+        await creditWallet(
+          {
+            userId: req.user._id,
+            amount: cancelled.totalPrice,
+            description: "Order Cancellation Refund",
+            orderId: cancelled._id,
+          },
+          session
+        );
+      }
+
+      return cancelled;
+    });
+
+    if (!order) {
+      return res.status(409).json({ error: "This order can no longer be cancelled." });
+    }
 
     // Send cancellation email
     try {
@@ -627,75 +642,6 @@ const cancelOrder = async (req, res) => {
       });
     } catch (err) {
       console.error('Failed to send admin cancellation email', err);
-    }
-
-    if (order.paymentMode !== "cashOnDelivery") {
-      const token = req.cookies.user_token;
-
-      const { _id } = jwt.verify(token, process.env.SECRET);
-
-      if (!mongoose.Types.ObjectId.isValid(_id)) {
-        throw Error("Invalid ID!!!");
-      }
-      // Adding the refund to wallet of user.
-
-      await Payment.findOneAndUpdate(
-        { order: order._id },
-        {
-          $set: {
-            status: "refunded",
-          },
-        }
-      );
-
-      let counter = await Counter.findOne({
-        model: "Wallet",
-        field: "transaction_id",
-      });
-
-      // Checking if order counter already exist
-      if (counter) {
-        counter.count += 1;
-        await counter.save();
-      } else {
-        counter = await Counter.create({
-          model: "Wallet",
-          field: "transaction_id",
-        });
-      }
-
-      let wallet = {};
-      const exists = await Wallet.findOne({ user: _id });
-      if (exists) {
-        wallet = await Wallet.findByIdAndUpdate(exists._id, {
-          $inc: {
-            balance: order.totalPrice,
-          },
-          $push: {
-            transactions: {
-              transaction_id: counter.count + 1,
-              amount: order.totalPrice,
-              type: "credit",
-              description: "Order Cancellation Refund",
-              order: order._id,
-            },
-          },
-        });
-      } else {
-        wallet = await Wallet.create({
-          user: _id,
-          balance: order.totalPrice,
-          transactions: [
-            {
-              transaction_id: counter.count + 1,
-              amount: order.totalPrice,
-              type: "credit",
-              description: "Order Cancellation Refund",
-              order: order._id,
-            },
-          ],
-        });
-      }
     }
 
     res.status(200).json({ order });

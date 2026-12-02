@@ -9,6 +9,7 @@ const OTPEnterSection = ({
   setPasswordSec,
   setOTPSec,
   setOTPExpired,
+  setResetToken,
 }) => {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
 
@@ -90,8 +91,8 @@ const OTPEnterSection = ({
         config
       )
       .then(({ data }) => {
-        console.log(data);
         if (data.success) {
+          setResetToken(data.resetToken);
           setPasswordSec(true);
           setOTPSec(false);
           setLoading(false);

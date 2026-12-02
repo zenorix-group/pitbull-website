@@ -88,8 +88,16 @@ app.use("/api/public", publicRoutes);
 app.use("/api/setting", publicRoutes);
 
 // Public API for accessing images
-app.use("/api/img", express.static(__dirname + "/public/products/"));
-app.use("/api/off", express.static(__dirname + "/public/official/"));
+// Uploaded files are served with headers that stop the browser from running
+// them as pages: no MIME sniffing and a sandboxing CSP, so even a file uploaded
+// before validation existed (e.g. .html or .svg) can't execute script here.
+const uploadedFileHeaders = (res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+};
+app.use("/api/img", express.static(__dirname + "/public/products/", { setHeaders: uploadedFileHeaders }));
+app.use("/api/off", express.static(__dirname + "/public/official/", { setHeaders: uploadedFileHeaders }));
 
 const PORT = process.env.PORT || 3001;
 

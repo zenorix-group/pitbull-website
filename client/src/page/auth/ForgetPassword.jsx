@@ -16,6 +16,7 @@ const ForgetPassword = () => {
   const [passwordSec, setPasswordSec] = useState(false);
   const [finalMessage, setFinalMessage] = useState(false);
   const [otpExpired, setOTPExpired] = useState(false);
+  const [resetToken, setResetToken] = useState("");
 
   return (
     <div className="flex flex-col lg:flex-row items-center justify-center min-h-screen bg-gray-50">
@@ -48,11 +49,13 @@ const ForgetPassword = () => {
               setOTPSec={setOTPSec}
               setPasswordSec={setPasswordSec}
               setOTPExpired={setOTPExpired}
+              setResetToken={setResetToken}
             />
           )}
           {passwordSec && (
             <PasswordEnterSection
               email={email}
+              resetToken={resetToken}
               setFinalMessage={setFinalMessage}
               setPasswordSec={setPasswordSec}
             />

@@ -1,8 +1,15 @@
 const Order = require("../../model/orderModel");
 const mongoose = require("mongoose");
 const Payment = require("../../model/paymentModel");
-const Wallet = require("../../model/walletModel");
-const Counter = require("../../model/counterModel");
+const transactionResult = require("../../util/transactionResult");
+const { creditWallet } = require("../../util/orderRefund");
+
+class RefundError extends Error {
+  constructor(message) {
+    super(message);
+    this.status = 409;
+  }
+}
 
 function isValidStatus(status) {
   const validStatusValues = [
@@ -115,82 +122,83 @@ const updateReturnOrderStatus = async (req, res) => {
       throw Error("Invalid ID!!!");
     }
 
-    if (refund === "yes") {
+    if (!isValidStatus(status)) {
+      return res.status(400).json({ error: "Invalid return status" });
+    }
+
+    const wantsRefund = refund === "yes";
+
+    if (wantsRefund) {
+      if (status !== "returned") {
+        return res.status(400).json({ error: "A refund can only be issued when marking the order as returned." });
+      }
       const target = await Order.findById(id).select("currency user");
       if (target && (!target.user || (target.currency && target.currency !== "INR"))) {
         return res.status(409).json({ error: "Reconcile this refund with the original payment provider. A store wallet credit is unavailable." });
       }
     }
 
-    const updatedOrder = await Order.findByIdAndUpdate(
-      id,
-      {
-        $set: {
+    const statusUpdate = {
+      $set: {
+        status,
+      },
+      $push: {
+        statusHistory: {
           status,
-        },
-        $push: {
-          statusHistory: {
-            status,
-            description,
-            date: new Date(date),
-            ...(reason ? { reason } : {}),
-          },
+          description,
+          date: new Date(date),
+          ...(reason ? { reason } : {}),
         },
       },
-      { new: true }
-    );
+    };
+
+    let updatedOrder;
+
+    if (wantsRefund) {
+      // Refund exactly once: the order must move pickup completed -> returned,
+      // and the payment must move success -> refunded, all in one transaction.
+      // A double-click, retry, or an already-refunded/cancelled order matches
+      // neither condition and is rejected without crediting the wallet.
+      updatedOrder = await transactionResult(async (session) => {
+        const returned = await Order.findOneAndUpdate(
+          { _id: id, status: "pickup completed" },
+          statusUpdate,
+          { new: true, runValidators: true, session }
+        );
+        if (!returned) {
+          throw new RefundError("Refunds can only be issued once, after pickup is completed.");
+        }
+
+        const payment = await Payment.findOneAndUpdate(
+          { order: id, status: "success" },
+          { $set: { status: "refunded" } },
+          { session }
+        );
+        if (!payment) {
+          throw new RefundError("This order has no captured payment to refund, or it was already refunded.");
+        }
+
+        await creditWallet(
+          {
+            userId: returned.user,
+            amount: returned.totalPrice,
+            description: description || "Return Refund",
+            orderId: returned._id,
+          },
+          session
+        );
+
+        return returned;
+      });
+    } else {
+      updatedOrder = await Order.findByIdAndUpdate(id, statusUpdate, {
+        new: true,
+        runValidators: true,
+      });
+    }
 
     if (!updatedOrder) {
       throw Error("Something went wrong");
-    }
-
-    // If refund is requested initiating a refund for the user
-    if (refund === "yes") {
-      // Existing payment is marking as refunded
-      await Payment.findOneAndUpdate(
-        { order: id },
-        {
-          $set: {
-            status: "refunded",
-          },
-        }
-      );
-
-      // Getting the transaction counter
-      let counter = await Counter.findOne({
-        model: "Wallet",
-        field: "transaction_id",
-      });
-
-      // Checking if order counter already exist
-      if (counter) {
-        counter.count += 1;
-        await counter.save();
-      } else {
-        counter = await Counter.create({
-          model: "Wallet",
-          field: "transaction_id",
-        });
-      }
-
-      // Adding the refund to wallet of user.
-      const filter = { user: updatedOrder.user };
-      const update = {
-        $inc: { balance: updatedOrder.totalPrice },
-        $push: {
-          transactions: {
-            transaction_id: counter.count + 1,
-            amount: updatedOrder.totalPrice,
-            type: "credit",
-            description,
-            order: id,
-          },
-        },
-      };
-
-      const options = { upsert: true, new: true, setDefaultsOnInsert: true };
-
-      const wallet = await Wallet.findOneAndUpdate(filter, update, options);
     }
 
     const order = await Order.findById(id, {
@@ -202,7 +210,7 @@ const updateReturnOrderStatus = async (req, res) => {
 
     res.status(200).json({ order });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(error.status || 400).json({ error: error.message });
   }
 };
 

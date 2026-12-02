@@ -3,7 +3,13 @@ const OTP = require("../model/otpModel");
 const jwt = require("jsonwebtoken");
 const validator = require("validator");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 const { sendOTPMail, passwordChangedMail } = require("../util/mailFunction");
+
+const MAX_OTP_ATTEMPTS = 5;
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(String(token)).digest("hex");
+const generateOTP = () => crypto.randomInt(100000, 1000000);
 
 // Sending OTP to email for validation
 const sendOTP = async (req, res) => {
@@ -24,7 +30,7 @@ const sendOTP = async (req, res) => {
       throw Error("Email is already registered");
     }
 
-    let otp = Math.floor(Math.random() * (999999 - 100000 + 1)) + 100000;
+    let otp = generateOTP();
 
     const exists = await OTP.findOne({ email });
 
@@ -89,7 +95,7 @@ const forgotPassword = async (req, res) => {
       await OTP.findOneAndDelete({ _id: otpExists._id });
     }
 
-    let otp = Math.floor(Math.random() * (999999 - 100000 + 1)) + 100000;
+    let otp = generateOTP();
 
     await OTP.create({ email, otp });
 
@@ -101,7 +107,10 @@ const forgotPassword = async (req, res) => {
   }
 };
 
-// Validating forgot OTP
+// Validating forgot OTP.
+// On success this issues a single-use reset token. Only the holder of that token
+// (i.e. whoever received the OTP at the account's email) can set a new password,
+// so nobody can change another account's password, including the super admin's.
 const validateForgotOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -122,23 +131,55 @@ const validateForgotOTP = async (req, res) => {
 
     const validOTP = await OTP.findOne({ email });
 
-    if (otp !== validOTP.otp) {
+    if (!validOTP || validOTP.resetTokenHash) {
+      throw Error("OTP expired. Please request a new one");
+    }
+
+    if (Number(otp) !== validOTP.otp) {
+      const attempts = (validOTP.attempts || 0) + 1;
+      if (attempts >= MAX_OTP_ATTEMPTS) {
+        await OTP.deleteOne({ _id: validOTP._id });
+        throw Error("Too many wrong attempts. Please request a new OTP");
+      }
+      await OTP.updateOne({ _id: validOTP._id }, { $set: { attempts } });
       throw Error("Wrong OTP. Please Check again");
     }
 
-    res.status(200).json({ success: true, message: "OTP validation Success" });
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    // Mark the OTP as used and store only the hash of the token. Refreshing
+    // createdAt gives the user a fresh 5-minute window to choose a password.
+    const issued = await OTP.findOneAndUpdate(
+      { _id: validOTP._id, resetTokenHash: null },
+      { $set: { resetTokenHash: hashToken(resetToken), createdAt: new Date() } },
+      { new: true }
+    );
+
+    if (!issued) {
+      throw Error("OTP expired. Please request a new one");
+    }
+
+    res
+      .status(200)
+      .json({ success: true, message: "OTP validation Success", resetToken });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }
 };
 
-// Setting up new password
+// Setting up new password (requires the reset token from validateForgotOTP)
 const newPassword = async (req, res) => {
   try {
-    const { email, password, passwordAgain } = req.body;
+    const { email, password, passwordAgain, resetToken } = req.body;
 
     if (!email || !password || !passwordAgain) {
       throw Error("All fields are required");
+    }
+
+    if (!resetToken || typeof resetToken !== "string") {
+      return res
+        .status(403)
+        .json({ error: "Please verify the OTP sent to your email first" });
     }
 
     if (!validator.isEmail(email)) {
@@ -153,19 +194,47 @@ const newPassword = async (req, res) => {
       throw Error("Passwords are not same");
     }
 
+    const otpRecord = await OTP.findOne({
+      email,
+      resetTokenHash: hashToken(resetToken),
+    });
+
+    if (!otpRecord) {
+      return res
+        .status(403)
+        .json({ error: "Reset link is invalid or expired. Please request a new OTP" });
+    }
+
     const oldUserData = await User.findOne({ email });
 
-    const match = await bcrypt.compare(password, oldUserData.password);
+    if (!oldUserData) {
+      throw Error("Email is not Registered");
+    }
 
-    if (match) {
-      throw Error("Provide new Password");
+    if (oldUserData.password) {
+      const match = await bcrypt.compare(password, oldUserData.password);
+      if (match) {
+        throw Error("Provide new Password");
+      }
+    }
+
+    // Consume the token atomically so it can only be used once.
+    const consumed = await OTP.findOneAndDelete({
+      _id: otpRecord._id,
+      resetTokenHash: otpRecord.resetTokenHash,
+    });
+
+    if (!consumed) {
+      return res
+        .status(403)
+        .json({ error: "Reset link is invalid or expired. Please request a new OTP" });
     }
 
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(password, salt);
 
     const user = await User.findOneAndUpdate(
-      { email },
+      { _id: oldUserData._id },
       {
         $set: {
           password: hash,
@@ -174,12 +243,9 @@ const newPassword = async (req, res) => {
     );
 
     if (user) {
-      try {
-        passwordChangedMail(email);
-      } catch (error) {
-        console.log("Error occurred while sending email: ", error);
-        throw error;
-      }
+      Promise.resolve()
+        .then(() => passwordChangedMail(email))
+        .catch((error) => console.log("Error occurred while sending email: ", error));
     }
 
     return res.status(200).json({ success: true });

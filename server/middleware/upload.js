@@ -5,7 +5,25 @@ const { randomUUID } = require("node:crypto");
 
 // Use memory storage so we can optionally upload to Cloudinary ourselves.
 const storage = multer.memoryStorage();
-const uploadMiddleware = multer({ storage });
+// Every upload in the app is an image. Cap size and count so a single request
+// can't exhaust server memory.
+const uploadMiddleware = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 20 },
+});
+// Single-file uploads (profile photos, including the public signup form).
+const singleFileUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+});
+
+const IMAGE_MIME_TYPES = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  avif: "image/avif",
+};
 
 // If Cloudinary is configured, connect
 let cloudinary;
@@ -41,7 +59,12 @@ function uploadBufferToCloudinary(buffer, mimetype) {
 function createHandler(multerHandler) {
   return (req, res, next) => {
     multerHandler(req, res, async (err) => {
-      if (err) return next(err);
+      if (err) {
+        if (err instanceof multer.MulterError) {
+          return res.status(400).json({ error: "Upload images of up to 10 MB each (5 MB for profile photos)." });
+        }
+        return next(err);
+      }
 
       // Normalize multer output: single -> req.file, fields -> req.files as object
       if (req.file && !req.files) {
@@ -53,6 +76,18 @@ function createHandler(multerHandler) {
       }
 
       if (!req.files || req.files.length === 0) return next();
+
+      // Only accept real images, judged by their bytes rather than the
+      // client-supplied name or MIME type, and never keep the original filename.
+      // This blocks uploading HTML/JS/SVG that would run on the API's origin.
+      for (const file of req.files) {
+        const extension = imageExtension(file.buffer);
+        if (!extension) {
+          return res.status(400).json({ error: "Only JPEG, PNG, WebP, GIF or AVIF images can be uploaded." });
+        }
+        file.originalname = `${randomUUID()}.${extension}`;
+        file.mimetype = IMAGE_MIME_TYPES[extension];
+      }
 
       if (!useCloudinary) {
         // Write buffers to disk (preserve original behavior but using memoryStorage)
@@ -97,9 +132,14 @@ const reviewImages = multer({
 }).array("images", 3);
 
 function imageExtension(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 12) return undefined;
   if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpg";
   if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return "png";
   if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
+  const gifHeader = bytes.toString("ascii", 0, 6);
+  if (gifHeader === "GIF87a" || gifHeader === "GIF89a") return "gif";
+  const brand = bytes.toString("ascii", 4, 12);
+  if (brand === "ftypavif" || brand === "ftypavis") return "avif";
 }
 
 const receiveReview = createHandler((req, res, next) => {
@@ -137,7 +177,7 @@ const receiveCategoryImage = createHandler((req, res, next) => {
 // Export an object that mimics the common multer API used across the codebase
 const upload = {
   any: () => createHandler(uploadMiddleware.any()),
-  single: (field) => createHandler(uploadMiddleware.single(field)),
+  single: (field) => createHandler(singleFileUpload.single(field)),
   array: (field, maxCount) => createHandler(uploadMiddleware.array(field, maxCount)),
   fields: (fields) => createHandler(uploadMiddleware.fields(fields)),
   review: receiveReview,
