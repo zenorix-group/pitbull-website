@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, X } from 'lucide-react';
 import { GoogleLogin, GoogleOAuthProvider, useGoogleOAuth } from '@react-oauth/google';
 import { GOOGLE_ID } from '../../Common/configurations';
 import { loginUser, signUpUser, googleLoginOrSignUp } from '../../redux/actions/userActions';
@@ -79,6 +79,7 @@ function AuthContent({ signup = false, admin = false, googleUnavailable = false 
   };
   return <main className={`pa-page ${signup ? 'pa-signup' : 'pa-signin'}`}>
     <section className="pa-card" aria-labelledby="pa-title">
+      {adminSignIn && <Link className="pa-cancel" to="/" aria-label="Cancel and return to the storefront"><X size={18} aria-hidden="true" /></Link>}
       <div className="pa-art"><img src={`/images/auth/sign-${signup ? 'up' : 'in'}-art.png`} alt={signup ? 'Protection starts here. Safety footwear worn in a workshop.' : 'Built for the workday. Engineered safety footwear for demanding environments.'} /></div>
       <div className="pa-content"><header><p className="pa-eyebrow">{adminSignIn ? 'PITBULL Admin Panel' : signup ? 'Welcome to Pitbull' : 'Welcome back'}</p><h1 id="pa-title">{adminSignIn ? 'Admin sign-in' : signup ? 'Create an account' : 'Sign In'}</h1><p className="pa-intro">{adminSignIn ? 'Use your PITBULL admin email and password.' : signup ? 'Enter your details to access premium safety gear.' : 'Access your orders, wishlist and account.'}</p></header>
       <Formik initialValues={initialValues} validationSchema={schema} onSubmit={submit}>

@@ -45,3 +45,40 @@
   object-fit: contain;
   scroll-snap-align: start;
 }
+
+/* Red banner button: same size as the hero's "Explore products" button (hero.css). */
+.ph-red-banner-button { display: inline-flex; width: auto; min-height: 3.1746vw; padding: .7937vw 1.7196vw; font-size: .8598vw; letter-spacing: .045em; line-height: 1; gap: .3307vw; }
+.ph-red-banner-button svg { width: .9921vw; height: .9921vw; }
+@media(max-width:700px) {
+ .ph-red-banner-button { font-size: 10px; padding: 15px 17px; min-height: 43px; letter-spacing: .045em; }
+ .ph-red-banner-button svg { width: 13px; height: 13px; }
+}
+
+/* Green and bulk banners: real buttons at the hero "Explore products" size, placed where the artwork's buttons were. */
+.ph-banner-actions { position: absolute; display: flex; gap: .7vw; transform: translateY(-50%); }
+.ph-banner-actions-green { left: 69.64%; top: 76.5%; }
+.ph-banner-actions-bulk { right: 6.6%; top: 67%; }
+.ph-banner-cta { display: inline-flex; align-items: center; justify-content: center; gap: .3307vw; min-height: 3.1746vw; padding: .7937vw 1.7196vw; border: 1px solid #9cff00; border-radius: 999px; background: #9cff00; color: #050706; font: 800 .8598vw/1 Manrope,Arial,sans-serif; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease, border-color .25s ease, color .25s ease; }
+.ph-banner-cta svg, .ph-red-banner-button svg { transition: transform .25s ease; }
+.ph-banner-cta:hover { transform: translateY(-2px); background: #b4ff3a; border-color: #b4ff3a; box-shadow: 0 8px 24px #9cff0059; }
+.ph-banner-cta:hover svg, .ph-red-banner-button:hover svg { transform: translateX(4px); }
+.ph-banner-cta:active, .ph-red-banner-button:active { transform: translateY(0); box-shadow: none; }
+.ph-banner-cta.ph-banner-cta-secondary:hover { background: #9cff001a; border-color: #9cff00; color: #9cff00; box-shadow: 0 8px 24px #00000066; }
+.ph-red-banner-button { transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease; }
+.ph-red-banner-button:hover { transform: translateY(-2px); background: #ff2a42; box-shadow: 0 8px 24px #ff062166; }
+@media (prefers-reduced-motion: reduce) { .ph-banner-cta, .ph-red-banner-button, .ph-banner-cta svg, .ph-red-banner-button svg { transition: none; transform: none !important; } }
+.ph-banner-cta:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.ph-banner-cta svg { width: .9921vw; height: .9921vw; }
+.ph-banner-cta-secondary { background: #0d0f0dcc; border-color: #ffffff3d; color: #f4f6f1; }
+@media(max-width:700px) {
+ .ph-banner-actions { gap: 8px; }
+ .ph-banner-cta { font-size: 10px; padding: 15px 17px; min-height: 43px; }
+ .ph-banner-cta svg { width: 13px; height: 13px; }
+}
+/* Phones: the banners are only ~145px tall, so the buttons scale with the banner instead of using the hero's fixed mobile size. */
+@media(max-width:700px) {
+ .ph-banner-cta, .ph-red-banner-button { font-size: 2vw; padding: 1.4vw 2.6vw; min-height: 6.2vw; gap: 1vw; letter-spacing: .04em; }
+ .ph-banner-cta svg, .ph-red-banner-button svg { width: 2.4vw; height: 2.4vw; }
+ .ph-banner-actions { gap: 1.4vw; }
+ .ph-banner-actions-green { left: auto; right: 3%; top: 82%; }
+}
