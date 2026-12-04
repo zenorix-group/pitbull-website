@@ -203,30 +203,20 @@ export default function Collections() {
         open: filtersOpen, clear: clearFilters, preview, params, toggle, change, categories: availableCategories, categoryId,
       }} />
       <section className="ps-catalog" aria-label="Shop products">
-        <div className="ps-tabs" aria-label="Product groups">
-          {/* "All products" plus the categories added in the admin panel. */}
-          <button className={!categoryId && !category ? "active" : ""} aria-pressed={!categoryId && !category}
-            onClick={() => change({ category: null, categoryId: null })}>All products</button>
-          {availableCategories.map(item => <button key={item._id} className={categoryId === String(item._id) ? "active" : ""}
-            aria-pressed={categoryId === String(item._id)} onClick={() => change({ categoryId: item._id, category: null })}>{item.name}</button>)}
-        </div>
-        <form className="ps-catalog-search" role="search" onSubmit={event => { event.preventDefault(); change({ search: searchDraft.trim() }); }}>
-          <input type="search" aria-label="Search products" maxLength={120} placeholder="Search products, categories or SKU" value={searchDraft}
-            onChange={event => setSearchDraft(event.target.value)} />
-          <button type="submit">Search</button>
-        </form>
-        <div className="ps-results">
-          <p aria-live="polite">
-            {result ? <>Showing <strong>{total ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)}</strong> of {total} products</>
-              : current?.error ? "Catalog unavailable" : "Loading catalog…"}
-            {preview && <span className="ps-preview-label">Preview collection</span>}
-          </p>
+        {/* Search and sort share one row; categories live in the filter panel. */}
+        <div className="ps-toolbar">
+          <form className="ps-catalog-search" role="search" onSubmit={event => { event.preventDefault(); change({ search: searchDraft.trim() }); }}>
+            <input type="search" aria-label="Search products" maxLength={120} placeholder="Search products, categories or SKU" value={searchDraft}
+              onChange={event => setSearchDraft(event.target.value)} />
+            <button type="submit">Search</button>
+          </form>
           <label className="ps-sort"><span>Sort by:</span><select aria-label="Sort products" value={sort} onChange={event => change({ sort: event.target.value })}>
             <option value="recommended">Recommended</option><option value="name-asc">Name: A–Z</option>
             <option value="name-desc">Name: Z–A</option><option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
           </select></label>
         </div>
+        {preview && <p className="ps-preview-label">Preview collection</p>}
         {current?.error && <div className="ps-empty" role="status"><h2>The catalog is temporarily unavailable</h2>
           <button onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
         {result && !products.length && <div className="ps-empty"><h2>No matching products</h2><p>Try a different search or change the filters.</p>
@@ -252,6 +242,11 @@ export default function Collections() {
             </div>
           </article>;
         })}</div>}
+        {/* Result count sits under the grid so the cards start right below the search row. */}
+        <p className="ps-count" aria-live="polite">
+          {result ? (total > 0 && <>Showing <strong>{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}</strong> of {total} {total === 1 ? "product" : "products"}</>)
+            : !current?.error && "Loading catalog…"}
+        </p>
         {pages > 1 && <nav className="ps-pagination" aria-label="Product pages">
           <button aria-label="Previous page" disabled={page === 1} onClick={() => change({ page: page - 1 })}><ChevronLeft size={20} /></button>
           {visiblePages.map((value, index) => <Fragment key={value}>
