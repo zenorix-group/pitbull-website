@@ -155,7 +155,7 @@ const Categories = () => {
                           />
                         </td>
                         <td className="admin-table-row">
-                          <div className="flex items-center gap-2 text-lg">
+                          <div className="flex items-center gap-4 text-lg">
                             <span
                               className="hover:text-gray-500"
                               onClick={(e) => {

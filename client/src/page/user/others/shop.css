@@ -8,3 +8,19 @@ body:has(.ps-shop){background:#050706}body:has(.ps-shop) .pitbull-footer{backgro
 @media(max-width:1250px){.ps-layout{grid-template-columns:240px minmax(0,1fr);gap:26px;padding-top:65px}.ps-tabs{justify-content:flex-start;gap:9px}.ps-tabs button{padding:12px 16px;font-size:11px}.ps-results{flex-wrap:wrap}.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-card-copy h2{font-size:26px}.ps-filters{padding:25px 18px}.ps-filters label{font-size:13px}.ps-sort{font-size:15px}body:has(.ps-shop) .pitbull-footer-inner{grid-template-columns:1fr;gap:45px}body:has(.ps-shop) .pitbull-footer-brand p{max-width:310px}}
 @media(max-width:800px){.ps-hero{min-height:320px;height:48vw}.ps-hero>img{width:80%;object-position:30% top}.ps-hero::after{left:60%;right:15%}.ps-hero h1{left:70%;font-size:48px;top:54%}.ps-layout{display:block;padding:40px 5%}.ps-filter-toggle{display:flex;align-items:center;gap:10px;background:#202414;border:1px solid #3b4429;border-radius:30px;color:#e7ebd8;padding:12px 20px;margin-bottom:20px;font-size:14px}.ps-filters{display:none;margin-bottom:25px}.ps-filters.is-open{display:block}.ps-tabs{justify-content:flex-start;margin-bottom:20px}.ps-tabs button{font-size:11px}.ps-results{padding:16px;border-radius:20px}.ps-results>p{font-size:16px}.ps-sort{width:100%;justify-content:space-between}.ps-sort select{max-width:none;flex:1}.ps-grid{gap:20px 14px}.ps-badge{top:16px;left:16px;font-size:8px;padding:5px 8px}.ps-card-icons{top:16px;right:16px}.ps-card-copy{padding:18px 14px 15px}.ps-card-copy h2{font-size:25px}.ps-sizes{max-width:320px}body:has(.ps-shop) .pitbull-footer-inner{padding-top:55px}body:has(.ps-shop) .pitbull-footer-columns{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}body:has(.ps-shop) .pitbull-footer-columns a{font-size:14px}}
 @media(max-width:500px){.ps-hero{min-height:300px}.ps-hero>img{width:100%;opacity:.65;object-position:30% top}.ps-hero::after{left:50%;right:0;background:linear-gradient(90deg,transparent,#090b09bb)}.ps-hero h1{left:auto;right:7%;top:59%;font-size:54px}.ps-tabs{gap:8px}.ps-tabs button{padding:11px 14px;font-size:10px}.ps-grid{grid-template-columns:1fr}.ps-card-art{aspect-ratio:332/238}.ps-card-copy{min-height:190px;padding:22px 20px 18px}.ps-badge{top:24px;left:24px;font-size:9px}.ps-card-icons{top:24px;right:24px}.ps-buy{min-height:40px}body:has(.ps-shop) .pitbull-footer-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Product photos are 4:5 studio shots with their own backgrounds: give them a matching
+   portrait frame and let them fill it, so they never spill over the card text. */
+.ps-card{display:flex;flex-direction:column}
+.ps-card-art{aspect-ratio:1/1;overflow:hidden;background:#151915}
+.ps-card-art>a{display:block}
+.ps-card-art>a>img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.ps-card:hover .ps-card-art>a>img{transform:scale(1.03)}
+/* Compact text block under the larger photo. */
+.ps-card-copy{flex:1;min-height:0;padding:16px 16px 16px}
+.ps-card-copy h2{font-size:22px;margin:4px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ps-card-copy>p{font-size:12px;line-height:17px;margin:0 0 14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ps-shop .ps-card-copy>strong{margin-top:auto;margin-bottom:10px}
+.ps-card-copy>strong+.ps-buy{margin-top:0}
+@media(max-width:500px){.ps-card-art{aspect-ratio:1/1}.ps-card-copy{min-height:0;padding:16px 16px 16px}.ps-card-copy h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.ps-card-art>a>img{transition:none}.ps-card:hover .ps-card-art>a>img{transform:none}}

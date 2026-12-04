@@ -9,7 +9,7 @@ import axios from "axios";
 import { config } from "@/Common/configurations";
 import { confirmDialog } from "../../Components/ConfirmDialog";
 
-const TableRow = ({ index, length, product }) => {
+const TableRow = ({ index, length, product, onDeleted }) => {
   const navigate = useNavigate();
 
   const isLast = index === length - 1;
@@ -23,16 +23,15 @@ const TableRow = ({ index, length, product }) => {
         const response = await axios.delete(`${URL}/admin/product/${productId}`, config);
 
         if (response.data.product) {
+          // Refresh the list straight away so the deleted row disappears.
+          onDeleted?.(productId);
           alert("Product deleted successfully!");
-          // Optionally refresh the product list or navigate elsewhere
-          navigate("/admin/products");
         } else {
           alert("Failed to delete the product.");
         }
       } catch (error) {
         console.error("Error deleting product:", error);
-        // alert("An error occurred while deleting the product.");
-        // alert(productId);
+        alert(error?.response?.data?.error || "Failed to delete the product.");
       }
     }
   };

@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AiFillStar, AiOutlineDelete, AiOutlineStar } from "react-icons/ai";
 import ImageUploadIcon from "./ImageUploadIcon";
+
+// Shared look for the small outlined buttons on each image card.
+const actionButton =
+  "inline-flex items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a3ff12]";
 
 const imageKey = (file) => JSON.stringify([file.name, file.size, file.lastModified]);
 
@@ -91,39 +96,51 @@ const CustomFileInput = ({ onChange, showCover = false, describedBy }) => {
           <p role="status" className="mt-3 text-sm text-[#b5bfb0]">
             {files.length} {files.length === 1 ? "image" : "images"} selected
           </p>
-          <ul className="mt-3 flex flex-wrap justify-center gap-3">
+          {/* z-10 keeps the previews above the drop zone's click area, so clicking a card doesn't open the file picker. */}
+          <ul className="relative z-10 mt-3 flex flex-wrap justify-center gap-3 cursor-default">
             {files.map((file, index) => (
-              <li key={imageKey(file)} className="w-36 rounded-lg border border-[#394136] bg-[#171b16] p-2">
-                <ImagePreview file={file} />
-                <p className="mt-2 truncate text-xs" title={file.name}>{file.name}</p>
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-                  {showCover && (index === 0 ? (
-                    <span className="rounded bg-[#dfffad] px-2 py-0.5 font-semibold text-[#244611]">Cover</span>
-                  ) : (
+              <li key={imageKey(file)} className="w-40 rounded-lg border border-[#394136] bg-[#171b16] p-2">
+                <div className="relative">
+                  <ImagePreview file={file} />
+                  {showCover && index === 0 && (
+                    <span className="absolute left-1 top-1 inline-flex items-center gap-1 rounded bg-[#a3ff12] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#10130f]">
+                      <AiFillStar aria-hidden="true" /> Cover
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 truncate text-xs text-[#b5bfb0]" title={file.name}>{file.name}</p>
+                <div className="mt-2 flex flex-col gap-1.5 text-xs font-semibold">
+                  {showCover && index !== 0 && (
                     <button
                       type="button"
-                      className="relative z-10 underline"
+                      className={`${actionButton} w-full border-[#5a6656] text-[#edf0e7] hover:!border-[#a3ff12] hover:text-[#a3ff12]`}
                       aria-label={`Make cover: ${file.name}`}
                       onClick={() => updateFiles([file, ...files.filter((image) => image !== file)])}
                     >
-                      Make cover
+                      <AiOutlineStar aria-hidden="true" /> Make cover
                     </button>
-                  ))}
+                  )}
                   <button
                     type="button"
-                    className="relative z-10 underline"
+                    className={`${actionButton} w-full border-[#7a3a34] text-[#ffc0b8] hover:!border-[#ff6b5e] hover:bg-[#3a1714]`}
                     aria-label={`Remove ${file.name}`}
                     onClick={() => updateFiles(files.filter((image) => image !== file))}
                   >
-                    Remove
+                    <AiOutlineDelete aria-hidden="true" /> Remove
                   </button>
                 </div>
               </li>
             ))}
           </ul>
-          <button type="button" className="relative z-10 mt-3 text-sm underline" onClick={() => updateFiles([])}>
-            Clear all images
-          </button>
+          {files.length > 1 && (
+            <button
+              type="button"
+              className={`${actionButton} relative z-10 mx-auto mt-4 px-4 py-2 text-sm font-semibold border-[#7a3a34] text-[#ffc0b8] hover:!border-[#ff6b5e] hover:bg-[#3a1714]`}
+              onClick={() => updateFiles([])}
+            >
+              <AiOutlineDelete aria-hidden="true" /> Clear all images
+            </button>
+          )}
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from "react";
+import { AiOutlineClose } from "react-icons/ai";
 
 export function canAddCategory(user) {
   return !user?.preview && (
@@ -85,12 +86,21 @@ export default function CategoryForm({ category, onSave, onCancel, readOnly = fa
         <p id={`${id}-image-help`} className="mt-1 text-xs text-[#495347]">JPEG, PNG or WebP up to 5 MB.</p>
         {imageError && <p role="alert" className="mt-1 text-[#a53030]">{imageError}</p>}
         {(previewUrl || category?.imageSrc) && (
-          <img src={previewUrl || category.imageSrc} alt="Category image preview" className="mt-2 h-24 w-24 rounded-md border object-contain" />
-        )}
-        {(image || imageError) && (
-          <button type="button" className="mt-2 text-[#285e18] underline" onClick={() => { setImage(null); setImageError(""); }} disabled={saving}>
-            Clear image selection
-          </button>
+          <div className="relative mt-2 inline-block">
+            <img src={previewUrl || category.imageSrc} alt="Category image preview" className="h-24 w-24 rounded-md border object-contain" />
+            {image && (
+              <button
+                type="button"
+                aria-label="Remove selected image"
+                title="Remove selected image"
+                className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black text-white shadow-md transition hover:bg-[#a53030] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9cff00] disabled:opacity-50"
+                onClick={() => { setImage(null); setImageError(""); }}
+                disabled={saving}
+              >
+                <AiOutlineClose size={12} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </div>
       {category && (

@@ -96,6 +96,16 @@ const Products = () => {
     setPage(parseInt(pageNumber || 1));
   }, [searchParamsString, skipInitialFetch, dispatch]);
 
+  // After a delete, reload the current page of results. If that was the last
+  // product on a later page, step back a page instead of showing an empty one.
+  const handleProductDeleted = () => {
+    if (products?.length === 1 && page > 1) {
+      handleFilter("page", page - 1);
+    } else {
+      dispatch(getProducts(searchParamsString));
+    }
+  };
+
   return (
     <>
       {showExportModal && (
@@ -192,6 +202,7 @@ const Products = () => {
                         index={index}
                         length={products.length}
                         product={product}
+                        onDeleted={handleProductDeleted}
                         key={product._id || index}
                       />
                     );

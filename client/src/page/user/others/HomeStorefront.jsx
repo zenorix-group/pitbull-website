@@ -48,6 +48,11 @@ export function HomeProducts() {
     {status === 'error' && <p role="status">The catalog is temporarily unavailable.</p>}
     {status === 'ready' && products.length === 0 && <p>No products are available yet.</p>}
     <ProductGrid products={products} />
+    {products.length > 0 && (
+      <div className="ph-products-view-all">
+        <Link to="/collections">View all products <ArrowRight size={16} aria-hidden="true" /></Link>
+      </div>
+    )}
   </>;
 }
 

@@ -120,3 +120,14 @@
 /* Card button spans almost the full card width. */
 .ph-home .ph-product-bottom { justify-content: stretch; }
 .ph-home .ph-product-bottom > a.ph-product-button { width: 100%; height: 48px; padding: 0 16px; }
+
+/* "View all products" link under the homepage full-range grid. */
+.ph-home .ph-products-view-all { display: flex; justify-content: center; margin-top: 40px; }
+.ph-home .ph-products-view-all > a { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 36px; border: 1.5px solid var(--lime); border-radius: 999px; color: var(--lime); font: 800 13px/1 Manrope, Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; transition: background-color .25s ease, color .25s ease, transform .25s ease, box-shadow .25s ease; }
+.ph-home .ph-products-view-all > a svg { transition: transform .25s ease; }
+.ph-home .ph-products-view-all > a:hover { background: var(--lime); color: #050706; transform: translateY(-2px); box-shadow: 0 8px 24px #9cff0040; }
+.ph-home .ph-products-view-all > a:hover svg { transform: translateX(4px); }
+.ph-home .ph-products-view-all > a:active { transform: translateY(0); box-shadow: none; }
+.ph-home .ph-products-view-all > a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@media (max-width: 600px) { .ph-home .ph-products-view-all { margin-top: 28px; } .ph-home .ph-products-view-all > a { width: 100%; min-height: 48px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ph-home .ph-products-view-all > a, .ph-home .ph-products-view-all > a svg { transition: none; transform: none !important; } }
