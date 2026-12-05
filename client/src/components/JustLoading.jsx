@@ -1,35 +1,15 @@
 import React from "react";
-import bmLogo from "@/assets/others/bm-logo.png";
+import pitbullIcon from "@/assets/pitbull-icon.png";
+import "./just-loading.css";
 
+// Loading indicator: the PITBULL "pb" mark, faded, breathing gently with a light sweep across it.
 const JustLoading = ({ size = 10 }) => {
-  // Convert size to pixels (size * 8 for scaling)
   const sizeInPx = size * 8;
-  
   return (
-    <div className="flex flex-col items-center justify-center">
-      <style>
-        {`
-          @keyframes fadeInOut {
-            0%, 100% {
-              opacity: 0.3;
-              transform: scale(0.95);
-            }
-            50% {
-              opacity: 1;
-              transform: scale(1);
-            }
-          }
-          .logo-fade {
-            animation: fadeInOut 1.5s ease-in-out infinite;
-          }
-        `}
-      </style>
-      <img
-        src={bmLogo}
-        alt="Loading..."
-        style={{ width: sizeInPx, height: 'auto' }}
-        className="logo-fade object-contain"
-      />
+    <div className="pb-loader" role="status" aria-label="Loading" style={{ "--pb-loader-size": `${sizeInPx}px`, "--pb-loader-mask": `url(${pitbullIcon})` }}>
+      <span className="pb-loader-mark" aria-hidden="true">
+        <img src={pitbullIcon} alt="" draggable="false" />
+      </span>
     </div>
   );
 };

@@ -1,0 +1,43 @@
+/* PITBULL loader: the faded "pb" mark breathes while a soft light passes over it. */
+.pb-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.pb-loader-mark {
+  position: relative;
+  display: block;
+  width: var(--pb-loader-size, 80px);
+  aspect-ratio: 425 / 330; /* the icon file has empty space below the mark: crop it so the mark sits centred */
+  overflow: hidden;
+  animation: pb-loader-breathe 1.8s ease-in-out infinite;
+}
+.pb-loader-mark > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+/* The light sweep is clipped to the logo's own shape. */
+.pb-loader-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .9) 50%, transparent 65%) 0 0 / 250% 100% no-repeat;
+  -webkit-mask: var(--pb-loader-mask) top / 100% auto no-repeat;
+  mask: var(--pb-loader-mask) top / 100% auto no-repeat;
+  animation: pb-loader-sweep 1.8s ease-in-out infinite;
+}
+@keyframes pb-loader-breathe {
+  0%, 100% { opacity: .18; transform: scale(.96); }
+  50% { opacity: .45; transform: scale(1); }
+}
+@keyframes pb-loader-sweep {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-loader-mark { animation: none; opacity: .35; }
+  .pb-loader-mark::after { display: none; }
+}
