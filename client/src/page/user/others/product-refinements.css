@@ -1,3 +1,40 @@
 @media(max-width:600px) {
   .pd-page .pd-info h1 { font-size: clamp(36px,10.5vw,48px); }
 }
+
+/* Product photos with their own background cover the gallery frame edge to edge instead of sitting
+   as a small blended box on white; the frame takes the photo's background colour. */
+.pd-gallery-stage.has-photo-bg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;mix-blend-mode:normal}
+.pd-gallery-stage.has-photo-bg .pd-watermark{display:none}
+
+/* Thumbnails: the photo covers the whole tile, matching the main image, with no white box around it. */
+.pd-page .pd-thumbnails>button,.pd-page .pd-thumbnails>button.active{padding:0;background:#0e130f}
+.pd-page .pd-thumbnails img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:0;background:transparent}
+
+/* Product highlights strip: each icon + text group sits in the middle of its column. */
+.pd-page .pd-benefits>div{justify-content:center}
+
+/* Technical overview photo: the frame follows the photo's own proportions (capped in height)
+   instead of a fixed short strip that cropped tall photos; leftover space takes the photo's colour. */
+.pd-page .pd-technical-image{flex:0 0 auto;height:auto;min-height:0;display:block}
+.pd-page .pd-technical-image img{width:100%;height:auto;max-height:440px;object-fit:contain;object-position:center}
+@media(max-width:600px){.pd-page .pd-technical-image img{max-height:360px}}
+
+/* Technical section, desktop: keep the full-width columns but cut the height. The photo is shorter,
+   the spec boxes sit four across (two rows instead of four), and the feature list rows take only
+   their own height instead of stretching to match the card. */
+@media(min-width:951px){
+  .pd-page .pd-technical-layout{align-items:start}
+  .pd-page .pd-technical-card{height:auto}
+  .pd-page .pd-technical-card>span{padding:20px 22px 4px}
+  .pd-page .pd-technical-card h3{padding:0 22px 16px;font-size:22px}
+  .pd-page .pd-technical-image img{max-height:260px}
+  .pd-page .pd-technical-meta{flex:0 0 auto;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pd-page .pd-technical-meta>div{min-height:0;padding:12px 14px;border-right:1px solid #30382c}
+  .pd-page .pd-technical-meta>div:nth-child(4n){border-right:0}
+  .pd-page .pd-technical-meta span{margin-bottom:6px}
+  .pd-page .pd-technical-more{padding:13px 16px}
+  .pd-page .pd-technical-accordions{align-content:start;grid-auto-rows:auto;gap:10px}
+  .pd-page .pd-technical-accordions summary{padding:16px 22px}
+  .pd-page .pd-technical-accordions details p{padding:11px 0}
+}

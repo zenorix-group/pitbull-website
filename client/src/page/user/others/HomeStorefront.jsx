@@ -107,7 +107,7 @@ export function HomeCategorySection({ eyebrow, description, match, shopLabel, ac
 }
 
 // Colour of a photo's top-left corner, so the frame around an uncropped photo blends with its background.
-function cornerColor(image) {
+export function cornerColor(image) {
   try {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
