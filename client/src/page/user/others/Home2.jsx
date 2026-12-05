@@ -25,12 +25,12 @@ const heroItem={hidden:{opacity:0,y:28},visible:{opacity:1,y:0,transition:{durat
 const art=n=>n==='premium'?'/images/home/product-premium-original.png':`/images/home/${n}.jpg`;
 // Homepage category sections. `match` finds the category the admin created by its name.
 const categorySections={
- executive:{eyebrow:'Executive safety shoes',title:<>Premium style.<br/>Professional protection.</>,description:'Cleaner, sharper safety footwear for supervisors, engineers and client-facing teams.',match:/executive/i,shopLabel:'Shop executive shoes',accent:'#9cff00'},
- sport:{eyebrow:'Sport style safety shoes',title:<>Lightweight comfort.<br/>Dynamic performance.</>,description:'Performance-inspired safety shoes for active teams, site movement and daily use.',match:/sport/i,shopLabel:'Shop sport style shoes',accent:'#ffcf00'},
- esd:{eyebrow:'ESD safety shoes',title:<>Advanced protection.<br/>Controlled static discharge.</>,description:'Dedicated ESD footwear for electrical, electronics and static-sensitive work zones.',match:/\besd\b|electrical/i,shopLabel:'Shop ESD shoes',accent:'#ff6b00'},
- industrial:{eyebrow:'Industrial safety shoes',title:<>Heavy-duty protection.<br/>Maximum durability.</>,description:'Rugged safety footwear built for construction, logistics and heavy industry.',match:/industrial/i,shopLabel:'Shop industrial shoes',accent:'#29aaff'},
+ executive:{eyebrow:'Executive safety shoes',description:'Cleaner, sharper safety footwear for supervisors, engineers and client-facing teams.',match:/executive/i,shopLabel:'Shop executive shoes',accent:'#9cff00'},
+ sport:{eyebrow:'Sport style safety shoes',description:'Performance-inspired safety shoes for active teams, site movement and daily use.',match:/sport/i,shopLabel:'Shop sport style shoes',accent:'#9cff00'},
+ esd:{eyebrow:'ESD safety shoes',description:'Dedicated ESD footwear for electrical, electronics and static-sensitive work zones.',match:/\besd\b|electrical/i,shopLabel:'Shop ESD shoes',accent:'#9cff00'},
+ industrial:{eyebrow:'Industrial safety shoes',description:'Rugged safety footwear built for construction, logistics and heavy industry.',match:/industrial/i,shopLabel:'Shop industrial shoes',accent:'#9cff00'},
 };
-const clothing=[['coverall','FR coverall','Flame-resistant positioning for oil & gas and high-risk industrial environments.','FR workwear','#29aaff'],['shirt','T-shirts + winterwear','High-visibility daily wear for logistics, supervisors and field teams.','Daily workwear','#ffcf00'],['uniform','Designer jacket + trouser','Structured workwear sets with a stronger site-ready appearance.','Heavy duty sets','#ff6b00'],['vest','Safety vest','High-visibility PPE for logistics, construction and access control teams.','Visibility range','#9cff00']];
+const clothing=[['coverall','FR coverall','Flame-resistant positioning for oil & gas and high-risk industrial environments.','FR workwear','#9cff00'],['shirt','T-shirts + winterwear','High-visibility daily wear for logistics, supervisors and field teams.','Daily workwear','#9cff00'],['uniform','Designer jacket + trouser','Structured workwear sets with a stronger site-ready appearance.','Heavy duty sets','#9cff00'],['vest','Safety vest','High-visibility PPE for logistics, construction and access control teams.','Visibility range','#9cff00']];
 function Button({children,to='/collections',secondary=false}){return <Link className={`ph-button ${secondary?'ph-secondary':''}`} to={to}>{children}</Link>}
 function Heading({eyebrow,children,description}){return <div className="ph-heading"><div><span className="ph-eyebrow">{eyebrow}</span><h2>{children}</h2></div><p>{description}</p></div>}
 function Ranges({items,numbered=false}){return <div className={`ph-ranges ${numbered?'':'ph-workwear-ranges'}`}>{items.map(([im,title,desc,label,color],i)=><article className="ph-range" key={im} style={{'--accent':color}}><div className="ph-range-image"><img src={!numbered&&im==='coverall'?'/images/home/workwear-coverall-original.png':art(im)} alt={title} loading="lazy"/>{numbered&&<span className="ph-number">0{i+1}</span>}</div><div className="ph-range-copy">{!numbered&&<span className="ph-eyebrow">{label}</span>}<h3>{title}</h3><p>{desc}</p><Link to={numbered && im === 'esd' ? '/collections?category=esd' : numbered ? '/collections?category=safety-shoes' : im === 'vest' ? '/collections?category=ppe' : '/collections?category=work-shoes'}>{numbered?label:'View range'} <ArrowRight size={12}/></Link></div></article>)}</div>}
@@ -53,9 +53,9 @@ export default function Home2(){
  <HomePromotions/>
  <section className="ph-section ph-categories"><Heading eyebrow="Shop by category" description="The homepage instantly guides customers into the main product families instead of feeling only like a brand presentation page.">Three clear paths<br/>for every buyer.</Heading><Link className="ph-view-all" to="/collections">View all →</Link><div className="ph-category-cards">{[
   ['category-executive','Executive safety shoes','Premium Style. Professional Protection.','#9cff00'],
-  ['category-sport','Sport style safety shoes','Lightweight Comfort. Dynamic Performance.','#ffcf00'],
-  ['category-esd','ESD safety shoes','Advanced Protection. Controlled Static Discharge.','#ff6b00'],
-  ['category-industrial','Industrial safety shoes','Heavy-Duty Protection. Maximum Durability.','#29aaff'],
+  ['category-sport','Sport style safety shoes','Lightweight Comfort. Dynamic Performance.','#9cff00'],
+  ['category-esd','ESD safety shoes','Advanced Protection. Controlled Static Discharge.','#9cff00'],
+  ['category-industrial','Industrial safety shoes','Heavy-Duty Protection. Maximum Durability.','#9cff00'],
  ].map(([im,title,tagline,color])=><Link className="ph-category-card" to="/collections" key={title} style={{'--accent':color}}><div className="ph-category-card-image"><img src={art(im)} alt={title} loading="lazy"/></div><div className="ph-category-card-copy"><h3>{title}</h3><p>{tagline}</p><span className="ph-category-card-link">Shop now <ArrowRight size={13}/></span></div></Link>)}</div></section>
  <HomeBanner banner={banners.banner1}/>
  <Banner/>

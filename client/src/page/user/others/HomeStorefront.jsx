@@ -72,7 +72,7 @@ function loadCategories() {
 const fallbackProductQuery = { limit: 1 };
 const PREVIEW_EMPTY_CATEGORIES = import.meta.env.DEV;
 
-export function HomeCategorySection({ eyebrow, title, description, match, shopLabel, accent }) {
+export function HomeCategorySection({ eyebrow, description, match, shopLabel, accent }) {
   const [category, setCategory] = useState({ status: 'loading' });
   useEffect(() => {
     let active = true;
@@ -95,8 +95,11 @@ export function HomeCategorySection({ eyebrow, title, description, match, shopLa
   const loading = category.status === 'loading' || (categoryId && feed.status === 'loading') || (needsFallback && fallback.status === 'loading');
   if (!loading && products.length === 0 && !PREVIEW_EMPTY_CATEGORIES) return null;
 
+  // The heading is the category's own name from the admin panel; `eyebrow` stands in until it loads.
+  const heading = category.item?.name || eyebrow;
+
   return <section className="ph-section ph-category-section" style={{ '--accent': accent }}>
-    <div className="ph-heading"><div><span className="ph-eyebrow">{eyebrow}</span><h2>{title}</h2></div><div className="ph-category-heading-side"><p>{description}</p><Link className="ph-category-shop" to={shopLink}>{shopLabel} <ArrowRight size={16} /></Link></div></div>
+    <div className="ph-heading"><div><h2>{heading}</h2></div><div className="ph-category-heading-side"><p>{description}</p><Link className="ph-category-shop" to={shopLink}>{shopLabel} <ArrowRight size={16} /></Link></div></div>
     {loading && <p className="ph-category-status" role="status">Loading products…</p>}
     {!loading && products.length > 0 && <ProductGrid products={products} />}
     {!loading && products.length === 0 && <p className="ph-category-status">New products are coming soon.</p>}

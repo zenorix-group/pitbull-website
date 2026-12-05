@@ -1,6 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {Link, useLocation} from 'react-router-dom';
-import {Search, User, Menu, X, ShoppingBag, Heart, ChevronDown} from 'lucide-react';
+import {Search, Menu, X, ShoppingBag, Heart, ChevronDown} from 'lucide-react';
 import {useDispatch,useSelector} from 'react-redux';
 import axios from 'axios';
 import {AnimatePresence, motion} from 'framer-motion';
@@ -83,7 +83,8 @@ export default function SiteNavbar(){
    </nav>
    <div className="site-navbar-actions">
     <Link className="site-navbar-icon" to="/collections" aria-label="Search products" onClick={close}><Search aria-hidden="true"/></Link>
-    <Link className="site-navbar-icon" to="/dashboard/profile" aria-label="Profile" onClick={close}><User aria-hidden="true"/></Link>
+    {/* Profile icon hidden for now; restore this line (and `User` in the lucide import) to bring it back.
+    <Link className="site-navbar-icon" to="/dashboard/profile" aria-label="Profile" onClick={close}><User aria-hidden="true"/></Link> */}
     <Link className="site-navbar-icon site-navbar-wishlist" to="/wishlist" aria-label={`Wishlist${wishlistCount?`, ${wishlistCount} saved ${wishlistCount===1?'product':'products'}`:''}`} onClick={close}><Heart aria-hidden="true"/>{wishlistCount>0&&<span className="site-navbar-cart-count" aria-hidden="true">{wishlistCount>99?'99+':wishlistCount}</span>}</Link>
     <Link className="site-navbar-icon site-navbar-cart" to={usePreviewCart?'/cart?preview=1':'/cart'} aria-label={`Cart${count?`, ${count} ${count===1?'item':'items'}`:''}`} onClick={close}><ShoppingBag aria-hidden="true"/>{count>0&&<span className="site-navbar-cart-count" aria-hidden="true">{count>99?'99+':count}</span>}</Link>
     <Link className="site-navbar-shop" to="/collections" onClick={close}>Shop now</Link>
