@@ -85,24 +85,15 @@ function ProtectedRoute({ element }) {
   return <Navigate to={`/login?${new URLSearchParams({ redirect })}`} replace />;
 }
 
-// Small components that conditionally render Navbar/Footer
-// depending on the current location.
+// Storefront pages always get the storefront navbar and footer, whoever is
+// signed in. The back office keeps its own chrome: StorefrontOnly already
+// leaves these out on /admin/* and /manager/*.
 function InnerNavFooter({ user }) {
-  const location = useLocation();
-  const isDedicatedStorefront = location.pathname === "/storefront";
-
-  // Keep the back office chrome separate, but show the storefront navigation
-  // when an admin previews the dedicated storefront route.
-  return user
-    ? ((user.role === "user" || isDedicatedStorefront) && <Navbar usercheck={true} />)
-    : <Navbar usercheck={false} />;
+  return <Navbar usercheck={Boolean(user)} />;
 }
 
-// Same rule as the navbar: an admin previewing /storefront sees the full storefront, footer included.
-function InnerFooter({ user }) {
-  const location = useLocation();
-  const isDedicatedStorefront = location.pathname === "/storefront";
-  return user ? ((user.role === "user" || isDedicatedStorefront) && <Footer />) : <Footer />;
+function InnerFooter() {
+  return <Footer />;
 }
 
 const NotFound = () => (
