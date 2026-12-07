@@ -23,23 +23,27 @@ const {
 } = require("../controllers/public/cartRecoveryController");
 
 const { orderTrackingLimiter } = require("../middleware/rateLimits");
+const { publicCache } = require("../middleware/publicCache");
+
+// Public, non-personal reads the CDN may cache briefly (see middleware/publicCache.js).
+const cached = publicCache();
 
 const router = express.Router();
 
-router.get("/banners", getBanners);
-router.get("/home-banner", getActiveHomeBanner);
-router.get("/home-banners", getAllHomeBanners);
+router.get("/banners", cached, getBanners);
+router.get("/home-banner", cached, getActiveHomeBanner);
+router.get("/home-banners", cached, getAllHomeBanners);
 
-router.get("/collections", getCategories);
-router.get("/catalog", getCatalog);
+router.get("/collections", cached, getCategories);
+router.get("/catalog", cached, getCatalog);
 router.post("/product-discovery", getProductDiscovery);
 
-router.get("/new-iphone", getIphone);
+router.get("/new-iphone", cached, getIphone);
 
-router.get('/faqs', getPublicFaqs);
-router.get('/promotions', getActivePromotions);
-router.get('/reviews', getStorefrontReviews);
-router.get("/markets", getMarkets);
+router.get('/faqs', cached, getPublicFaqs);
+router.get('/promotions', cached, getActivePromotions);
+router.get('/reviews', cached, getStorefrontReviews);
+router.get("/markets", cached, getMarkets);
 router.post("/checkout/quote", getCheckoutQuote);
 router.get("/checkout/recovery", getRecoveryAvailability);
 router.post("/checkout/recovery", saveCartReminder);
@@ -49,11 +53,11 @@ router.post("/checkout/recovery/unsubscribe", unsubscribe);
 
 // Public announcements. The marquee route must be registered before
 // /setting/:key, otherwise "/setting/marquee" is captured by getPublicSetting.
-router.get('/announcements', getActiveAnnouncements);
-router.get('/setting/marquee', getMarqueeAnnouncements);
+router.get('/announcements', cached, getActiveAnnouncements);
+router.get('/setting/marquee', cached, getMarqueeAnnouncements);
 
 // Public site settings (allow-listed keys only; see getPublicSetting)
-router.get('/setting/:key', getPublicSetting);
+router.get('/setting/:key', cached, getPublicSetting);
 
 // Customer and business enquiries from the PITBULL contact page.
 router.post("/enquiries", receiveEnquiryAttachment, createStoreEnquiry);

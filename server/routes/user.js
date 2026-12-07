@@ -78,6 +78,7 @@ const { getCategories } = require("../controllers/user/categoryController");
 
 const router = express.Router();
 const { requireAuth, optionalAuth } = require("../middleware/requireAuth");
+const { publicCache } = require("../middleware/publicCache");
 const { otpSendLimiter, otpSendPerEmailLimiter, otpVerifyLimiter } = require("../middleware/rateLimits");
 const { mergeShoppingLists } = require("../controllers/user/shoppingListsController");
 const { getCheckoutQuote } = require("../controllers/public/checkoutQuoteController");
@@ -106,8 +107,8 @@ router.post("/email-change/request", requireAuth, otpSendLimiter, otpSendPerEmai
 router.post("/email-change/confirm", requireAuth, otpVerifyLimiter, confirmEmailChange);
 
 // Products
-router.get("/products", getProducts);
-router.get("/product/:id", getProduct);
+router.get("/products", publicCache(), getProducts);
+router.get("/product/:id", publicCache(), getProduct);
 router.get("/product-quantity/:id", getAvailableQuantity);
 
 // Order

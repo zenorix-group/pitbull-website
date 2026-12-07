@@ -121,6 +121,18 @@ function catalogFilter(query, categories) {
   return conditions.length ? { ...filter, $and: conditions } : filter;
 }
 
+// Categories change rarely, so a warm server reuses them for 30 seconds instead of asking the database
+// on every catalog request. A failed load is not kept.
+const CATEGORY_TTL_MS = 30_000;
+let categoryCache = null;
+function loadCategories() {
+  if (categoryCache && Date.now() - categoryCache.at < CATEGORY_TTL_MS) return categoryCache.promise;
+  const promise = Category.find().select("name isActive").sort({ name: 1, _id: 1 }).maxTimeMS(5000).lean().exec();
+  categoryCache = { at: Date.now(), promise };
+  promise.catch(() => { if (categoryCache?.promise === promise) categoryCache = null; });
+  return promise;
+}
+
 async function getCatalog(req, res) {
   if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "The catalog is temporarily unavailable." });
   const query = req.query;
@@ -128,12 +140,15 @@ async function getCatalog(req, res) {
   const limit = positiveInteger(query.limit, 12, 48);
   const sort = typeof query.sort === "string" && Object.hasOwn(orders, query.sort) ? orders[query.sort] : orders.recommended;
   try {
-    const categories = await Category.find().select("name isActive").sort({ name: 1, _id: 1 }).maxTimeMS(5000).lean();
+    const categories = await loadCategories();
     const filter = catalogFilter(query, categories);
-    const total = await Product.countDocuments(filter).maxTimeMS(7000);
+    const findPage = page => Product.find(filter).select(fields).sort(sort).skip((page - 1) * limit).limit(limit).maxTimeMS(7000).lean();
+    // Count and fetch together: one database round trip instead of two.
+    const [total, firstTry] = await Promise.all([Product.countDocuments(filter).maxTimeMS(7000), findPage(requestedPage)]);
     const pages = Math.max(1, Math.ceil(total / limit));
     const page = Math.min(pages, requestedPage);
-    const rows = total ? await Product.find(filter).select(fields).sort(sort).skip((page - 1) * limit).limit(limit).maxTimeMS(7000).lean() : [];
+    // Only a page past the end needs a second query (the last page instead).
+    const rows = !total ? [] : page === requestedPage ? firstTry : await findPage(page);
     const byId = new Map(categories.map(category => [String(category._id), category.name]));
     const products = rows.map(product => ({
       ...product,
