@@ -18,8 +18,9 @@ export default function StoreFaqs() {
   }, [attempt]);
 
   return (
-    <main className="min-h-[65vh] bg-[#090b08] px-6 py-14 text-[#f5f7f2]">
-      <section className="mx-auto max-w-3xl space-y-6">
+    // Starts on the shared site column (index.css --site-gutter) like every other page; text keeps a narrow reading width.
+    <main className="min-h-[65vh] bg-[#090b08] px-[var(--site-gutter)] py-14 text-[#f5f7f2]">
+      <section className="max-w-3xl space-y-6">
         <h1 className="text-4xl font-bold">Frequently asked questions</h1>
         {!faqs && !error && <p role="status">Loading FAQs…</p>}
         {error && <div role="alert" className="space-y-3">

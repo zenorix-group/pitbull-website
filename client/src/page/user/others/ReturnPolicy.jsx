@@ -4,8 +4,9 @@ import { storeEmail } from "@/lib/storeContact";
 
 export default function ReturnPolicy() {
   return (
-    <main className="min-h-[65vh] bg-[#090b08] text-[#f5f7f2] px-6 py-14">
-      <article className="mx-auto max-w-3xl space-y-9 leading-relaxed">
+    // Starts on the shared site column (index.css --site-gutter) like every other page; text keeps a narrow reading width.
+    <main className="min-h-[65vh] bg-[#090b08] text-[#f5f7f2] px-[var(--site-gutter)] py-14">
+      <article className="max-w-3xl space-y-9 leading-relaxed">
         <h1 className="text-4xl font-bold">Shipping and returns</h1>
         <section id="shipping" className="scroll-mt-28 space-y-3">
           <h2 className="text-2xl font-semibold">Shipping and tracking</h2>
