@@ -4,6 +4,7 @@ import { config, configMultiPart } from '@/Common/configurations';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { homeBannerSlots } from '@/lib/homeBannerSlots';
+import { imageSizeGuide } from '@/lib/imageSizeGuide';
 
 const HomeBannerManager = () => {
   const [banners, setBanners] = useState({
@@ -168,6 +169,7 @@ const HomeBannerManager = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Upload Image(s)
               </label>
+              <p className="mb-2 text-xs text-gray-500">{imageSizeGuide.homeBanner}</p>
               <input
                 type="file"
                 accept="image/*"
@@ -200,7 +202,7 @@ const HomeBannerManager = () => {
         <ul className="text-sm text-blue-700 space-y-1">
           <li>Upload at least one image to publish a banner in its homepage slot.</li>
           <li>Shoppers can scroll through multiple images in the same slot.</li>
-          <li>Use images around 1600 × 699 pixels.</li>
+          <li>{imageSizeGuide.homeBanner}</li>
         </ul>
       </div>
     </div>

@@ -2,9 +2,9 @@
 .ph-home .ph-review-row {
   --review-gap: 29px;
   --review-bottom: 12px;
+  --review-cols: 3;
   position: relative;
-  max-width: 1387px;
-  margin: 40px auto 0;
+  margin: 40px 0 0;
 }
 .ph-home .ph-reviews {
   width: 100%;
@@ -13,15 +13,17 @@
   align-items: stretch;
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: min(443px, 100%);
+  /* Exactly --review-cols cards fill the content column; more reviews scroll. */
+  grid-auto-columns: calc((100% - (var(--review-cols) - 1) * var(--review-gap)) / var(--review-cols));
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scrollbar-color: #7aa43b #191d1b;
+  /* The arrows and dots below do the sliding; swiping still scrolls on touch screens. */
+  scrollbar-width: none;
   padding-bottom: var(--review-bottom);
 }
-.ph-home .ph-reviews article,
-.ph-home .ph-review-row::after {
+.ph-home .ph-reviews::-webkit-scrollbar { display: none; }
+.ph-home .ph-reviews article {
   border: 1px solid #333638;
   border-radius: 30px;
   background: #1a1c1d;
@@ -107,17 +109,67 @@
   font: 400 17px/22px Inter, sans-serif;
   color: #c5c9ac;
 }
-@media(min-width:1520px) {
-  .ph-home .ph-review-row::after {
-    content: '';
-    position: absolute;
-    inset: 0 auto var(--review-bottom) calc(100% + var(--review-gap));
-    width: 443px;
-    pointer-events: none;
-  }
+/* Slider: small arrows and dots under the cards. */
+.ph-home .ph-reviews.is-next article { animation: ph-review-in-next .45s ease both; }
+.ph-home .ph-reviews.is-prev article { animation: ph-review-in-prev .45s ease both; }
+@keyframes ph-review-in-next { from { opacity: 0; transform: translateX(36px); } }
+@keyframes ph-review-in-prev { from { opacity: 0; transform: translateX(-36px); } }
+.ph-home .ph-review-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+.ph-home .ph-review-controls > button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #333638;
+  border-radius: 50%;
+  background: #1a1c1d;
+  color: #e3e2e2;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.ph-home .ph-review-controls > button:hover {
+  border-color: #a6ff00;
+  color: #a6ff00;
+}
+.ph-home .ph-review-dots {
+  display: flex;
+  gap: 8px;
+}
+.ph-home .ph-review-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #3a3d3f;
+  cursor: pointer;
+  transition: width .25s, background .25s;
+}
+.ph-home .ph-review-dots button[aria-current="true"] {
+  width: 24px;
+  background: #a6ff00;
+}
+.ph-home .ph-review-controls button:focus-visible {
+  outline: 2px solid #a6ff00;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-home .ph-reviews article { animation: none !important; }
+}
+@media(max-width:1199px) {
+  .ph-home .ph-review-row { --review-cols: 2; }
+}
+@media(max-width:699px) {
+  .ph-home .ph-review-row { --review-cols: 1; --review-gap: 18px; }
 }
 @media(max-width:480px) {
-  .ph-home .ph-reviews { grid-auto-columns: min(86vw, 443px); gap: 18px; }
   .ph-home .ph-reviews article { padding: 28px; min-height: 440px; border-radius: 28px; }
   .ph-home .ph-reviews blockquote { margin: 32px 0; font-size: 17px; line-height: 26px; }
   .ph-home .ph-review-person { gap: 15px; padding-top: 25px; }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { commonRequest, URL } from "@/Common/api";
 import { getImageUrl } from "@/Common/functions";
+import { imageSizeGuide } from "@/lib/imageSizeGuide";
 import { 
   Settings as SettingsIcon, 
   Save, 
@@ -308,6 +309,7 @@ const Settings = () => {
           <div>
             <h2 className="text-lg font-bold text-gray-900">Promotional Offers Table</h2>
             <p className="text-xs text-gray-500">Manage all popup offer slides in a table view. Click the Eye icon to view live preview.</p>
+            <p className="mt-1 text-xs font-semibold text-gray-700">Banner image: {imageSizeGuide.popupOffer}</p>
           </div>
           <button
             type="button"

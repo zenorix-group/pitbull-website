@@ -10,7 +10,7 @@ body:has(.ph-home) .pitbull-footer-cta h2 {
   font-size: 67.86px;
   font-weight: 700;
 }
-.ph-home .ph-hero h1 { width: max-content; max-width: 93vw; }
+.ph-home .ph-hero h1 { width: max-content; max-width: calc(93 * var(--vw)); }
 
 /* Preserve existing subheading sizes until the requested size is supplied. */
 .ph-home h3,
@@ -29,10 +29,10 @@ body:has(.ph-home) .pitbull-footer-brand > span {
   .ph-home .ph-hero h1,
   .ph-home .ph-red-banner-content h2,
   body:has(.ph-home) .pitbull-footer-cta h2 {
-    font-size: clamp(28px, 5vw, 67.86px);
+    font-size: clamp(28px, calc(5 * var(--vw)), 67.86px);
   }
 }
-.ph-home .ph-red-banner-content h2 { font-size: min(4.4881vw, 67.86px); }
+.ph-home .ph-red-banner-content h2 { font-size: min(calc(4.4881 * var(--vw)), 67.86px); }
 body:has(.ph-home) .pitbull-footer-columns h3,
 body:has(.ph-home) .pitbull-footer-columns a,
 body:has(.ph-home) .pitbull-footer-brand > span,
@@ -40,5 +40,5 @@ body:has(.ph-home) .pitbull-footer-brand p {
   font-size: 16.54px;
 }
 @media(max-width:700px) {
-  .ph-home .ph-hero h1 { font-size: clamp(23px, 6vw, 42px); max-width: 100%; }
+  .ph-home .ph-hero h1 { font-size: clamp(23px, calc(6 * var(--vw)), 42px); max-width: 100%; }
 }

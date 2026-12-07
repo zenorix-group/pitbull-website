@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Storefront layout system.
+   Content sits in one centred column: 1440px wide at 1920 (240px each side),
+   with a 4.1667% side margin on smaller screens. --vw is 1vw that stops growing
+   once the column is capped, so vw-sized type keeps the same ratio to it. */
+:root {
+  --site-max: 1440px;
+  --site-gutter: max(4.1667%, calc((100% - var(--site-max)) / 2));
+  --vw: min(1vw, calc(var(--site-max) / 91.6667));
+}
+
 /* Add this to your global CSS file or within your component's styles */
 
 /* Add this to your global CSS file or within your component's styles */

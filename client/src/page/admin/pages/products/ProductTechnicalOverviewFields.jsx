@@ -1,6 +1,7 @@
 import React from "react";
 import { getImageUrl } from "@/Common/functions";
 import { URL as API_URL } from "@common/api";
+import { imageSizeGuide } from "@/lib/imageSizeGuide";
 
 const TECHNICAL_OVERVIEW_FIELDS = [
   ["safetyStandard", "Safety standard", "EN ISO 20345:2022"],
@@ -32,6 +33,7 @@ const ProductTechnicalOverviewFields = ({ value, onChange, imageFile, onImageCha
           <div>
             <p className="admin-label">Technical overview image</p>
             <p className="mt-1 text-xs text-[#8d9789]">Optional image shown in the technical specification card.</p>
+            <p className="mt-1 max-w-xl text-xs font-semibold text-[#c4c6aa]">{imageSizeGuide.technical}</p>
           </div>
           <label className="inline-flex cursor-pointer items-center rounded-full bg-[#a3ff12] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#10140b]">
             {previewUrl ? "Replace image" : "Add image"}

@@ -15,6 +15,7 @@ import ProductClassificationFields from "./ProductClassificationFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
 import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
 import "./add-product.css";
+import { imageSizeGuide } from "@/lib/imageSizeGuide";
 
 function FieldBadge({ required }) {
   return (
@@ -428,6 +429,7 @@ const AddProducts = () => {
             </div>
             <p id="add-product-images-help" className="mb-3 mt-2 text-[#495347]">
               Add at least one image. Select several at once or add them in batches. The first image is the cover by default.
+              <span className="mt-1 block text-xs font-semibold">{imageSizeGuide.product}</span>
             </p>
             <CustomFileInput onChange={setImages} showCover describedBy="add-product-images-help" />
           </div>

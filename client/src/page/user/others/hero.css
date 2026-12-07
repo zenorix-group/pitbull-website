@@ -12,89 +12,89 @@
 }
 .ph-home .ph-hero-bottom {
   display: block;
-  left: 3.3069%;
-  right: 4.1667%;
+  left: var(--site-gutter);
+  right: var(--site-gutter);
   bottom: 9.561%;
 }
 .ph-home .ph-hero-copy { width: 50.5%; max-width: none; }
 .ph-home .ph-hero h1 {
   font-family: Roboto, Arial, sans-serif;
-  font-size: 4.2328vw;
+  font-size: calc(4.2328 * var(--vw));
   font-weight: 800;
   line-height: .95;
   letter-spacing: -.05em;
-  margin: 0 0 1.0582vw;
+  margin: 0 0 calc(1.0582 * var(--vw));
   white-space: nowrap;
 }
 .ph-home .ph-hero p {
   font-family: Manrope, Arial, sans-serif;
-  font-size: 1.1905vw;
+  font-size: calc(1.1905 * var(--vw));
   font-weight: 500;
   line-height: 1.6;
-  max-width: 44vw;
+  max-width: calc(44 * var(--vw));
   margin: 0;
   color: #d0d0ce;
 }
-.ph-home .ph-hero .ph-actions { gap: .9921vw; margin-top: .9921vw; }
+.ph-home .ph-hero .ph-actions { gap: calc(.9921 * var(--vw)); margin-top: calc(.9921 * var(--vw)); }
 .ph-home .ph-hero .ph-button {
-  min-height: 3.1746vw;
-  padding: .7937vw 1.7196vw;
-  font-size: .8598vw;
+  min-height: calc(3.1746 * var(--vw));
+  padding: calc(.7937 * var(--vw)) calc(1.7196 * var(--vw));
+  font-size: calc(.8598 * var(--vw));
   letter-spacing: .045em;
   font-weight: 800;
   line-height: 1;
-  gap: .3307vw;
+  gap: calc(.3307 * var(--vw));
 }
-.ph-home .ph-hero .ph-button svg { width: .9921vw; height: .9921vw; }
+.ph-home .ph-hero .ph-button svg { width: calc(.9921 * var(--vw)); height: calc(.9921 * var(--vw)); }
 .ph-home .ph-hero .ph-secondary { background: #ffffff06; border-color: #ffffff35; }
 .ph-home .ph-stats {
   position: absolute;
   right: 0;
   bottom: 0;
   width: 48.7857%;
-  gap: .9921vw;
+  gap: calc(.9921 * var(--vw));
   margin: 0;
 }
 .ph-home .ph-stats > div {
   min-width: 0;
-  height: 7.3413vw;
+  height: calc(7.3413 * var(--vw));
   border: 1px solid #ffffff26;
   background: #ffffff0b;
-  border-radius: 1.3228vw;
-  padding: 1.2566vw 1.3889vw;
+  border-radius: calc(1.3228 * var(--vw));
+  padding: calc(1.2566 * var(--vw)) calc(1.3889 * var(--vw));
 }
 .ph-home .ph-stats strong {
   font-family: Roboto, Arial, sans-serif;
-  font-size: 2.6455vw;
+  font-size: calc(2.6455 * var(--vw));
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -.06em;
 }
 .ph-home .ph-stats span {
-  margin-top: .6614vw;
+  margin-top: calc(.6614 * var(--vw));
   color: #b6b7b5;
-  font-size: .7937vw;
+  font-size: calc(.7937 * var(--vw));
   letter-spacing: .08em;
   font-weight: 800;
   white-space: nowrap;
 }
 .ph-home .ph-nav {
-  top: 2.3148vw;
-  left: 4.1667%;
-  right: 4.1667%;
+  top: calc(2.3148 * var(--vw));
+  left: var(--site-gutter);
+  right: var(--site-gutter);
   min-height: 0;
-  height: 4.8942vw;
-  padding: .7937vw 1.5873vw;
-  gap: 1.5873vw;
+  height: calc(4.8942 * var(--vw));
+  padding: calc(.7937 * var(--vw)) calc(1.5873 * var(--vw));
+  gap: calc(1.5873 * var(--vw));
   background: linear-gradient(100deg,#080b09ed,#212422e8);
 }
-.ph-home .ph-nav > a > img { width: 10.8466vw; min-width: 0; }
-.ph-home .ph-nav nav { display: flex; gap: 1.9841vw; margin-left: auto; margin-right: auto; transform: translateX(2.3vw); }
-.ph-home .ph-nav nav a { font-size: .8598vw; letter-spacing: .09em; white-space: nowrap; }
-.ph-home .ph-nav > div { gap: .6614vw; }
-.ph-home .ph-nav-icon { width: 2.9762vw; height: 2.9762vw; }
-.ph-home .ph-nav-icon svg { width: 1.0582vw; height: 1.0582vw; }
-.ph-home .ph-nav-shop { padding: 1.0582vw 1.7196vw; font-size: .8598vw; line-height: 1; }
+.ph-home .ph-nav > a > img { width: calc(10.8466 * var(--vw)); min-width: 0; }
+.ph-home .ph-nav nav { display: flex; gap: calc(1.9841 * var(--vw)); margin-left: auto; margin-right: auto; transform: translateX(calc(2.3 * var(--vw))); }
+.ph-home .ph-nav nav a { font-size: calc(.8598 * var(--vw)); letter-spacing: .09em; white-space: nowrap; }
+.ph-home .ph-nav > div { gap: calc(.6614 * var(--vw)); }
+.ph-home .ph-nav-icon { width: calc(2.9762 * var(--vw)); height: calc(2.9762 * var(--vw)); }
+.ph-home .ph-nav-icon svg { width: calc(1.0582 * var(--vw)); height: calc(1.0582 * var(--vw)); }
+.ph-home .ph-nav-shop { padding: calc(1.0582 * var(--vw)) calc(1.7196 * var(--vw)); font-size: calc(.8598 * var(--vw)); line-height: 1; }
 .ph-home .ph-menu { display: none; }
 .ph-home .ph-strip {
   position: relative;
@@ -109,9 +109,9 @@
   opacity: .35;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23noise)' opacity='.8' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }
-.ph-home .ph-strip > a { position: relative; padding: 1.5873vw 6.9444vw; border-color: #ffffff60; color: white; }
-.ph-home .ph-strip strong { font-family: Roboto,Arial,sans-serif; font-size: .9259vw; font-weight: 800; line-height: 1.25; letter-spacing: -.04em; }
-.ph-home .ph-strip span { margin-top: .3307vw; color: white; font-size: .7275vw; font-weight: 600; white-space: nowrap; }
+.ph-home .ph-strip > a { position: relative; padding: calc(1.5873 * var(--vw)) calc(6.9444 * var(--vw)); border-color: #ffffff60; color: white; }
+.ph-home .ph-strip strong { font-family: Roboto,Arial,sans-serif; font-size: calc(.9259 * var(--vw)); font-weight: 800; line-height: 1.25; letter-spacing: -.04em; }
+.ph-home .ph-strip span { margin-top: calc(.3307 * var(--vw)); color: white; font-size: calc(.7275 * var(--vw)); font-weight: 600; white-space: nowrap; }
 
 /* Use the supplied Figma export directly, including its exact grain and colors.
    The three semantic links remain accessible across the exported columns. */
@@ -151,7 +151,7 @@
   .ph-home .ph-menu { display: block; }
   .ph-home .ph-hero-bottom { left: 6%; right: 6%; bottom: 40px; }
   .ph-home .ph-hero-copy { width: 100%; }
-  .ph-home .ph-hero h1 { font-size: clamp(29px,7.2vw,48px); line-height: 1.02; margin-bottom: 20px; }
+  .ph-home .ph-hero h1 { font-size: clamp(29px,calc(7.2 * var(--vw)),48px); line-height: 1.02; margin-bottom: 20px; }
   .ph-home .ph-hero p { font-size: 13px; max-width: 100%; line-height: 1.65; }
   .ph-home .ph-hero .ph-actions { gap: 10px; margin-top: 22px; flex-wrap: wrap; }
   .ph-home .ph-hero .ph-button { font-size: 10px; padding: 15px 17px; min-height: 43px; }

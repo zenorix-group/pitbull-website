@@ -12,6 +12,7 @@ import { getCategories } from "../../../../redux/actions/admin/categoriesAction"
 import { URL } from "@common/api";
 import { getImageUrl } from "@/Common/functions";
 import toast from "react-hot-toast";
+import { imageSizeGuide } from "@/lib/imageSizeGuide";
 
 const EditStock = () => {
   const dispatch = useDispatch();
@@ -258,7 +259,8 @@ const EditStock = () => {
           <div className="lg:w-4/6 lg:mr-5">
             <div className="admin-div lg:flex gap-5">
               <div className="lg:w-1/3 mb-3 lg:mb-0">
-                <h1 className="font-bold mb-3">Product Thumbnail</h1>
+                <h1 className="font-bold mb-1">Product Thumbnail</h1>
+                <p className="mb-3 text-xs text-[#495347]">{imageSizeGuide.product}</p>
                 {fetchedData.imageURL ? (
                   <div className="bg-gray-100 py-5 rounded-lg text-center border-dashed border-2">
                     <div className="h-56">

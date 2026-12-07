@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 import { AiOutlineClose } from "react-icons/ai";
+import { imageSizeGuide } from "@/lib/imageSizeGuide";
 
 export function canAddCategory(user) {
   return !user?.preview && (
@@ -83,7 +84,7 @@ export default function CategoryForm({ category, onSave, onCancel, readOnly = fa
           onChange={chooseImage}
           disabled={saving}
         />
-        <p id={`${id}-image-help`} className="mt-1 text-xs text-[#495347]">JPEG, PNG or WebP up to 5 MB.</p>
+        <p id={`${id}-image-help`} className="mt-1 text-xs text-[#495347]">JPEG, PNG or WebP up to 5 MB. {imageSizeGuide.category}</p>
         {imageError && <p role="alert" className="mt-1 text-[#a53030]">{imageError}</p>}
         {(previewUrl || category?.imageSrc) && (
           <div className="relative mt-2 inline-block">

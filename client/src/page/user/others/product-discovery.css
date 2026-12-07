@@ -5,7 +5,7 @@
 }
 
 .pitbull-discovery-rail {
-  padding-block: clamp(32px, 5vw, 72px);
+  padding-block: clamp(32px, calc(5 * var(--vw)), 72px);
 }
 
 .pitbull-discovery-rail header {
@@ -17,7 +17,7 @@
 }
 
 .pitbull-discovery-rail h2 {
-  font-size: clamp(1.55rem, 3vw, 2.5rem);
+  font-size: clamp(1.55rem, calc(3 * var(--vw)), 2.5rem);
   font-weight: 700;
 }
 
@@ -30,7 +30,7 @@
 .pitbull-discovery-products {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 2vw, 24px);
+  gap: clamp(10px, calc(2 * var(--vw)), 24px);
 }
 
 .pitbull-discovery-card {

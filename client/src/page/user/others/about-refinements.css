@@ -7,11 +7,11 @@
   padding: clamp(100px, 14vh, 160px) 0 clamp(24px, 5vh, 50px);
 }
 .pb-about .pb-about-hero h1 {
-  font-size: clamp(38px, min(9.1vw, 13vh), 140px);
+  font-size: clamp(38px, min(calc(9.1 * var(--vw)), 13vh), 140px);
   margin: 24px 0 28px;
 }
 .pb-about .pb-about-hero p {
-  font-size: clamp(14px, min(1.45vw, 2.15vh), 22px);
+  font-size: clamp(14px, min(calc(1.45 * var(--vw)), 2.15vh), 22px);
   line-height: 1.5;
 }
 .pb-about .pb-about-hero .pb-about-actions {
@@ -22,7 +22,7 @@
   padding: 14px 28px;
 }
 @media(max-width:600px) {
-  .pb-about .pb-about-hero h1 { font-size: clamp(30px, 8.5vw, 44px); }
+  .pb-about .pb-about-hero h1 { font-size: clamp(30px, calc(8.5 * var(--vw)), 44px); }
   .pb-about .pb-about-hero .pb-about-actions { gap: 10px; }
   .pb-about .pb-about-hero .pb-about-button { padding: 12px 18px; font-size: 11px; }
 }

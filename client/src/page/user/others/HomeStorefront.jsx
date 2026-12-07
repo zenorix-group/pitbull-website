@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Heart, ShoppingBag } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, ShoppingBag } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -215,15 +215,25 @@ const featuredTestimonials = [
 ];
 
 export function HomeReviews() {
+  // The slider rotates the cards, so it moves even when every testimonial is already on screen.
+  const [slide, setSlide] = useState({ start: 0, direction: 'next', turn: 0 });
+  const reviewsRef = useRef(null);
+  const count = featuredTestimonials.length;
+  const ordered = featuredTestimonials.map((_, index) => featuredTestimonials[(slide.start + index) % count]);
+  const goTo = (start, direction) => {
+    setSlide(current => ({ start: (start + count) % count, direction, turn: current.turn + 1 }));
+    reviewsRef.current?.scrollTo({ left: 0 });
+  };
+
   return (
     <section className="ph-section ph-testimonials" id="testimonials" aria-labelledby="ph-testimonials-title">
       <span className="ph-eyebrow">Field tested</span>
       <h2 id="ph-testimonials-title">Built for the job. Trusted<br /><em>in the field</em>.</h2>
       <p>Real workers. Real environments. Real protection.</p>
       <div className="ph-review-row">
-        <div className="ph-reviews" tabIndex={0} role="group" aria-label="Featured testimonials">
-          {featuredTestimonials.map(review => (
-            <article key={review.name}>
+        <div ref={reviewsRef} className={`ph-reviews is-${slide.direction}`} tabIndex={0} role="group" aria-label="Featured testimonials" aria-live="polite">
+          {ordered.map(review => (
+            <article key={`${review.name}-${slide.turn}`}>
               <div className="ph-review-card-top">
                 <span className="ph-review-rating" role="img" aria-label="5 out of 5 stars">
                   {[1, 2, 3, 4, 5].map(star => <span key={star} aria-hidden="true" />)}
@@ -241,6 +251,27 @@ export function HomeReviews() {
             </article>
           ))}
         </div>
+        {count > 1 && (
+          <div className="ph-review-controls">
+            <button type="button" aria-label="Previous testimonial" onClick={() => goTo(slide.start - 1, 'prev')}>
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <div className="ph-review-dots">
+              {featuredTestimonials.map((review, index) => (
+                <button
+                  type="button"
+                  key={review.name}
+                  aria-label={`Show testimonial ${index + 1}`}
+                  aria-current={index === slide.start}
+                  onClick={() => goTo(index, index < slide.start ? 'prev' : 'next')}
+                />
+              ))}
+            </div>
+            <button type="button" aria-label="Next testimonial" onClick={() => goTo(slide.start + 1, 'next')}>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
