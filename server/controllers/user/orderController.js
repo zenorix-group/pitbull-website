@@ -99,7 +99,7 @@ const cancelOrder = async (req, res) => {
 
     const orderDetails = await Order.findOne(find).populate("products.productId").populate("user", "email firstName lastName");
     if (!orderDetails) return res.status(404).json({ error: "Order not found." });
-    if (orderDetails.currency && orderDetails.currency !== "INR") {
+    if (orderDetails.currency && orderDetails.currency !== "AED") {
       return res.status(409).json({ error: "Contact store support to cancel this order and arrange a refund in the original currency." });
     }
 

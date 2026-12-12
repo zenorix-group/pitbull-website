@@ -17,7 +17,7 @@ const ProductCards = ({ data }) => {
       <p className="text-orange-800 font-bold my-1 md:my-2 text-sm md:text-base">New</p>
       {/* reduce title size a bit on mobile */}
       <h1 className="text-xl md:text-2xl font-bold my-1 md:my-2 w-44 md:w-56 line-clamp-1">{data.name}</h1>
-      <h2 className="my-1 md:my-2 text-sm md:text-base">From ₹{Number(data.price).toLocaleString()}</h2>
+      <h2 className="my-1 md:my-2 text-sm md:text-base">From ⃃ {Number(data.price).toLocaleString()}</h2>
       <Link
         className="btn-blue-no-pad px-2 md:px-3 lg:px-12 py-1 text-white text-sm md:text-base"
         to="/login"

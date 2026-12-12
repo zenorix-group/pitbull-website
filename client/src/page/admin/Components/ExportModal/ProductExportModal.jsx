@@ -132,9 +132,9 @@ const ProductExportModal = ({ toggleExportModal }) => {
       <div className="mt-4 bg-gray-50 border border-gray-200 rounded-md p-3">
         <p className="text-xs text-gray-600 font-medium mb-1">Included fields:</p>
         <p className="text-xs text-gray-500 leading-relaxed">
-          Product ID, Name, Category, Description, Status, Price, MRP, Cost Price,
-          Offer %, Stock, GST %, HSN Code, Batch No, Expiry Date, Rating, Reviews,
-          Active status, Variants/Attributes, Image count, Created At, Updated At
+          Every product page field: details, pricing, stock, image links, technical
+          overview, feature points, colours, sizes, safety badges, application,
+          industries and FAQs. Edit the file and import it to update the products.
         </p>
       </div>
 

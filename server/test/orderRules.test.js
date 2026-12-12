@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
 const {
-  canTransition, normalizeStatus, statusFilterValues, customerCanCancel, sourcesFor, roundMoney,
+  canTransition, canMarkReturned, normalizeStatus, statusFilterValues, customerCanCancel, sourcesFor, roundMoney,
 } = require("../util/orderStatus");
 const { parseManualOrderInput } = require("../util/manualOrder");
 const { deliveryTotals, CheckoutError } = require("../util/storeMarkets");
@@ -28,6 +28,13 @@ test("admin status transitions follow the order workflow", () => {
   assert.ok(!canTransition("returned", "delivered"));
   assert.ok(canTransition("pickup completed", "returned"));
   assert.deepEqual(sourcesFor("returned"), ["pickup completed"]);
+});
+
+test("a confirmed order can be delivered or returned from the order screen", () => {
+  assert.ok(canTransition("processing", "delivered"));
+  assert.ok(canMarkReturned("processing"));
+  assert.ok(canMarkReturned("delivered"));
+  assert.ok(!canMarkReturned("pending"));
 });
 
 test("both spellings of canceled are matched", () => {

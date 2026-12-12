@@ -141,7 +141,7 @@ const FilterArray = ({ list, handleClick }) => {
             }
           }}
         >
-          {status.charAt(0).toUpperCase() + status.slice(1)}
+          {status === "processing" ? "Confirmed" : status.charAt(0).toUpperCase() + status.slice(1)}
         </p>
         ))}
       </div>

@@ -95,7 +95,7 @@ const CartProductRow = ({ item, toggleProductConfirm }) => {
             {/* Coupon discount details */}
             {item.discount > 0 && (
               <div className="mt-1.5 flex items-center gap-1.5 text-xs text-green-600 font-semibold bg-green-50 border border-green-200 rounded px-2 py-0.5 w-fit">
-                <span>Voucher "{item.appliedCouponCode}" Applied: -₹{item.discount}</span>
+                <span>Voucher "{item.appliedCouponCode}" Applied: -⃃ {item.discount}</span>
               </div>
             )}
 
@@ -122,13 +122,13 @@ const CartProductRow = ({ item, toggleProductConfirm }) => {
         <div className="flex flex-col items-end justify-between min-w-[72px]">
           <div className="text-right">
             <div className="font-medium">
-              ₹{priceNum.toLocaleString()}
+              ⃃ {priceNum.toLocaleString()}
               {hasStrike ? (
-                <span className="text-xs text-gray-500 line-through ml-2">₹{strikeNum.toLocaleString()}</span>
+                <span className="text-xs text-gray-500 line-through ml-2">⃃ {strikeNum.toLocaleString()}</span>
               ) : null}
             </div>
             <div className="text-sm text-gray-500">
-              Total: <span className="font-medium text-black">₹{Number(priceNum * item.quantity).toLocaleString()}</span>
+              Total: <span className="font-medium text-black">⃃ {Number(priceNum * item.quantity).toLocaleString()}</span>
             </div>
           </div>
 

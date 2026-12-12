@@ -32,7 +32,7 @@ const generateExcel = async (req, res) => {
     orders.map((item) => {
       const productsDetails = item.products
         .map((product) => {
-          return `${product.productId.name} (${product.quantity} units, ₹${product.price} each)`;
+          return `${product.productId.name} (${product.quantity} units, AED ${product.price} each)`;
         })
         .join("\n");
 

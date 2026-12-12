@@ -22,10 +22,10 @@ const SortButton = ({ sort, handleClick, filters = {} }) => {
       { value: "haircare", label: "Hair Care" }
     ],
     priceRanges: [
-      { value: "Under 2500", label: "Under ₹2,500" },
-      { value: "2500-5000", label: "₹2,500 - ₹5,000" },
-      { value: "5000-10000", label: "₹5,000 - ₹10,000" },
-      { value: "Above 10000", label: "Above ₹10,000" }
+      { value: "Under 2500", label: "Under ⃃ 2,500" },
+      { value: "2500-5000", label: "⃃ 2,500 - ⃃ 5,000" },
+      { value: "5000-10000", label: "⃃ 5,000 - ⃃ 10,000" },
+      { value: "Above 10000", label: "Above ⃃ 10,000" }
     ],
     availability: [
       { value: "in-stock", label: "In Stock" },

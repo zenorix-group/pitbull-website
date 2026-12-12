@@ -117,7 +117,7 @@ const FirstOrderPromo = () => {
 
         {/* Promo Description */}
         <p className="text-gray-500 text-sm mb-4 leading-relaxed font-sans">
-          Unlock a special welcome gift of <span className="font-extrabold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{coupon.type === "percentage" ? `${coupon.value}%` : `₹${coupon.value}`} OFF</span> on your order subtotal.
+          Unlock a special welcome gift of <span className="font-extrabold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{coupon.type === "percentage" ? `${coupon.value}%` : `⃃ ${coupon.value}`} OFF</span> on your order subtotal.
         </p>
 
         {/* Coupon code wrapper */}
@@ -135,7 +135,7 @@ const FirstOrderPromo = () => {
         <button
           onClick={handleApply}
           disabled={applying}
-          className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-sans"
+          className="pb-btn w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-sans"
         >
           {applying ? (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

@@ -2,9 +2,14 @@ const mongoose = require("mongoose");
 const ExcelJS = require("exceljs");
 const Product = require("../../model/productModel");
 const Category = require("../../model/categoryModel");
+const { buildProductImportTemplate } = require("../../util/productImportTemplate");
+const {
+  SAFETY_BADGES, APPLICATIONS, INDUSTRIES, STATUSES, FEATURE_POINT_COUNT, TECHNICAL_LABELS,
+} = require("../../constants/productImportColumns");
 
 const normalizeHeader = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 const cellText = (cell) => {
+  if (cell?.value instanceof Date) return cell.value.toISOString().slice(0, 10);
   if (cell?.text !== undefined && cell.text !== "") return String(cell.text).trim();
   const value = cell?.value;
   if (value && typeof value === "object" && "text" in value) return String(value.text).trim();
@@ -17,6 +22,41 @@ const toNumber = (value, label, { optional = false, min = 0, max = Number.MAX_SA
   return number;
 };
 
+const splitList = (value, separator = /[,\n]/) => value.split(separator).map((item) => item.trim()).filter(Boolean);
+
+// Match values to the allowed spelling, ignoring case.
+const pickOptions = (value, allowed, label) => splitList(value).map((item) => {
+  const match = allowed.find((option) => option.toLowerCase() === item.toLowerCase());
+  if (!match) throw new Error(`${label} "${item}" is not one of: ${allowed.join(", ")}`);
+  return match;
+});
+
+// Colour and size are stored as attributes, the same way the product page saves them.
+// A value the product already has keeps its stock and image settings.
+const mergeOptions = (attributes, groups) => groups.reduce((current, { name, aliases, values }) => {
+  const isOption = (attribute) => aliases.includes(String(attribute?.name || "").trim().toLowerCase());
+  const saved = current.filter(isOption);
+  return [
+    ...current.filter((attribute) => !isOption(attribute)),
+    ...values.map((value) => saved.find((attribute) => attribute.value === value)
+      || { name, value, quantity: 0, isHighlight: true, imageIndex: 1 }),
+  ];
+}, attributes);
+
+const downloadImportTemplate = async (_req, res) => {
+  try {
+    const categories = await Category.find({}).select("name").sort({ name: 1 }).lean();
+    const workbook = buildProductImportTemplate(categories.map((category) => category.name));
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="pitbull-product-import-template.xlsx"');
+    await workbook.xlsx.write(res);
+    return res.end();
+  } catch (error) {
+    console.error("Product import template failed:", error.message);
+    return res.status(500).json({ error: "Could not create the template. Please try again." });
+  }
+};
+
 const importProducts = async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Choose a CSV or Excel file to import" });
 
@@ -25,7 +65,8 @@ const importProducts = async (req, res) => {
     const extension = require("path").extname(req.file.originalname).toLowerCase();
     if (extension === ".csv") {
       const { Readable } = require("stream");
-      await workbook.csv.read(Readable.from([req.file.buffer.toString("utf8")]));
+      // Keep CSV cells as typed, so dates and codes are not converted.
+      await workbook.csv.read(Readable.from([req.file.buffer.toString("utf8").replace(/^\uFEFF/, "")]), { map: (value) => value });
     } else {
       await workbook.xlsx.load(req.file.buffer);
     }
@@ -50,6 +91,7 @@ const importProducts = async (req, res) => {
     const errors = [];
     let failed = 0;
     const seenSkus = new Set();
+    const seenIds = new Set();
     let created = 0;
     let updated = 0;
     for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber += 1) {
@@ -59,11 +101,20 @@ const importProducts = async (req, res) => {
       if (Object.values(values).every((value) => !value)) continue;
 
       try {
+        // An exported row is matched by its Product ID; a new one by SKU.
+        const productId = read(row, "Product ID");
         const sku = read(row, "sku").toUpperCase();
-        if (!sku) throw new Error("SKU is required");
+        if (!sku && !productId) throw new Error("SKU is required");
         if (sku.length > 80) throw new Error("SKU must be 80 characters or fewer");
-        if (seenSkus.has(sku)) throw new Error("SKU appears more than once in this file");
-        seenSkus.add(sku);
+        if (sku && seenSkus.has(sku)) throw new Error("SKU appears more than once in this file");
+        if (productId && seenIds.has(productId)) throw new Error("Product ID appears more than once in this file");
+        if (sku) seenSkus.add(sku);
+        if (productId) seenIds.add(productId);
+
+        const filter = productId ? { _id: productId } : { sku };
+        if (productId && !mongoose.Types.ObjectId.isValid(productId)) throw new Error("Product ID is not valid");
+        const existing = await Product.findOne(filter).select("_id attributes safetyBadges application industries").lean();
+        if (productId && !existing) throw new Error("No product has this Product ID. Clear it to add the row as a new product.");
 
         const name = read(row, "name");
         const description = read(row, "description", "shortDescription");
@@ -81,21 +132,24 @@ const importProducts = async (req, res) => {
         }
         if (!category) throw new Error(`Category not found: ${categoryValue}`);
 
-        const status = read(row, "status") || "draft";
-        if (!["draft", "published", "out of stock", "low quantity", "unpublished"].includes(status)) {
+        // Left out when blank, so an existing product keeps its status (new ones default to draft).
+        const status = read(row, "status").toLowerCase();
+        if (status && !STATUSES.includes(status)) {
           throw new Error("Status must be draft, published, out of stock, low quantity, or unpublished");
         }
         const payload = {
-          sku,
+          ...(sku && { sku }),
           name,
           description,
           category: category._id,
           imageURL,
-          price: toNumber(read(row, "price", "priceINR"), "Price"),
+          price: toNumber(read(row, "price", "priceAED", "priceINR"), "Price"),
           stockQuantity: toNumber(read(row, "stockQuantity", "stock", "quantity"), "Stock quantity"),
-          status,
-          isActive: !["false", "no", "0"].includes(read(row, "isActive", "active").toLowerCase()),
         };
+
+        if (status) payload.status = status;
+        const active = read(row, "isActive", "active").toLowerCase();
+        if (active) payload.isActive = !["false", "no", "0"].includes(active);
 
         const longDescription = read(row, "longDescription");
         if (longDescription) payload.longDescription = longDescription;
@@ -127,11 +181,54 @@ const importProducts = async (req, res) => {
           payload.expiryDate = parsedDate;
         }
 
-        const existing = await Product.findOne({ sku }).select("_id").lean();
+        // Blank optional cells are left out, so they never erase what a product already has.
+        const gallery = splitList(read(row, "moreImageURLs", "moreImageURL"), /[|\n]/);
+        if (gallery.length) payload.moreImageURL = gallery;
+        Object.entries(TECHNICAL_LABELS).forEach(([key, [label]]) => {
+          const value = read(row, label);
+          if (value) payload[`technicalOverview.${key}`] = value;
+        });
+        const featurePoints = Array.from({ length: FEATURE_POINT_COUNT }, (_, index) => ({
+          title: read(row, `Feature ${index + 1} Title`).slice(0, 40),
+          value: read(row, `Feature ${index + 1} Detail`).slice(0, 160),
+        })).filter((point) => point.title || point.value);
+        if (featurePoints.length) payload.featurePoints = featurePoints;
+        const faqs = [];
+        for (let index = 1; headerMap.has(`faq${index}question`); index += 1) {
+          const question = read(row, `FAQ ${index} Question`);
+          const answer = read(row, `FAQ ${index} Answer`);
+          if (!question && !answer) continue;
+          if (!question || !answer) throw new Error(`FAQ ${index} needs both a question and an answer`);
+          faqs.push({ question, answer });
+        }
+        if (faqs.length) payload.faqs = faqs;
+        for (const [field, header, allowed] of [
+          ["safetyBadges", "Safety Badges", SAFETY_BADGES],
+          ["application", "Application", APPLICATIONS],
+          ["industries", "Industries", INDUSTRIES],
+        ]) {
+          const value = read(row, header);
+          // Values the product already has stay valid.
+          if (value) payload[field] = pickOptions(value, [...allowed, ...(existing?.[field] || [])], header);
+        }
+        // The offer % follows the strike price, as it does on the product page.
+        if (payload.markup > 0 && !read(row, "offer", "offerPercent")) {
+          payload.offer = Math.max(0, Math.round(((payload.markup - payload.price) / payload.markup) * 100));
+        }
+
+        const optionGroups = [
+          { name: "Colour", aliases: ["colour", "color"], values: splitList(read(row, "Colour Options", "colours")) },
+          { name: "Size", aliases: ["size", "sizes"], values: splitList(read(row, "Size Options", "sizes")) },
+        ].filter((group) => group.values.length);
+        if (optionGroups.length) payload.attributes = mergeOptions(existing?.attributes || [], optionGroups);
+
+        const insertDefaults = {};
+        if (!payload.moreImageURL) insertDefaults.moreImageURL = [];
+        if (!payload.attributes) insertDefaults.attributes = [];
         await Product.findOneAndUpdate(
-          { sku },
-          { $set: payload, $setOnInsert: { moreImageURL: [], attributes: [] } },
-          { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+          filter,
+          { $set: payload, $setOnInsert: insertDefaults },
+          { new: true, upsert: !productId, runValidators: true, setDefaultsOnInsert: true }
         );
         if (existing) updated += 1;
         else created += 1;
@@ -148,4 +245,4 @@ const importProducts = async (req, res) => {
   }
 };
 
-module.exports = { importProducts };
+module.exports = { importProducts, downloadImportTemplate };

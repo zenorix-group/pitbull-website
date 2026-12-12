@@ -1,0 +1,28 @@
+/*
+ * One corner radius for every storefront card, panel and banner: the product card's.
+ * "!important" is deliberate: page stylesheets load after this file.
+ * Pill buttons, circles, form fields, the header pill, edge-to-edge sections and the admin panel are not included.
+ * For a new card or banner, add the class "pb-card".
+ */
+:root { --card-radius: 25px; }
+
+:root :is(
+  .pb-card,
+  .ph-product, .ph-category-card, .ph-range, .ps-card,
+  .ph-original-banner, .ph-promotion-banner, .ph-stats > div, .ph-safety > video, .ph-reviews article,
+  .ps-filters, .ps-results, .ps-empty, .ps-wishlist-card, .pitbull-discovery-card,
+  .pd-gallery-stage, .pd-info, .pd-price, .pd-overview-media, .pd-technical-card, .pd-technical-accordions details,
+  .pd-review-layout > aside, .pd-review-list article, .pd-dialog,
+  .pc-item, .pc-summary, .pc-extra, .pc-empty, .pc-form, .pc-showroom, .pc-map, .pc-point, .pc-response,
+  .pb-about-pillars article,
+  .co-panel, .co-payment, .oc-number,
+  .po-order-card, .po-panel, .po-detail-item, .po-tracking-summary, .po-state,
+  .pa-card, .profile-panel
+) {
+  border-radius: var(--card-radius) !important;
+}
+
+/* Standalone pictures that sit as blocks on the page. */
+:root :is(.pb-about-story, .pb-about-support, .pc-bulk) > img {
+  border-radius: var(--card-radius);
+}

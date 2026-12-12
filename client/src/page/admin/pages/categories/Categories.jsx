@@ -15,6 +15,7 @@ import SearchBar from "../../../../components/SearchBar";
 import { URL } from "@common/api";
 import { getImageUrl } from "../../../../Common/functions";
 import Pagination from "../../../../components/Pagination";
+import HomeCategoryPicker from "../../Components/HomeCategoryPicker";
 import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const TotalProductsCard = ({ total }) => {
@@ -34,6 +35,7 @@ const Categories = () => {
     (state) => state.categories
   );
 
+  const user = useSelector((state) => state.user.user);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -205,6 +207,7 @@ const Categories = () => {
             totalNumber={totalAvailableCategories}
           />
         </div>
+        {user?.role === "superAdmin" && <HomeCategoryPicker />}
       </div>
     </>
   );

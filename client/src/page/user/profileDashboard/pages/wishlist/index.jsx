@@ -10,6 +10,7 @@ import { getImageUrl } from "../../../../../Common/functions";
 import { getWishlist, deleteEntireWishlist, deleteOneProductFromWishlist } from "../../../../../redux/actions/user/wishlistActions";
 import { previewCatalog } from "../../../others/shop-catalog";
 import "./wishlist.css";
+import "../../../others/card-design.css";
 
 const WishList = () => {
   const dispatch = useDispatch();
@@ -74,7 +75,7 @@ const WishList = () => {
       {loading ? <div className="ps-wishlist-empty"><div className="ps-wishlist-spinner"/><p>Loading your saved products…</p></div> : products.length ? <div className="ps-wishlist-grid">
         {products.map(product => <article className="ps-wishlist-card" key={product.id}>
           <div className="ps-wishlist-art"><Link to={`/product/${product.id}`} aria-label={`View ${product.name}`}><img src={product.image} alt={product.name}/></Link><span className="ps-wishlist-badge">Best seller</span><button className="ps-wishlist-heart" onClick={() => removeProduct(product.id)} aria-label={`Remove ${product.name} from wishlist`}><Heart size={16} fill="#9cff00"/></button></div>
-          <div className="ps-wishlist-card-copy"><span>{product.category || "Safety shoes"}</span><h2>{product.name}</h2><p>{product.description}</p><div className="ps-wishlist-price">{product.price === null ? "Request price" : `₹${product.price.toLocaleString()}`}</div><button className="ps-wishlist-buy" onClick={() => addToCart(product)} disabled={busyId === product.id}>{busyId === product.id ? "Adding…" : <>Add to cart <ShoppingBag size={15}/></>}</button></div>
+          <div className="ps-wishlist-card-copy"><span>{product.category || "Safety shoes"}</span><h2>{product.name}</h2><p>{product.description}</p><div className="ps-wishlist-price">{product.price === null ? "Request price" : `⃃ ${product.price.toLocaleString()}`}</div><button className="ps-wishlist-buy" onClick={() => addToCart(product)} disabled={busyId === product.id}>{busyId === product.id ? "Adding…" : <>Add to cart <ShoppingBag size={15}/></>}</button></div>
         </article>)}
       </div> : <div className="ps-wishlist-empty"><div className="ps-wishlist-empty-icon"><Heart size={28}/></div><h2>Your wishlist is empty</h2><p>Save the products you want to come back to when you’re ready.</p><Link to="/collections">Explore products <ArrowRight size={15}/></Link></div>}
     </section>

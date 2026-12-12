@@ -12,7 +12,7 @@ export default function CourierStatus({ orderId, active = true, checkoutEmail })
     setError("");
     const path = `/order/${encodeURIComponent(orderId)}/shipment`;
     const options = { signal: controller.signal, timeout: 20000 };
-    const request = checkoutEmail
+    const request = checkoutEmail !== undefined
       ? axios.post(`${URL}/public${path}`, { email: checkoutEmail }, options)
       : axios.get(`${URL}/user${path}`, { ...options, withCredentials: true });
     request

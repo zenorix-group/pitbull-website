@@ -58,7 +58,7 @@ async function cancelOrderInSession({ filter, fromStatuses, reason, description 
   let refunded = 0;
   let manualRefundRequired = false;
   if (paid) {
-    const walletRefundPossible = Boolean(order.user) && (!order.currency || order.currency === "INR");
+    const walletRefundPossible = Boolean(order.user) && (!order.currency || order.currency === "AED");
     if (walletRefundPossible) {
       const claimed = await Payment.updateOne(
         { _id: paid._id, status: "success" }, { $set: { status: "refunded" } }, { session }

@@ -134,7 +134,7 @@ const updateReturnOrderStatus = async (req, res) => {
         return res.status(400).json({ error: "A refund can only be issued when marking the order as returned." });
       }
       const target = await Order.findById(id).select("currency user");
-      if (target && (!target.user || (target.currency && target.currency !== "INR"))) {
+      if (target && (!target.user || (target.currency && target.currency !== "AED"))) {
         return res.status(409).json({ error: "Reconcile this refund with the original payment provider. A store wallet credit is unavailable." });
       }
     }

@@ -11,8 +11,8 @@ function httpUrl(value, base) {
   }
 }
 
-function productMetadata(product, origin, apiOrigin = origin) {
-  const url = new URL(`/product/${product._id}`, origin).href;
+function productMetadata(product, origin, apiOrigin = origin, slug) {
+  const url = new URL(`/product/${slug || product._id}`, origin).href;
   const imageBase = apiOrigin && new URL("/api/img/", apiOrigin);
   const image = product.imageURL && httpUrl(product.imageURL, imageBase)?.href;
   const description = (product.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
@@ -31,7 +31,7 @@ function productMetadata(product, origin, apiOrigin = origin) {
       "@type": "Offer",
       url,
       price: product.price,
-      priceCurrency: product.currency || "INR",
+      priceCurrency: product.currency || "AED",
       availability: product.status !== "out of stock" && product.stockQuantity > 0
         ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     };

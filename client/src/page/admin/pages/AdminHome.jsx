@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
 import { BiPackage } from "react-icons/bi";
 import { URL } from "../../../Common/api";
 import { getImageUrl } from "@/Common/functions";
@@ -10,6 +9,7 @@ import ProfitChart from "../Components/DashboardComponents/ProfitChart";
 import UserChart from "../Components/DashboardComponents/UserChart";
 import RevenueChart from "../Components/DashboardComponents/RevenueChart";
 import MostSoldChart from "../Components/DashboardComponents/MostSoldChart";
+import StatusComponent from "../../../components/StatusComponent";
 import Modal from "../../../components/Modal";
 import UpdateOrder from "./Order/UpdateOrder";
 import { AiOutlineCalendar } from "react-icons/ai";
@@ -112,86 +112,43 @@ const AdminHome = () => {
         </div>
         {orders && orders.length > 0 ? (
           <div className="mt-8 bg-white w-full rounded-2xl shadow-sm border border-gray-100">
-            <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-gray-100">
               <h1 className="text-lg font-semibold text-gray-800">Latest Orders {orders.length >= 5 ? "(Last 5)" : `(${orders.length} available)`}</h1>
-              <Link to="/admin/orders">
-                <button className="bg-black text-white py-2 px-4 rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium text-sm">View All</button>
-              </Link>
             </div>
-            <div className="p-6 flex flex-col gap-4 max-h-[420px] overflow-y-auto">
-              {orders.slice(0, 5).map((order, index) => (
-                <div key={order._id || index} className="group relative bg-gradient-to-r from-gray-50 to-white p-4 rounded-xl border border-gray-100 hover:shadow-md transition-all duration-200 hover:border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 bg-black rounded-full flex items-center justify-center">
-                          <BiPackage className="text-white text-xl" />
-                        </div>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="font-bold text-gray-900 text-base">#{order.orderId || (order._id || '').toString().slice(-8).toUpperCase()}</p>
-                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                            order.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                            order.status === 'pending' ? 'bg-orange-100 text-orange-700' :
-                            order.status === 'processing' ? 'bg-blue-100 text-blue-700' :
-                            'bg-gray-100 text-gray-700'
-                          }`}>{(order.status || '').charAt(0).toUpperCase() + (order.status || '').slice(1)}</span>
-                        </div>
-                        <p className="text-sm text-gray-500">{order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'}</p>
-                      </div>
+            <div className="p-4 flex flex-col gap-2">
+              {orders.slice(0, 5).map((order, index) => {
+                const firstItem = order.products?.[0];
+                const product = firstItem?.productId || firstItem?.product || firstItem;
+                const itemCount = order.products?.length || 0;
+                const totalRaw = order.totalPrice ?? order.totalAmount ?? order.total ?? order.amount ?? order.finalTotal ?? order.grandTotal;
+                const showTotal = totalRaw !== null && totalRaw !== undefined && totalRaw !== "";
+                return (
+                  <div key={order._id || index} className="flex items-center gap-3 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                    <div className="relative w-10 h-10 flex-shrink-0 rounded-md bg-gray-100 overflow-hidden flex items-center justify-center">
+                      <BiPackage className="text-gray-500 text-lg" />
+                      {product?.imageURL && (
+                        <img
+                          src={getImageUrl(product.imageURL, URL)}
+                          alt={product.name}
+                          className="absolute inset-0 w-full h-full object-cover"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      )}
                     </div>
-                    <div className="text-right">
-                      {(() => {
-                        const totalRaw = order.totalPrice ?? order.totalAmount ?? order.total ?? order.amount ?? order.finalTotal ?? order.grandTotal;
-                        const showTotal = totalRaw !== null && totalRaw !== undefined && totalRaw !== "";
-                        return (
-                          <>
-                            <p className="font-semibold text-base text-gray-900">{showTotal ? `₹${Number(totalRaw).toLocaleString()}` : "—"}</p>
-                            <p className="text-xs text-gray-500">{order.products?.length || 0} item{order.products?.length !== 1 ? 's' : ''}</p>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  {order.products && order.products.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-gray-100">
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        {order.products.slice(0, 3).map((item, itemIndex) => {
-                          const product = item.productId || item.product || item;
-                          return (
-                            <div key={itemIndex} className="w-8 h-8 bg-gray-100 rounded-md flex-shrink-0 overflow-hidden">
-                              {product?.imageURL && (
-                                <img
-                                  src={getImageUrl(product.imageURL, URL)}
-                                  alt={product.name}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
-                        {order.products.length > 3 && (
-                          <div className="w-8 h-8 bg-gray-200 rounded-md flex items-center justify-center">
-                            <span className="text-xs font-medium text-gray-600">+{order.products.length - 3}</span>
-                          </div>
-                        )}
-                        <span className="text-sm text-gray-500 ml-2">{(() => {
-                          const firstProduct = order.products[0];
-                          const product = firstProduct?.productId || firstProduct?.product || firstProduct;
-                          const firstName = product?.name || 'Product';
-                          const totalProducts = order.products.length;
-                          if (totalProducts === 1) return firstName;
-                          const extraCount = totalProducts - 1;
-                          return `${firstName} + ${extraCount} more`;
-                        })()}</span>
+                        <p className="font-semibold text-sm text-gray-900">{order.publicId || `#${order.orderId || (order._id || '').toString().slice(-8).toUpperCase()}`}</p>
+                        <StatusComponent status={order.status} plain />
                       </div>
+                      <p className="text-xs text-gray-700 truncate">
+                        {order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'}
+                        {itemCount > 0 && ` · ${product?.name || 'Product'}${itemCount > 1 ? ` + ${itemCount - 1} more` : ''}`}
+                      </p>
                     </div>
-                  )}
-                </div>
-              ))}
+                    <p className="font-semibold text-sm text-gray-900 whitespace-nowrap">{showTotal ? `⃃ ${Number(totalRaw).toLocaleString()}` : "—"}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : (

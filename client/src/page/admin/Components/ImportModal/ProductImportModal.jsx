@@ -1,14 +1,27 @@
 import React, { useState } from "react";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
-import { commonRequest } from "@/Common/api";
+import axios from "axios";
+import { commonRequest, URL as API_URL } from "@/Common/api";
 
-const TEMPLATE = "sku,name,category,description,price,stockQuantity,imageURL,status,isActive,costPrice,markup,offer,gstPercent,hsnCode,batchNo,expiryDate,longDescription,shippingWeightGrams\n";
 
 export default function ProductImportModal({ onClose, onImported }) {
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+
+  const downloadTemplate = async () => {
+    try {
+      const { data } = await axios.get(`${API_URL}/admin/products/import-template`, { responseType: "blob", withCredentials: true });
+      const link = document.createElement("a");
+      link.href = window.URL.createObjectURL(data);
+      link.download = "pitbull-product-import-template.xlsx";
+      link.click();
+      window.URL.revokeObjectURL(link.href);
+    } catch {
+      toast.error("Could not download the template. Please try again.");
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -38,10 +51,10 @@ export default function ProductImportModal({ onClose, onImported }) {
       <div className="flex items-center gap-3"><span className="rounded-xl bg-black p-3 text-lime-300"><FileSpreadsheet size={21}/></span><div><h2 className="text-xl font-bold text-gray-950">Bulk product import</h2><p className="text-sm text-gray-600">Add new products or update existing products by SKU.</p></div></div>
       <button type="button" aria-label="Close import" onClick={onClose} className="rounded-lg border border-gray-200 p-2 text-gray-700 hover:bg-gray-100"><X size={18}/></button>
     </header>
-    <div className="mb-5 rounded-xl border border-lime-200 bg-lime-50 p-4 text-sm leading-6 text-gray-800">
-      <p><strong>Use a unique SKU for every product.</strong> A matching SKU updates that product; a new SKU creates a draft product.</p>
-      <p>Category must match an existing category name or ID. Include an existing image URL or server image path. Leave status blank to keep imported products as drafts.</p>
-      <a className="mt-2 inline-block font-bold text-gray-950 underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`} download="pitbull-product-import-template.csv">Download CSV template</a>
+    <div className="mb-5 rounded-xl border border-lime-400/40 bg-lime-400/10 p-4 text-sm leading-6 text-gray-800">
+      <p><strong>To change products, import an edited export.</strong> Rows are matched by Product ID or SKU. A row with a new SKU creates a product.</p>
+      <p>The Excel template has a column for every product page field, with a guide on its second sheet. Images are added as links or server image paths. Blank optional cells leave existing details unchanged.</p>
+      <button type="button" onClick={downloadTemplate} className="mt-2 inline-block font-bold text-gray-900 underline">Download Excel template</button>
     </div>
     <form onSubmit={submit} className="space-y-4">
       <label className="block text-sm font-semibold text-gray-800">CSV or Excel sheet (.csv, .xlsx; up to 10 MB)

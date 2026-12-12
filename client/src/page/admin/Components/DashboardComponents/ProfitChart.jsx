@@ -35,10 +35,10 @@ const ProfitChart = ({ numberOfDates }) => {
   return (
     <div className="bg-white p-5 rounded-md w-full flex justify-between">
       <div>
-        <h3 className="font-semibold text-gray-700 text-sm">Profit (INR orders)</h3>
+        <h3 className="font-semibold text-gray-700 text-sm">Profit (AED orders)</h3>
         {/* Format total and show negative sign/color for losses */}
         <h1 className={`text-2xl font-semibold ${totalSales < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-          {totalSales < 0 ? '-' : ''}₹{new Intl.NumberFormat('en-IN').format(Math.abs(totalSales))}
+          {totalSales < 0 ? '-' : ''} ⃃{new Intl.NumberFormat('en-AE').format(Math.abs(totalSales))}
         </h1>
         <p className="font-semibold text-sm text-gray-500">Profits made so far</p>
       </div>

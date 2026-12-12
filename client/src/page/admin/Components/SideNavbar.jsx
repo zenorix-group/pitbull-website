@@ -66,6 +66,7 @@ const GROUPS = [
   {
     id: "content", label: "Storefront content", icon: LayoutTemplate, items: [
       { label: "Banners", to: "/admin/banner", icon: Image, perm: "banners" },
+      { label: "Homepage text", to: "/admin/homepage", icon: LayoutTemplate, superOnly: true },
       { label: "Announcement", to: "/admin/announcement", icon: Megaphone, perm: "announcements" },
       { label: "FAQs", to: "/admin/faqs", icon: HelpCircle, perm: "faqs" },
       { label: "Popup Settings", to: "/admin/settings", icon: SettingsIcon, perm: "settings" },

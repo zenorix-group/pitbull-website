@@ -51,14 +51,14 @@ export function orderIdOf(order) {
 }
 
 export function confirmationPath(order) {
-  const id = orderIdOf(order);
+  const id = order?.publicId || orderIdOf(order);
   return id ? `/order-confirmation?${new URLSearchParams({ order: String(id) })}` : "/order-confirmation";
 }
 
-export function confirmationState(order, paid, authenticated) {
+export function confirmationState(order, paid) {
   return {
     ...order, orderId: order.orderId || order._id, items: paid.items,
-    subtotal: paid.subtotal, discount: paid.discount, email: order.address?.email, authenticated,
+    subtotal: paid.subtotal, discount: paid.discount, email: order.address?.email,
   };
 }
 

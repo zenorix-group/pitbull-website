@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Link, useMatch, useLocation } from "react-router-dom";
+import React, { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Link, useMatch, useLocation, useNavigationType } from "react-router-dom";
 import { StorefrontHead } from "@/components/StorefrontHead";
 import StorefrontAnalytics from "@/components/StorefrontAnalytics";
 
@@ -7,8 +7,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { Toaster } from "react-hot-toast";
 
 // Redux
-import { getUserDataFirst } from "./redux/actions/userActions";
-import { useSessionPending } from "./Common/session";
+import { getUserDataFirst, logout } from "./redux/actions/userActions";
 
 // General
 // import Home from "./page/public/Home";
@@ -29,24 +28,15 @@ import Footer from "./components/Footer";
 
 import Home2 from "./page/user/others/Home2";
 import NewsletterModal from "./components/NewsletterModal";
-import FirstOrderPromo from "./components/FirstOrderPromo";
 import { MotionProvider, RouteTransition, ScrollReveal } from "./components/motion/StorefrontMotion";
 
 const Login = lazy(() => import("./page/auth/Login"));
-const Register = lazy(() => import("./page/auth/Register"));
 const ForgetPassword = lazy(() => import("./page/auth/ForgetPassword"));
 const Dashboard = import.meta.env.DEV ? lazy(() => import("./page/Dashboard")) : null;
 const Cart = lazy(() => import("./page/user/PitbullCart"));
 const Checkout = lazy(() => import("./page/user/Checkout"));
-const ProfilePage = lazy(() => import("./page/user/ProfilePage"));
-const ProfileDashboard = lazy(() => import("./page/user/profileDashboard"));
-const Dash = lazy(() => import("./page/user/profileDashboard/pages/Dash"));
-const Wallet = lazy(() => import("./page/user/profileDashboard/pages/wallet"));
-const Addresses = lazy(() => import("./page/user/profileDashboard/pages/addresses"));
-const TrackOrder = lazy(() => import("./page/user/profileDashboard/pages/trackOrder"));
 const WishList = lazy(() => import("./page/user/profileDashboard/pages/wishlist"));
 const TrackOrderPublic = lazy(() => import("./page/public/TrackOrder"));
-const Rewards = lazy(() => import("./page/user/Rewards"));
 const RecoverCart = lazy(() => import("./page/user/RecoverCart"));
 const OrderConfirmation = lazy(() => import("./page/user/components/OrderConfirmation"));
 const About = lazy(() => import("./page/user/others/About"));
@@ -59,8 +49,6 @@ const ReturnPolicy = lazy(() => import("./page/user/others/ReturnPolicy"));
 const StoreFaqs = lazy(() => import("./page/user/others/StoreFaqs"));
 const OldRegister = import.meta.env.DEV ? lazy(() => import("./page/auth/OldRegister")) : null;
 const ProductPageDesign = import.meta.env.DEV ? lazy(() => import("./page/ProductPageDesign")) : null;
-const OrderHistory = lazy(() => import("./page/user/orders/OrderPages").then(module => ({ default: module.MyOrders })));
-const OrderDetail = lazy(() => import("./page/user/orders/OrderPages").then(module => ({ default: module.MyOrderDetails })));
 const AdminRoutes = lazy(() => import("./BackOfficeRoutes").then(module => ({ default: module.AdminRoutes })));
 const ManagerRoutes = lazy(() => import("./BackOfficeRoutes").then(module => ({ default: module.ManagerRoutes })));
 
@@ -68,21 +56,6 @@ function StorefrontOnly({ children }) {
   const admin = useMatch("/admin/*");
   const manager = useMatch("/manager/*");
   return admin || manager ? null : children;
-}
-
-// Waits for the session restore before deciding: a refresh on /dashboard/* must
-// not bounce a signed-in visitor to the login page while /user/ is in flight.
-function ProtectedRoute({ element }) {
-  const user = useSelector((state) => state.user.user);
-  const sessionPending = useSessionPending();
-  const location = useLocation();
-
-  if (user) return element;
-  if (sessionPending) {
-    return <main role="status" className="min-h-48 p-8 text-center">Checking your session…</main>;
-  }
-  const redirect = `${location.pathname}${location.search}`;
-  return <Navigate to={`/login?${new URLSearchParams({ redirect })}`} replace />;
 }
 
 // Storefront pages always get the storefront navbar and footer, whoever is
@@ -103,6 +76,17 @@ const NotFound = () => (
   </main>
 );
 
+// A new page opens at the top; back/forward and #anchors keep the browser's own behaviour.
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigationType === "POP" || hash) return;
+    window.scrollTo(0, 0);
+  }, [pathname, hash, navigationType]);
+  return null;
+}
+
 function App() {
   const { user } = useSelector((state) => state.user);
   const dispatch = useDispatch();
@@ -115,18 +99,23 @@ function App() {
     }
   }, [dispatch, user]);
 
+  // The store is guest-only: end any customer session left from before.
+  useEffect(() => {
+    if (user?.role === "user") dispatch(logout());
+  }, [dispatch, user]);
+
   return (
     <>
       <Toaster position="top-center" />
 
       <MotionProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <StorefrontHead />
         <StorefrontOnly>
           <StorefrontAnalytics storefront={!user || user.role === "user"} />
           <InnerNavFooter user={user} />
           <NewsletterModal />
-          <FirstOrderPromo />
           <ScrollReveal />
         </StorefrontOnly>
 
@@ -165,7 +154,7 @@ function App() {
           <Route path="/return-policy" element={<ReturnPolicy />} />
           <Route path="/faqs" element={<StoreFaqs />} />
           {import.meta.env.DEV && <Route path="/collection" element={<Collectionsold />} />}
-          <Route path="/collections" element={<Collections />} />
+          <Route path="/collections/:categorySlug?" element={<Collections />} />
           {/* <Route path="/productnew" element={<SingleProduct2 />} /> */}
           {/* /product without an id renders the sample product in development only. */}
           <Route path="/product" element={import.meta.env.DEV ? <SingleProduct /> : <NotFound />} />
@@ -174,9 +163,9 @@ function App() {
 
           {/* Auth Pages */}
 
-          <Route path="login" element={<Login />} />
+          <Route path="login" element={<Navigate to="/admin/login" replace />} />
           <Route path="/admin/login" element={<Login admin />} />
-          <Route path="register" element={<Register />} />
+          <Route path="register" element={<Navigate to="/" replace />} />
           {import.meta.env.DEV && <Route path="old-register" element={<OldRegister />} />}
           <Route path="forgot-password" element={<ForgetPassword />} />
           {/* <Route path="/admin/managers/:id" element={<AllManagerOrders />} /> */}
@@ -200,25 +189,9 @@ function App() {
             element={<OrderConfirmation />}
           />
 
-          <Route path="/my-orders" element={<OrderHistory />} />
-          <Route path="/my-orders/:id" element={<OrderDetail />} />
-          <Route path="/dashboard/order-history" element={<OrderHistory />} />
-          <Route path="/dashboard/order-history/detail/:id" element={<OrderDetail />} />
-
-          <Route
-            path="/dashboard"
-            element={<ProtectedRoute element={<ProfileDashboard />} />}
-          >
-            <Route index element={<Dash />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="wallet" element={<Wallet />} />
-            <Route path="rewards" element={<Rewards />} />
-            <Route path="addresses" element={<Addresses />} />
-            <Route path="track-order" element={<TrackOrder />} />
-            <Route path="wishlist" element={<WishList />} />
-            {/* <Route path="find-coupons" element={<FindCoupons />} /> */}
-            {/* <Route path="settings" element={<SettingsPage />} /> */}
-          </Route>
+          {/* No customer accounts: old account links lead to order tracking. */}
+          <Route path="/my-orders/*" element={<Navigate to="/track-order" replace />} />
+          <Route path="/dashboard/*" element={<Navigate to="/track-order" replace />} />
 
           {/* Public wishlist route for guests */}
           <Route path="/wishlist" element={<WishList />} />

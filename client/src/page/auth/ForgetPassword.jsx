@@ -67,7 +67,7 @@ const ForgetPassword = () => {
               </h1>
               <Link
                 className="w-full bg-black text-white py-2 rounded-full text-center"
-                to="/login"
+                to="/admin/login"
               >
                 Go to Login
               </Link>

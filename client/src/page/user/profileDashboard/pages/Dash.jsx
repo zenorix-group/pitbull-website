@@ -137,7 +137,7 @@ const Dash = () => {
                   </div>
                   {recentOrders.length > 0 && (
                     <Link to="order-history">
-                      <button className="bg-black text-white py-2 px-5 rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium text-sm ml-4">
+                      <button className="pb-btn bg-black text-white py-2 px-5 rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium text-sm ml-4">
                         View All Orders
                       </button>
                     </Link>
@@ -193,7 +193,7 @@ const Dash = () => {
                               return (
                                 <>
                                   <p className="font-semibold text-base text-gray-900">
-                                    {showTotal ? `₹${Number(totalRaw).toLocaleString()}` : "—"}
+                                    {showTotal ? `⃃ ${Number(totalRaw).toLocaleString()}` : "—"}
                                   </p>
                                   <p className="text-xs text-gray-500">
                                     {order.products?.length || 0} item{order.products?.length !== 1 ? 's' : ''}
@@ -263,7 +263,7 @@ const Dash = () => {
                     <h3 className="text-sm font-semibold text-gray-900 mb-1">No orders yet</h3>
                     <p className="text-xs text-gray-500 mb-4">Start shopping to see your orders here</p>
                     <Link to="/">
-                      <button className="bg-black text-white py-2 px-4 rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium text-sm">
+                      <button className="pb-btn bg-black text-white py-2 px-4 rounded-lg hover:bg-gray-800 transition-colors duration-200 font-medium text-sm">
                         Start Shopping
                       </button>
                     </Link>

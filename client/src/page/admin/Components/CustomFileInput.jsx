@@ -20,8 +20,8 @@ function ImagePreview({ file }) {
   return url && <img src={url} alt="" className="h-20 w-full rounded object-contain" />;
 }
 
-const CustomFileInput = ({ onChange, showCover = false, describedBy }) => {
-  const [files, setFiles] = useState([]);
+const CustomFileInput = ({ onChange, showCover = false, describedBy, initialFiles = [] }) => {
+  const [files, setFiles] = useState(initialFiles);
   const [isDragging, setIsDragging] = useState(false);
   const [hasUnsupportedFiles, setHasUnsupportedFiles] = useState(false);
   const fileInputRef = useRef(null);

@@ -1,0 +1,14 @@
+/* Sits directly above the WhatsApp button (52px, 25px from the corner). */
+.back-to-top {
+  position: fixed; right: 25px; bottom: 89px; z-index: 50;
+  display: grid; place-items: center; width: 52px; height: 52px; padding: 0;
+  border: 1px solid #ffffff26; border-radius: 50%; background: #0b0f0ce6; color: #9cff00; cursor: pointer;
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity .2s, transform .2s, visibility .2s, background .2s;
+}
+.back-to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { background: #151b15; }
+.back-to-top:focus-visible { outline: 2px solid #9cff00; outline-offset: 3px; }
+.back-to-top-ring { position: absolute; inset: -1px; width: 52px; height: 52px; transform: rotate(-90deg); pointer-events: none; }
+.back-to-top-ring circle { fill: none; stroke: #9cff00; stroke-width: 2.5; }
+@media (prefers-reduced-motion: reduce) { .back-to-top { transition: none; transform: none; } }

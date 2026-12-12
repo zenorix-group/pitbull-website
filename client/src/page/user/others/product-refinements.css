@@ -38,3 +38,23 @@
   .pd-page .pd-technical-accordions summary{padding:16px 22px}
   .pd-page .pd-technical-accordions details p{padding:11px 0}
 }
+
+/* Benefits band under the product: the homepage strip below the banner (edge to edge, three divided columns), with green icons. */
+:root .pd-page .pd-benefits {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  margin: 48px calc(-1 * var(--site-gutter)) 0; padding: 0;
+  background: linear-gradient(105deg, #0e130a 0%, #0a0d0b 45%, #071015 100%);
+  border-block: 1px solid #1d221d;
+}
+:root .pd-page .pd-benefits > div { justify-content: flex-start; align-items: center; gap: 14px; min-width: 0; padding: 22px 6.8%; padding-inline: calc(6.8 * var(--vw)) 20px; }
+:root .pd-page .pd-benefits > div + div { border-left: 1px solid #ffffff1f; }
+:root .pd-page .pd-benefits svg { width: 22px; height: 22px; margin: 0; align-self: center; color: #9cff00; }
+:root .pd-page .pd-benefits strong { font: 800 clamp(14px, calc(1.06 * var(--vw)), 19px)/1.25 Inter, sans-serif; letter-spacing: -.04em; color: #fff; text-transform: uppercase; white-space: normal; }
+:root .pd-page .pd-benefits span { display: block; margin-top: 4px; font: 600 clamp(11px, calc(.76 * var(--vw)), 14px)/1.45 Manrope, Arial, sans-serif; color: #b4b9b2; white-space: normal; }
+@media (max-width: 700px) {
+  :root .pd-page .pd-benefits { grid-template-columns: 1fr; margin-inline: -5vw; }
+  :root .pd-page .pd-benefits > div { padding: 18px 6%; }
+  :root .pd-page .pd-benefits > div + div { border-left: 0; border-top: 1px solid #ffffff1f; }
+}
+/* No extra divider under the band: it has its own border. */
+:root .pd-page .pd-benefits + .pd-overview { border-top: 0; }

@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Order = require("../../model/orderModel");
 const { CheckoutError } = require("../../util/storeMarkets");
 const { normalizeAwb, trackShiprocket } = require("../../util/shiprocket");
-const { orderFilter, trackingEmail, verifyTrackingEmail } = require("../../util/orderTracking");
+const { isPublicId, orderFilter, trackingEmail, verifyTrackingEmail } = require("../../util/orderTracking");
 
 function shippingHandler(action) {
   return async (req, res) => {
@@ -30,9 +30,10 @@ async function courierStatus(order) {
 }
 
 const getGuestShipmentStatus = shippingHandler(async (req, filter) => {
-  const email = trackingEmail(req.body?.email);
+  const byPublicId = isPublicId(req.params.id);
+  const email = byPublicId ? null : trackingEmail(req.body?.email);
   const order = await Order.findOne(filter).select("shipment guestEmail address.email").lean();
-  verifyTrackingEmail(order, email);
+  if (!byPublicId) verifyTrackingEmail(order, email);
   return courierStatus(order);
 });
 

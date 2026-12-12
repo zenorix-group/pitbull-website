@@ -1,7 +1,7 @@
 const Order = require("../../model/orderModel");
 const User = require("../../model/userModel");
 const moment = require("moment");
-const rupeeOrders = { $in: ["INR", null] };
+const rupeeOrders = { $in: ["AED", null] };
 
 // Reading the admin Dashboard sales chart data
 const readRevenueData = async (req, res) => {

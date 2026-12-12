@@ -3,6 +3,7 @@ const { getBanners, getActiveHomeBanner, getAllHomeBanners } = require("../contr
 const { shareProduct } = require("../controllers/public/productShareController");
 const { getProductDiscovery } = require("../controllers/public/productDiscoveryController");
 const { getCatalog } = require("../controllers/public/catalogController");
+const { getProductSlug } = require("../controllers/public/slugController");
 
 const { getPublicFaqs } = require("../controllers/global/faqController");
 const { getPublicSetting } = require("../controllers/global/settingController");
@@ -10,7 +11,7 @@ const { getCategories } = require("../controllers/global/collectionController");
 const { getIphone } = require("../controllers/global/iPhoneController");
 const { getActiveAnnouncements, getMarqueeAnnouncements } = require("../controllers/admin/announcementController");
 const { getKey } = require("../controllers/user/paymentController");
-const { createCheckoutPayment, confirmCheckoutPayment, razorpayWebhook, retiredCheckout } = require("../controllers/public/checkoutPaymentController");
+const { placeOrder, confirmCheckoutPayment, razorpayWebhook, retiredCheckout } = require("../controllers/public/checkoutPaymentController");
 const { getPublicOrder } = require("../controllers/public/orderController");
 const { getGuestShipmentStatus } = require("../controllers/public/shipmentController");
 const { createStoreEnquiry } = require("../controllers/public/storeEnquiryController");
@@ -22,7 +23,7 @@ const {
   getRecoveryAvailability, saveCartReminder, cancelCartReminder, recoverCart, unsubscribe,
 } = require("../controllers/public/cartRecoveryController");
 
-const { orderTrackingLimiter } = require("../middleware/rateLimits");
+const { orderTrackingLimiter, orderPlacingLimiter } = require("../middleware/rateLimits");
 const { publicCache } = require("../middleware/publicCache");
 
 // Public, non-personal reads the CDN may cache briefly (see middleware/publicCache.js).
@@ -36,6 +37,7 @@ router.get("/home-banners", cached, getAllHomeBanners);
 
 router.get("/collections", cached, getCategories);
 router.get("/catalog", cached, getCatalog);
+router.get("/product-slug/:key", cached, getProductSlug);
 router.post("/product-discovery", getProductDiscovery);
 
 router.get("/new-iphone", cached, getIphone);
@@ -71,7 +73,8 @@ router.post("/order/:id", orderTrackingLimiter, getPublicOrder);
 router.post("/order/:id/shipment", orderTrackingLimiter, getGuestShipmentStatus);
 
 // Razorpay (available to guests too)
-router.post('/razor-order', createCheckoutPayment);
+router.post('/razor-order', retiredCheckout);
+router.post('/place-order', orderPlacingLimiter, placeOrder);
 router.get('/razor-key', getKey);
 
 // Razorpay Webhook

@@ -59,6 +59,13 @@ const otpVerifyLimiter = createLimiter({
   message: "Too many attempts. Please wait 15 minutes and try again.",
 });
 
+// Orders need no payment, so cap how many one visitor can place.
+const orderPlacingLimiter = createLimiter({
+  windowMs: 60 * MINUTE,
+  limit: 10,
+  message: "Too many orders from this connection. Please try again later or contact us.",
+});
+
 const orderTrackingLimiter = createLimiter({
   windowMs: 15 * MINUTE,
   limit: 30,
@@ -73,4 +80,5 @@ module.exports = {
   otpSendPerEmailLimiter,
   otpVerifyLimiter,
   orderTrackingLimiter,
+  orderPlacingLimiter,
 };

@@ -5,7 +5,6 @@ import BreadCrumbs from "../../Components/BreadCrumbs";
 import { useSelector, useDispatch } from "react-redux";
 import Modal from "../../../../components/Modal";
 import { getOrders } from "../../../../redux/actions/admin/ordersAction";
-import UpdateOrder from "./UpdateOrder";
 import FilterArray from "../../Components/FilterArray";
 import ReturnRequestsButtonInOrders from "./ReturnRequestsButtonInOrders";
 import ExportModal from "../../Components/ExportModal/ExportModal";
@@ -25,21 +24,6 @@ const Orders = () => {
   const { orders, loading, error, totalAvailableOrders } = useSelector(
     (state) => state.orders
   );
-
-  const [selectedOrderToUpdate, setSelectedOrderToUpdate] = useState({});
-  const [updateModal, setUpdateModal] = useState(false);
-  const toggleUpdateModal = (data) => {
-    if (data.status === "cancelled") {
-      toast.error("Cannot Edit Cancelled Product");
-      return;
-    }
-    if (data.status === "returned") {
-      toast.error("Cannot Edit Returned Product");
-      return;
-    }
-    setUpdateModal(!updateModal);
-    setSelectedOrderToUpdate(data);
-  };
 
   // Filtering
   const [startingDate, setStartingDate] = useState("");
@@ -109,22 +93,12 @@ const Orders = () => {
       {showExportModal && (
         <Modal tab={<ExportModal toggleExportModal={toggleExportModal} />} />
       )}
-      {updateModal && (
-        <Modal
-          tab={
-            <UpdateOrder
-              toggleModal={toggleUpdateModal}
-              data={selectedOrderToUpdate}
-            />
-          }
-        />
-      )}
   <div className="p-5 w-full min-h-screen overflow-x-hidden md:overflow-visible text-sm">
         <SearchBar
           handleClick={handleFilter}
           search={search}
           setSearch={setSearch}
-          placeholder="Search Using Order Id..."
+          placeholder="Search by order ID or number..."
         />
   <div className="flex flex-col md:flex-row justify-between items-start md:items-center font-semibold gap-3 md:gap-0">
           <div>
@@ -213,7 +187,7 @@ const Orders = () => {
                       key={item._id || index}
                       index={adjustedIndex}
                       item={item}
-                      toggleUpdateModal={toggleUpdateModal}
+                      onChanged={() => dispatch(getOrders(searchParams))}
                       classes={classes}
                     />
                   );

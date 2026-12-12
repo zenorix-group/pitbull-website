@@ -823,3 +823,28 @@
 @media (prefers-reduced-motion: reduce) {
   .pitbull-confirm-backdrop, .pitbull-confirm { animation: none; }
 }
+
+/* Order detail cards use .tile, so the bg-white rule above never reaches them. */
+.pitbull-admin-content .tile {
+  background-color: var(--admin-panel);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+}
+.pitbull-admin-content .tile-row-icon {
+  background-color: var(--admin-sidebar);
+}
+
+/* Order status badge that opens as a dropdown. !important beats the theme's field styles. */
+.pitbull-admin-content select.order-status-select {
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pitbull-admin-content select.order-status-select.bg-red-600 { background-color: #dc2626 !important; }
+.pitbull-admin-content select.order-status-select.bg-blue-600 { background-color: #2563eb !important; }
+.pitbull-admin-content select.order-status-select.bg-green-700 { background-color: #15803d !important; }
+.pitbull-admin-content select.order-status-select option { background: #fff; color: #111; }

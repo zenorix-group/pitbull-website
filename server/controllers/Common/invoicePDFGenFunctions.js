@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 function renderMarketInvoice(doc, order) {
-  const money = value => `${order.currency || "INR"} ${Number(value || 0).toFixed(2)}`;
+  const money = value => `${order.currency || "AED"} ${Number(value || 0).toFixed(2)}`;
   const address = order.address || {};
   doc.font("Helvetica-Bold").fontSize(21).text("PITBULL");
   doc.moveDown(0.4).fontSize(15).text(`Invoice ${order.invoiceNumber || order.orderId}`);

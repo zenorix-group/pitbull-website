@@ -214,10 +214,10 @@ const ProductCard2 = ({ product }) => {
         {/* Price always at bottom */}
         <div className="flex items-center justify-between mt-auto">
           <div className="text-xl font-bold text-gray-900">
-            ₹{Number(product.price).toLocaleString()}
+            ⃃ {Number(product.price).toLocaleString()}
             {hasStrike && (
               <span className="text-gray-400 line-through text-xs ml-3">
-                ₹{strikePrice.toLocaleString()}
+                ⃃ {strikePrice.toLocaleString()}
               </span>
             )}
           </div>

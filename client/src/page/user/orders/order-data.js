@@ -12,5 +12,5 @@ export function normalizeOrder(raw) {
   let billing = raw.billing || {};
   if (!raw.billing && raw.notes) for (const line of raw.notes.split('\n')) { try { const parsed = JSON.parse(line); if (parsed.billingType) billing = parsed; } catch { /* Delivery notes may contain plain text. */ } }
   const discount = raw.discount ?? Math.max(0, Math.round((subtotal + shipping + (raw.taxIncluded ? 0 : tax) - total) * 100) / 100);
-  return {...raw,products,subTotal:subtotal,totalPrice:total,shipping,tax,discount,currency:raw.currency || 'INR',billing};
+  return {...raw,products,subTotal:subtotal,totalPrice:total,shipping,tax,discount,currency:raw.currency || 'AED',billing};
 }

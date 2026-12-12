@@ -28,7 +28,7 @@ const ManagerOrderSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
-  currency: { type: String, default: "INR" },
+  currency: { type: String, default: "AED" },
   orderDate: {
     type: Date,
     default: Date.now,

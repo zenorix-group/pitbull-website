@@ -16,9 +16,7 @@ export default function ReturnPolicy() {
         </section>
         <section className="space-y-3">
           <h2 className="text-2xl font-semibold">Request a return</h2>
-          <p>For account orders, open My Orders, select the delivered order, and choose Request a return within seven days of delivery. Explain the issue with the footwear, workwear, or PPE so the team can review your request.</p>
-          <p>For guest orders or help with a return, email <a className="text-[#9cff00] underline" href={`mailto:${storeEmail}`}>{storeEmail}</a> with your order number and a description of the issue. Include photos of any damage or incorrect item if available.</p>
-          <Link className="inline-block text-[#9cff00] underline" to="/my-orders">Open My Orders</Link>
+          <p>To request a return within seven days of delivery, email <a className="text-[#9cff00] underline" href={`mailto:${storeEmail}`}>{storeEmail}</a> with your order ID and a description of the issue. Include photos of any damage or incorrect item if available.</p>
         </section>
         <section className="space-y-3">
           <h2 className="text-2xl font-semibold">After you submit</h2>

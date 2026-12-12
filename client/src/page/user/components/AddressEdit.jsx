@@ -28,7 +28,7 @@ const AddressEdit = ({ closeToggle, address }) => {
     country: Yup.string().required("Required"),
     regionState: Yup.string().required("Required"),
     city: Yup.string().required("Required"),
-    pinCode: Yup.string().required("Required"),
+    pinCode: Yup.string().max(20, "Use up to 20 characters"),
     email: Yup.string().email("Invalid Email"),
     phoneNumber: Yup.number()
       .typeError("Phone number should be digits")

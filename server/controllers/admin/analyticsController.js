@@ -11,7 +11,7 @@ const rowsPerPage = 50;
 const exportLimit = 10000;
 const fulfilled = ["delivered", "return rejected"];
 const openSales = ["pending", "processing", "shipped", "delivered", "return rejected"];
-const orderCurrency = { $ifNull: ["$currency", "INR"] };
+const orderCurrency = { $ifNull: ["$currency", "AED"] };
 const stockUnits = { $ifNull: ["$stockQuantity", 0] };
 const byDate = { $dateToString: { date: "$createdAt", format: "%Y-%m-%d", timezone: "UTC" } };
 const aggregate = (model, stages) => model.aggregate(stages).option({ maxTimeMS: 12000, allowDiskUse: true });
@@ -132,7 +132,7 @@ async function inventoryReport(query, exporting) {
   const [summary, products] = await Promise.all([
     aggregate(Product, [
       { $group: {
-        _id: { $ifNull: ["$currency", "INR"] },
+        _id: { $ifNull: ["$currency", "AED"] },
         products: { $sum: 1 },
         units: { $sum: "$stockQuantity" },
         low: when({ $and: [{ $gt: ["$stockQuantity", 0] }, { $lte: ["$stockQuantity", lowStockLevel] }] }),
@@ -152,7 +152,7 @@ async function inventoryReport(query, exporting) {
       { $project: {
         _id: 0, productId: { $toString: "$_id" }, sku: 1, name: 1, status: 1,
         category: { $ifNull: [{ $first: "$group.name" }, "Uncategorized"] },
-        units: stockUnits, currency: { $ifNull: ["$currency", "INR"] }, costPrice: 1,
+        units: stockUnits, currency: { $ifNull: ["$currency", "AED"] }, costPrice: 1,
       } },
     ]),
   ]);

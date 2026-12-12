@@ -450,7 +450,7 @@ const sendOrderShippedMail = async (email, data = {}, attachments = []) => {
   const subject = `${brandName} — Your order has been dispatched`;
   // Build a small items table if provided
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -512,7 +512,7 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
   const brandName = process.env.BRAND_NAME || 'PITBULL';
   const subject = `${brandName} — Your Order Has Been Delivered`;
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -565,12 +565,12 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
  * data: { customerName, orderNumber, productName, totalPrice }
  */
 const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
-  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '', currency = 'INR' } = data;
+  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '', currency = 'AED' } = data;
   const brandName = process.env.BRAND_NAME || 'PITBULL';
   const supportEmail = process.env.SUPPORT_EMAIL || 'support@example.com';
   const subject = `${brandName} — Order Confirmed`;
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>₹${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -631,7 +631,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
     customerName = 'Customer',
     orderNumber = '',
     totalPrice = '',
-    currency = 'INR',
+    currency = 'AED',
     products = [],
     address = ''
   } = data;
@@ -708,6 +708,20 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
   );
   console.log('Admin order notification sent:', mailResponse);
 };
+
+const sendOrderConfirmedMail = async (email, { customerName, orderCode, total, trackingLink }) =>
+  mailSender(
+    email,
+    `Your PITBULL order ${orderCode} is confirmed`,
+    `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
+      <h2>Your order is confirmed</h2>
+      <p>Hello ${escapeHtml(customerName)},</p>
+      <p>We have confirmed your order. Your order ID is:</p>
+      <p style="font-size:26px;font-weight:700;letter-spacing:2px">${escapeHtml(orderCode)}</p>
+      <p>Order total: ${escapeHtml(total)}</p>
+      <p>${trackingLink ? `<a href="${escapeAttr(trackingLink)}">Track your order</a> or enter` : "Enter"} this ID under Track Order on our website.</p>
+    </div>`,
+  );
 
 const sendOrderCancelledMail = async (email, cancellationData) => {
   const {
@@ -1059,6 +1073,7 @@ module.exports = {
   sendOrderShippedMail,
   sendOrderDeliveredMail,
   sendOrderPlacedMail,
+  sendOrderConfirmedMail,
   sendAdminOrderNotification,
   sendOrderCancelledMail,
   sendReturnRequestMail,

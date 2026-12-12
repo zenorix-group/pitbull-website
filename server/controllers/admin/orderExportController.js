@@ -54,7 +54,7 @@ const generateOrderExcel = async (req, res) => {
           const name = product?.productId?.name || "(product removed)";
           const qty = product?.quantity ?? "-";
           const price = product?.price ?? "-";
-          return `${name} (${qty} units, ${item.currency || "INR"} ${price} each)`;
+          return `${name} (${qty} units, ${item.currency || "AED"} ${price} each)`;
         })
         .join("\n");
 
@@ -67,7 +67,7 @@ const generateOrderExcel = async (req, res) => {
         "address.address": item.address?.address || "",
         "address.city": item.address?.city || "",
         products: productsDetails,
-        currency: item.currency || "INR",
+        currency: item.currency || "AED",
         subTotal: item.subTotal ?? "",
         shipping: item.shipping ?? "",
         tax: item.tax ?? "",
@@ -144,7 +144,7 @@ const generateOrderCSV = async (req, res) => {
           const name = product?.productId?.name || "(product removed)";
           const qty = product?.quantity ?? "-";
           const price = product?.price ?? "-";
-          return `${name} (${qty} units, ${item.currency || "INR"} ${price} each)`;
+          return `${name} (${qty} units, ${item.currency || "AED"} ${price} each)`;
         })
         .join("\n");
 
@@ -157,7 +157,7 @@ const generateOrderCSV = async (req, res) => {
         item.address?.address || "",
         item.address?.city || "",
         productsDetails,
-        item.currency || "INR",
+        item.currency || "AED",
         item.subTotal ?? "",
         item.shipping ?? "",
         item.tax ?? "",

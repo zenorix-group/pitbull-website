@@ -44,10 +44,10 @@ const ProductCard = ({ product }) => {
       <p className="font-semibold text-md text-blue-500">
         {hasStrike && (
           <span className="text-gray-500 line-through mr-2">
-            ₹{Number(product.markup).toLocaleString()}
+            ⃃ {Number(product.markup).toLocaleString()}
           </span>
         )}
-        ₹{Number(product.price).toLocaleString()}
+        ⃃ {Number(product.price).toLocaleString()}
       </p>
       {discountPercent > 0 && (
         <p className="text-xs text-green-600 font-semibold mt-1">{discountPercent}% off</p>

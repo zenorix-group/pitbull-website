@@ -12,7 +12,32 @@ import { BiCalendar, BiHash } from "react-icons/bi";
 import { FaRegCreditCard, FaMapMarkerAlt } from "react-icons/fa";
 import { AiOutlineUser, AiOutlinePhone } from "react-icons/ai";
 import { HiOutlineMail } from "react-icons/hi";
-import StatusComponent from "../../../../components/StatusComponent";
+import toast from "react-hot-toast";
+import OrderDecision, { DeliveryDate, StatusSelect } from "../../Components/OrderDecision";
+
+// One labelled value. The label sits above the value, so long values wrap
+// instead of colliding with it.
+const Field = ({ icon: Icon, label, children }) => (
+  <div className="flex items-start gap-3">
+    <div className="tile-row-icon shrink-0"><Icon /></div>
+    <div className="min-w-0 flex-1">
+      <p className="text-xs font-normal text-gray-500">{label}</p>
+      <div className="mt-0.5 break-words text-sm font-semibold">{children || "-"}</div>
+    </div>
+  </div>
+);
+
+const Card = ({ title, action, className = "", children }) => (
+  <section className={`min-w-0 rounded-lg bg-white p-5 ${className}`}>
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className="text-lg font-bold">{title}</h2>
+      {action}
+    </div>
+    {children}
+  </section>
+);
+
+const formatDate = (value) => (value ? date.format(new Date(value), "MMM DD YYYY") : "");
 
 const OrderDetails = () => {
   const { id } = useParams();
@@ -103,14 +128,37 @@ const OrderDetails = () => {
     }
   };
 
+  const address = orderData.address || {};
+  const fullName = [address.firstName, address.lastName].filter(Boolean).join(" ");
+  const addressLines = [
+    address.address,
+    [address.city, address.regionState, address.pinCode].filter(Boolean).join(", "),
+    address.country,
+  ].filter(Boolean);
+
+  async function reloadOrder() {
+    const { data } = await axios.get(`${URL}/admin/order/${orderData._id}`, { withCredentials: true });
+    setOrderData(data.order);
+  }
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText([fullName, ...addressLines, address.phoneNumber].filter(Boolean).join("\n"));
+      toast.success("Address copied");
+    } catch {
+      toast.error("Could not copy the address.");
+    }
+  }
+
   return (
     <div className="p-5 w-full min-h-screen overflow-x-hidden md:overflow-visible text-sm">
-      <div className="xy-center font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-3 font-semibold">
         <div>
           <h1 className="font-bold text-2xl">Orders Details</h1>
           <BreadCrumbs list={["Dashboard", "Orders", "Order Details"]} />
         </div>
-        <div className="flex">
+        <div className="flex flex-wrap items-center gap-3">
+          {orderData._id && <OrderDecision order={orderData} onDone={reloadOrder} />}
           <button
             className="admin-button-fl bg-blue-700 hover:bg-blue-500 active:bg-blue-400 text-white"
             onClick={handleGenerateInvoice}
@@ -133,111 +181,49 @@ const OrderDetails = () => {
       </section>}
       {orderData && (
         <>
-          <div className="flex flex-col lg:flex-row gap-5 mt-5">
-            <div className="tile">
-              <div className="flex items-center justify-between">
-                <h1 className="text-lg font-bold line-clamp-1">Order #</h1>
-                <div>
-                  <StatusComponent status={orderData.status} />
-                </div>
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <Card title="Order" action={orderData._id && <StatusSelect order={orderData} onDone={reloadOrder} />}>
+              <div className="space-y-4">
+                <Field icon={BiHash} label="Order ID">
+                  {orderData.publicId || orderData.orderId || orderData._id}
+                  {orderData.publicId && <span className="ml-2 font-normal text-gray-500">#{orderData.orderId}</span>}
+                </Field>
+                <Field icon={BiCalendar} label="Order date">{formatDate(orderData.createdAt)}</Field>
+                <Field icon={BiCalendar} label={orderData.status === "delivered" ? "Delivered on" : ["returned", "canceled", "cancelled"].includes(orderData.status) ? "Delivery date" : "Estimated delivery"}>
+                  {orderData._id && <DeliveryDate order={orderData} onDone={reloadOrder} />}
+                </Field>
+                <Field icon={FaRegCreditCard} label="Payment method">
+                  {orderData.paymentMode === "cashOnDelivery" ? "Pay on delivery" : orderData.paymentMode}
+                </Field>
               </div>
-              <div className="xy-center">
-                <div className="tile-row">
-                  <div className="tile-row-icon">
-                    <BiHash />
-                  </div>
-                  Order Id
-                </div>
-                <p>{orderData.orderId || orderData._id}</p>
+            </Card>
+            <Card title="Customer">
+              <div className="space-y-4">
+                <Field icon={AiOutlineUser} label="Name">{fullName}</Field>
+                <Field icon={AiOutlinePhone} label="Phone">
+                  {address.phoneNumber && <a className="hover:underline" href={`tel:${address.phoneNumber}`}>{address.phoneNumber}</a>}
+                </Field>
+                <Field icon={HiOutlineMail} label="Email">
+                  {address.email && <a className="break-all hover:underline" href={`mailto:${address.email}`}>{address.email}</a>}
+                </Field>
               </div>
-              <div className="xy-center">
-                <div className="tile-row ">
-                  <div className="tile-row-icon">
-                    <BiCalendar />
-                  </div>
-                  Order Date
-                </div>
-                <p>
-                  {date.format(new Date(orderData.createdAt), "MMM DD YYYY")}
-                </p>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row">
-                  <div className="tile-row-icon">
-                    <FaRegCreditCard />
-                  </div>
-                  Payment Method
-                </div>
-                <p>{orderData.paymentMode}</p>
-              </div>
-            </div>
-            <div className="tile">
-              <div>
-                <h1 className="text-lg font-bold">Customer</h1>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row ">
-                  <div className="tile-row-icon">
-                    <AiOutlineUser />
-                  </div>
-                  Customer
-                </div>
-                <p>
-                  {orderData.address?.firstName} {orderData.address?.lastName}
-                </p>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row">
-                  <div className="tile-row-icon">
-                    <HiOutlineMail />
-                  </div>
-                  Email
-                </div>
-                <p>{orderData.address?.email}</p>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row">
-                  <div className="tile-row-icon">
-                    <AiOutlinePhone />
-                  </div>
-                  Phone
-                </div>
-                <p>{orderData.address?.phoneNumber}</p>
-              </div>
-            </div>
-            <div className="tile">
-              <div>
-                <h1 className="text-lg font-bold">Address</h1>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row">
-                  <div className="tile-row-icon">
-                    <FaMapMarkerAlt />
-                  </div>
-                  Shipping Address
-                </div>
-                <p>
-                  {orderData.address?.address}, {orderData.address?.pinCode}
-                </p>
-              </div>
-              <div>
-                <h1 className="text-lg font-bold mt-5">Delivery Date</h1>
-              </div>
-              <div className="xy-center">
-                <div className="tile-row ">
-                  <div className="tile-row-icon">
-                    <BiCalendar />
-                  </div>
-                  Expected Date
-                </div>
-                <p>
-                  {date.format(new Date(orderData.deliveryDate), "MMM DD YYYY")}
-                </p>
-              </div>
-            </div>
+            </Card>
+            <Card
+              title="Shipping address"
+              className="md:col-span-2 xl:col-span-1"
+              action={addressLines.length > 0 && <button type="button" onClick={copyAddress} className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold">Copy</button>}
+            >
+              <Field icon={FaMapMarkerAlt} label="Deliver to">
+                <address className="not-italic leading-6">
+                  <p>{fullName}</p>
+                  {addressLines.map((line, index) => <p key={index} className="font-normal">{line}</p>)}
+                </address>
+              </Field>
+            </Card>
           </div>
-          <div className="flex flex-col lg:flex-row gap-5">
-            <div className="bg-white rounded-lg p-5 font-semibold mt-5 lg:w-2/3 overflow-x-scroll lg:overflow-hidden">
+          {orderData.notes && <p className="bg-white rounded-lg p-5 mt-5"><strong>Delivery instructions:</strong> {orderData.notes}</p>}
+          <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+            <div className="min-w-0 overflow-x-auto rounded-lg bg-white p-5 font-semibold xl:col-span-2">
               <h1 className="text-lg font-bold">Order List</h1>
               <table className="w-full min-w-max table-auto">
                 <thead>
@@ -307,34 +293,34 @@ const OrderDetails = () => {
                 </tbody>
               </table>
             </div>
-            <div className="bg-white rounded-lg p-5 font-semibold mt-5 lg:w-1/3 ">
+            <div className="min-w-0 rounded-lg bg-white p-5 font-semibold">
               <h1 className="text-lg font-bold">Order Summary</h1>
               <div className="border-b border-gray-200 pb-2 mb-2">
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Sub Total</p>
-                  <p className="cart-total-li-second">{orderData.currency || "INR"} {orderData.subTotal}</p>
+                  <p className="cart-total-li-second">{orderData.currency || "AED"} {orderData.subTotal}</p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Shipping</p>
                   <p className="cart-total-li-second">
-                    {orderData.shipping === 0 ? "Free" : `${orderData.currency || "INR"} ${orderData.shipping}`}
+                    {orderData.shipping === 0 ? "Free" : `${orderData.currency || "AED"} ${orderData.shipping}`}
                   </p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Discount</p>
                   <p className="cart-total-li-second">
-                    {orderData.currency || "INR"} {orderData.discount || 0}
+                    {orderData.currency || "AED"} {orderData.discount || 0}
                   </p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">{orderData.taxIncluded ? "Tax included" : "Tax"}</p>
-                  <p className="cart-total-li-second">{orderData.currency || "INR"} {orderData.tax || 0}</p>
+                  <p className="cart-total-li-second">{orderData.currency || "AED"} {orderData.tax || 0}</p>
                 </div>
               </div>
               <div className="cart-total-li">
                 <p className="font-semibold text-gray-500">Total</p>
                 <p className="font-semibold">
-                  {orderData.currency || "INR"} {orderData.totalPrice}
+                  {orderData.currency || "AED"} {orderData.totalPrice}
                 </p>
               </div>
             </div>

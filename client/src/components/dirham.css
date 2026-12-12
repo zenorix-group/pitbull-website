@@ -1,0 +1,13 @@
+/*
+ * The UAE dirham sign (U+20C3) is not in most fonts yet. Prices write the character itself,
+ * and these faces supply its shape (from the "dirham" package) inside each font the site uses.
+ */
+@import "dirham/css";
+
+@font-face { font-family: "Inter"; src: url("../../node_modules/dirham/dist/fonts/sans/dirham-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20C3; }
+@font-face { font-family: "Manrope"; src: url("../../node_modules/dirham/dist/fonts/sans/dirham-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20C3; }
+@font-face { font-family: "Space Grotesk"; src: url("../../node_modules/dirham/dist/fonts/sans/dirham-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20C3; }
+@font-face { font-family: "Roboto"; src: url("../../node_modules/dirham/dist/fonts/sans/dirham-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20C3; }
+@font-face { font-family: "Barlow Condensed"; src: url("../../node_modules/dirham/dist/fonts/sans/dirham-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20C3; }
+
+body { font-family: ui-sans-serif, system-ui, sans-serif, "Dirham-Sans"; }

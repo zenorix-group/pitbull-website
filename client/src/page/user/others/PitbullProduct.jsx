@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
+import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
+import {rewrittenPaths} from '@/lib/slug';
 import {useDispatch,useSelector} from 'react-redux';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -20,15 +21,40 @@ import './product-refinements.css';
 
 
 function Stars({rating}){return <span className="pd-stars" aria-label={`${rating} out of 5 stars`}>{Array.from({length:5},(_,i)=>i<Math.round(rating)?'★':'☆').join('')}</span>}
-const formatPrice=(value,currency)=>new Intl.NumberFormat(currency==='EUR'?'en-IE':'en-IN',{style:'currency',currency}).format(value);
+const formatPrice=(value,currency)=>new Intl.NumberFormat(currency==='EUR'?'en-IE':'en-AE',{style:'currency',currency}).format(value).replace('AED','⃃');
 const reviewsPerPage = 6;
 
+// Slugs already matched to their product, so rewriting the address does not reload the page.
+const knownSlugs=new Map();
+
 export default function PitbullProduct(){
- const { id } = useParams();
- return <ProductPage key={id} id={id} />;
+ const { id: key } = useParams();
+ const navigate=useNavigate();const location=useLocation();
+ const direct=/^[a-f\d]{24}$/i.test(key)||!!getPreviewProduct(key);
+ const [found,setFound]=useState(null);
+ const id=direct?key:knownSlugs.get(key)||(found?.key===key?found.id:null);
+ useEffect(()=>{
+  if(getPreviewProduct(key))return;
+  const controller=new AbortController();
+  axios.get(`${URL}/public/product-slug/${encodeURIComponent(key)}`,{timeout:7000,signal:controller.signal}).then(({data})=>{
+   if(controller.signal.aborted)return;
+   knownSlugs.set(data.slug,data.id);
+   setFound({key,id:data.id,slug:data.slug});
+   if(data.slug!==key){
+    const path=`/product/${data.slug}`;
+    rewrittenPaths.add(path);
+    navigate(`${path}${location.search}${location.hash}`,{replace:true,state:location.state});
+   }
+  // An unknown address falls through to the product page, which reports it as unavailable.
+  }).catch(()=>{if(!controller.signal.aborted)setFound({key,id:key});});
+  return ()=>controller.abort();
+ },[key]);
+ if(!id)return <main className="pd-page pd-state" role="status"><h1>Loading product…</h1></main>;
+ const slug=knownSlugs.get(key)===id?key:found?.id===id?found.slug:undefined;
+ return <ProductPage key={id} id={id} slug={slug} />;
 }
 
-function ProductPage({ id }){
+function ProductPage({ id, slug }){
  const navigate=useNavigate();const dispatch=useDispatch();
  const previewProduct=getPreviewProduct(id);const preview=!!previewProduct;const isPB3=previewProduct===referenceProduct;
  const [product,setProduct]=useState(preview?previewProduct:null);
@@ -90,8 +116,8 @@ function ProductPage({ id }){
  useEffect(()=>setStageColor(null),[currentImage]);
  // Same for the technical overview photo, whose frame now takes the photo's proportions.
  const [technicalColor,setTechnicalColor]=useState(null);
- const price=Number(product?.price);const hasPrice=product?.price!==null&&product?.price!==undefined&&Number.isFinite(price);const currency=preview?'EUR':product?.currency||'INR';
- useProductHead({id,product,preview,loadState,image:images[0],currency});
+ const price=Number(product?.price);const hasPrice=product?.price!==null&&product?.price!==undefined&&Number.isFinite(price);const currency=preview?'EUR':product?.currency||'AED';
+ useProductHead({id,slug,product,preview,loadState,image:images[0],currency});
  const specs=preview?product?.specs||[]:(product?.attributes||[]).filter(a=>a.name&&a.value).map(a=>[a.name,String(a.value)]);
  const safetyBadges=preview?(product?.badges||[]):(product?.safetyBadges?.length?product.safetyBadges:(product?.badges||[]));
   const technicalOverview=product?.technicalOverview||{};

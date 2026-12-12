@@ -51,7 +51,7 @@ const CheckoutCartRow = ({ item }) => {
         {item.discount > 0 && (
           <div className="mt-1">
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-green-100 text-green-800">
-              Voucher saved ₹{item.discount}
+              Voucher saved ⃃ {item.discount}
             </span>
           </div>
         )}
@@ -66,9 +66,9 @@ const CheckoutCartRow = ({ item }) => {
           const hasStrike = strikeNum !== null && !Number.isNaN(strikeNum) && strikeNum > 0 && strikeNum > priceNum;
           return (
             <div className="text-sm font-semibold text-gray-900">
-              ₹{priceNum.toLocaleString()}
+              ⃃ {priceNum.toLocaleString()}
               {hasStrike ? (
-                <span className="text-xs text-gray-500 line-through ml-2">₹{strikeNum.toLocaleString()}</span>
+                <span className="text-xs text-gray-500 line-through ml-2">⃃ {strikeNum.toLocaleString()}</span>
               ) : null}
             </div>
           );

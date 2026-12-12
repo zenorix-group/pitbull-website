@@ -42,7 +42,7 @@ const apply = process.argv.includes('--apply');
     }
 
     const isGuest = !order.user;
-    console.log(`  Order #${order.orderId} (${isGuest ? 'GUEST' : 'USER'}): payment of ${order.totalPrice} ${order.currency || 'INR'}`);
+    console.log(`  Order #${order.orderId} (${isGuest ? 'GUEST' : 'USER'}): payment of ${order.totalPrice} ${order.currency || 'AED'}`);
     if (apply) {
       await Payment.create({
         order: order._id,
@@ -51,7 +51,7 @@ const apply = process.argv.includes('--apply');
         status: 'success',
         paymentMode: 'razorPay',
         amount: Math.round(Number(order.totalPrice || 0) * 100) / 100,
-        currency: order.currency || 'INR',
+        currency: order.currency || 'AED',
       });
     }
     fixed++;

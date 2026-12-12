@@ -4,7 +4,8 @@ const Setting = require('../../model/settingModel');
 // in the settings collection (markets, rewards, cart recovery, and anything
 // added later) stays admin-only unless it is deliberately added here.
 // popup_promo: the storefront newsletter / promo popup (client NewsletterModal).
-const PUBLIC_SETTING_KEYS = new Set(['popup_promo']);
+// home_content: the editable homepage titles and descriptions.
+const PUBLIC_SETTING_KEYS = new Set(['popup_promo', 'home_content', 'home_categories']);
 
 exports.getPublicSetting = async (req, res) => {
   try {

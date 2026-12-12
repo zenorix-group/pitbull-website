@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { readDraft, removeDraft, writeDraft } from "@/lib/productDraft";
 import { AiOutlineSave, AiOutlineClose, AiOutlinePlus } from "react-icons/ai";
 import { Link, useNavigate } from "react-router-dom";
 import CustomFileInput from "../../Components/CustomFileInput";
@@ -36,7 +37,18 @@ function FieldLabel({ htmlFor, required = false, children }) {
   );
 }
 
-const AddProducts = () => {
+// The form as it opens; anything different is worth keeping as a draft.
+const blankProduct = () => ({
+  name: "", sku: "", shippingWeightGrams: "", description: "", longDescription: "",
+  technicalOverview: emptyTechnicalOverview(), featurePoints: emptyFeaturePoints(),
+  safetyBadges: [], application: [], industries: [], stockQuantity: "", category: "",
+  status: "Published", attributes: [], price: "", costPrice: "", markup: "",
+  hsnCode: "", gstPercent: "", batchNo: "", expiryDate: "",
+  faqs: [], faqQuestion: "", faqAnswer: "",
+});
+
+const AddProductForm = ({ draftKey, draft, onDiscard }) => {
+  const start = { ...blankProduct(), ...draft?.fields };
   const dispatch = useDispatch();
 
   const navigate = useNavigate();
@@ -62,36 +74,74 @@ const AddProducts = () => {
     "Low Quantity",
   ]);
 
-  const [name, setName] = useState("");
-  const [sku, setSku] = useState("");
-  const [shippingWeightGrams, setShippingWeightGrams] = useState("");
-  const [description, setDescription] = useState("");
-  const [longDescription, setLongDescription] = useState("");
-  const [technicalOverview, setTechnicalOverview] = useState(emptyTechnicalOverview);
-  const [featurePoints, setFeaturePoints] = useState(emptyFeaturePoints);
-  const [technicalImageFile, setTechnicalImageFile] = useState(null);
-  const [safetyBadges, setSafetyBadges] = useState([]);
-  const [application, setApplication] = useState([]);
-  const [industries, setIndustries] = useState([]);
-  const [stockQuantity, setStockQuantity] = useState("");
-  const [category, setCategory] = useState("");
-  const [images, setImages] = useState([]);
-  const [status, setStatus] = useState("Published");
-  const [attributes, setAttributes] = useState([]);
-  const [price, setPrice] = useState("");
-  const [costPrice, setCostPrice] = useState("");
-  const [markup, setMarkup] = useState("");
+  const [name, setName] = useState(start.name);
+  const [sku, setSku] = useState(start.sku);
+  const [shippingWeightGrams, setShippingWeightGrams] = useState(start.shippingWeightGrams);
+  const [description, setDescription] = useState(start.description);
+  const [longDescription, setLongDescription] = useState(start.longDescription);
+  const [technicalOverview, setTechnicalOverview] = useState(start.technicalOverview);
+  const [featurePoints, setFeaturePoints] = useState(start.featurePoints);
+  const [technicalImageFile, setTechnicalImageFile] = useState(draft?.technicalImageFile || null);
+  const [safetyBadges, setSafetyBadges] = useState(start.safetyBadges);
+  const [application, setApplication] = useState(start.application);
+  const [industries, setIndustries] = useState(start.industries);
+  const [stockQuantity, setStockQuantity] = useState(start.stockQuantity);
+  const [category, setCategory] = useState(start.category);
+  const [images, setImages] = useState(draft?.images || []);
+  const [status, setStatus] = useState(start.status);
+  const [attributes, setAttributes] = useState(start.attributes);
+  const [price, setPrice] = useState(start.price);
+  const [costPrice, setCostPrice] = useState(start.costPrice);
+  const [markup, setMarkup] = useState(start.markup);
   const [offer, setOffer] = useState(0);
 
   // New fields: HSN Code, GST %, Batch No, Expiry Date
-  const [hsnCode, setHsnCode] = useState("");
-  const [gstPercent, setGstPercent] = useState("");
-  const [batchNo, setBatchNo] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
+  const [hsnCode, setHsnCode] = useState(start.hsnCode);
+  const [gstPercent, setGstPercent] = useState(start.gstPercent);
+  const [batchNo, setBatchNo] = useState(start.batchNo);
+  const [expiryDate, setExpiryDate] = useState(start.expiryDate);
 
-  const [faqs, setFaqs] = useState([]);
-  const [faqQuestion, setFaqQuestion] = useState("");
-  const [faqAnswer, setFaqAnswer] = useState("");
+  const [faqs, setFaqs] = useState(start.faqs);
+  const [faqQuestion, setFaqQuestion] = useState(start.faqQuestion);
+  const [faqAnswer, setFaqAnswer] = useState(start.faqAnswer);
+
+  // Keep the draft up to date, and write it once more when leaving the page.
+  const fields = {
+    name, sku, shippingWeightGrams, description, longDescription, technicalOverview, featurePoints,
+    safetyBadges, application, industries, stockQuantity, category, status, attributes, price,
+    costPrice, markup, hsnCode, gstPercent, batchNo, expiryDate, faqs, faqQuestion, faqAnswer,
+  };
+  const changed = images.length > 0 || !!technicalImageFile
+    || JSON.stringify(fields) !== JSON.stringify(blankProduct());
+  const latest = useRef(null);
+  latest.current = changed ? { fields, images, technicalImageFile } : null;
+  const saved = useRef(false);
+  const keepDraft = useRef(() => {});
+  keepDraft.current = () => {
+    if (saved.current) return;
+    if (latest.current) writeDraft(draftKey, latest.current);
+    else removeDraft(draftKey);
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => keepDraft.current(), 300);
+    return () => clearTimeout(timer);
+  }, [JSON.stringify(fields), images, technicalImageFile]);
+
+  useEffect(() => {
+    const flush = () => keepDraft.current();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
+  const discardDraft = async () => {
+    saved.current = true;
+    await removeDraft(draftKey);
+    onDiscard();
+  };
 
   const addProductCategory = async (formData) => {
     const createdCategory = await dispatch(createNewCategory(formData)).unwrap();
@@ -217,6 +267,8 @@ const AddProducts = () => {
     try {
       setIsSaving(true);
       await dispatch(createProduct(formData)).unwrap();
+      saved.current = true;
+      await removeDraft(draftKey);
       setShowConfirm(false);
       navigate("/admin/products", { state: { skipInitialFetch: true } });
     } catch (err) {
@@ -310,6 +362,12 @@ const AddProducts = () => {
           <p className="admin-div">
             Admin sign-in is required to save products.{" "}
             <Link className="underline" to="/admin/login?redirect=%2Fadmin%2Fproducts%2Fadd">Sign in to admin</Link>
+          </p>
+        )}
+        {changed && (
+          <p className="admin-div flex flex-wrap items-center justify-between gap-2" role="status">
+            <span>Your details are kept as a draft on this device until you save the product.</span>
+            <button type="button" className="font-semibold underline" onClick={discardDraft}>Discard draft</button>
           </p>
         )}
         <details className="ap-section" open>
@@ -431,13 +489,13 @@ const AddProducts = () => {
               Add at least one image. Select several at once or add them in batches. The first image is the cover by default.
               <span className="mt-1 block text-xs font-semibold">{imageSizeGuide.product}</span>
             </p>
-            <CustomFileInput onChange={setImages} showCover describedBy="add-product-images-help" />
+            <CustomFileInput initialFiles={images} onChange={setImages} showCover describedBy="add-product-images-help" />
           </div>
           </div>
           </div>
         </details>
 
-        <details className="ap-section">
+        <details className="ap-section" open={draft ? true : undefined}>
           <summary className="ap-section-summary">
             <span><strong>2. Additional product details</strong><small>Specifications, options, FAQs, pricing and tax</small></span>
             <span className="ap-section-state">Optional</span>
@@ -717,6 +775,34 @@ const AddProducts = () => {
         </details>
       </div>
     </>
+  );
+};
+
+// Waits for any saved draft before showing the form.
+const AddProducts = () => {
+  const userId = useSelector((state) => state.user.user?._id);
+  const draftKey = `add-product:${userId || "preview"}`;
+  const [loaded, setLoaded] = useState(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    readDraft(draftKey).then((draft) => { if (active) setLoaded({ key: draftKey, draft }); });
+    return () => { active = false; };
+  }, [draftKey]);
+
+  if (loaded?.key !== draftKey) return <p role="status" className="p-5">Loading…</p>;
+
+  return (
+    <AddProductForm
+      key={`${draftKey}:${version}`}
+      draftKey={draftKey}
+      draft={loaded.draft}
+      onDiscard={() => {
+        setLoaded({ key: draftKey });
+        setVersion((current) => current + 1);
+      }}
+    />
   );
 };
 

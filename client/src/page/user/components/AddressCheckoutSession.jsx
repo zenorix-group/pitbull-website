@@ -122,7 +122,7 @@ const AddressCheckoutSession = ({ selectedAddress, setSelectedAddress, guestAddr
         ) : (
           <div className="bg-white rounded-lg p-8 border border-dashed border-gray-200 text-center">
             <p className="text-gray-600 mb-4">Please add a delivery address.</p>
-            <button onClick={toggleAddress} className="px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">
+            <button onClick={toggleAddress} className="pb-btn px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">
               Add Address
             </button>
           </div>
@@ -163,7 +163,7 @@ const AddressCheckoutSession = ({ selectedAddress, setSelectedAddress, guestAddr
         </div>
 
         <div className="flex items-center gap-3">
-          <button onClick={toggleAddress} className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">
+          <button onClick={toggleAddress} className="pb-btn inline-flex items-center gap-2 px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">
             Add Address
           </button>
         </div>
@@ -190,7 +190,7 @@ const AddressCheckoutSession = ({ selectedAddress, setSelectedAddress, guestAddr
         ) : (
           <div className="bg-white rounded-lg p-8 border border-dashed border-gray-200 text-center">
             <p className="text-gray-600 mb-4">No saved addresses found.</p>
-            <button onClick={toggleAddress} className="px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">Add your first address</button>
+            <button onClick={toggleAddress} className="pb-btn px-4 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors">Add your first address</button>
           </div>
         )}
       </div>

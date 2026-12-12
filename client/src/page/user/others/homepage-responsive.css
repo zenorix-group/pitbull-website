@@ -27,13 +27,12 @@
 .ph-home .ph-filters > a:hover { border-color: #9cff00; }
 .ph-home .ph-filters button:focus-visible,
 .ph-home .ph-filters > a:focus-visible { outline: 2px solid #9cff00; outline-offset: 3px; }
-.ph-home .ph-view-all { font: 800 13px/20px Inter,sans-serif; letter-spacing: 1px; padding: 12px 18px; }
 @media(max-width:600px){
  .ph-home .ph-filters { gap: 8px; }
  .ph-home .ph-filters button,
  .ph-home .ph-filters > a { min-height: 44px; padding: 10px 16px; font-size: 11px; letter-spacing: .6px; }
  .ph-home .ph-filters > a { margin-left: 0; }
- .ph-home .ph-view-all { font-size: 11px; padding: 8px 10px; }
+ .ph-home .ph-view-all { height: 44px; padding: 0 18px; font-size: 11px; }
  .ph-home .ph-banner-copy{left:58%;padding:12px 12px 12px 0}
  .ph-home .ph-bulk .ph-banner-copy{left:54%;padding:15px 12px}
  .ph-nav{gap:10px;padding:10px 12px}

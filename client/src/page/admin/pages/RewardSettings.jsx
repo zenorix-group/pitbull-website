@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { URL } from "@/Common/api";
 
 const numericSettings = [
-  ["spendPerPoint", "Eligible spend for one point (INR)", 1000000],
+  ["spendPerPoint", "Eligible spend for one point (⃃)", 1000000],
   ["referralPoints", "Points for a qualifying referral", 100000],
   ["redemptionPaise", "Voucher value per point (paise)", 10000],
 ];

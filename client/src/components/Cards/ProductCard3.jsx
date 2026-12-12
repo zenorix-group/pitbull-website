@@ -1,4 +1,5 @@
 import { URL } from "@/Common/api";
+import { categoryPath } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
 import React from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +14,7 @@ const ProductCard3 = ({ item }) => {
         {item.name}
       </div>
       <div>
-        <Link to={`/collections?category=${item._id}`}>
+        <Link to={categoryPath(item)}>
           <Button className="bg-transparent border-[1px] mt-3 sm:w-[176px] sm:h-[62px] rounded-[5px] font-Inter text-[16px] sm:text-[20px] hover:opacity-100 hover:bg-white hover:text-[#2C2C2C] text-white">
             {/* <Link to={`/collections?category=${item._id}`}> */}
             View

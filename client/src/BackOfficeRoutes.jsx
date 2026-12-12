@@ -12,6 +12,7 @@ import Announcement from "./page/admin/pages/content/Announcement";
 import Payments from "./page/admin/pages/payments/Payments";
 import CreatePayment from "./page/admin/pages/payments/CreatePayment";
 import Settings from "./page/admin/pages/Settings";
+import HomeContent from "./page/admin/pages/HomeContent";
 import Markets from "./page/admin/pages/Markets";
 import RewardSettings from "./page/admin/pages/RewardSettings";
 import CartRecoverySettings from "./page/admin/pages/CartRecoverySettings";
@@ -109,6 +110,7 @@ function AdminPages() {
         <Route path="settings/markets" element={<Markets />} />
         <Route path="settings/rewards" element={<RewardSettings />} />
         <Route path="settings/cart-recovery" element={<CartRecoverySettings />} />
+        <Route path="homepage" element={<HomeContent />} />
         <Route path="help" element={<Help />} />
         {/* <Route path="*" element={<Error404 />} /> */}
       </Route>

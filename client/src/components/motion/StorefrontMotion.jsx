@@ -19,7 +19,9 @@ export function MotionProvider({ children }) {
 export function RouteTransition({ children }) {
   const { pathname } = useLocation();
   if (!isStorefront(pathname)) return children;
-  return <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
+  // Product and shop addresses change without a new page (readable names, category filter).
+  const view = /^\/(product|collections)\//.test(pathname) ? pathname.split("/")[1] : pathname.slice(1);
+  return <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
     {children}
   </motion.div>;
 }

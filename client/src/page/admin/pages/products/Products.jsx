@@ -132,7 +132,7 @@ const Products = () => {
               Add Product
             </button>
             <button
-              className="admin-button-fl w-full md:w-auto bg-lime-300 hover:bg-lime-200 active:bg-lime-400 text-black flex items-center gap-1.5"
+              className="admin-button-fl w-full md:w-auto bg-lime-300 hover:bg-lime-200 active:bg-lime-400 text-gray-950 flex items-center gap-1.5"
               onClick={() => setShowImportModal(true)}
             >
               <FiUpload />

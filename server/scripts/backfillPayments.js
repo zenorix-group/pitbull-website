@@ -28,7 +28,7 @@ const apply = process.argv.includes('--apply');
   for (const order of orders) {
     if (await Payment.exists({ order: order._id })) continue;
     const prefix = order.paymentMode === 'razorPay' ? 'razorpay_backfill_' : 'wallet_backfill_';
-    console.log(`Order #${order.orderId}: create ${order.paymentMode} payment of ${order.totalPrice} ${order.currency || 'INR'}`);
+    console.log(`Order #${order.orderId}: create ${order.paymentMode} payment of ${order.totalPrice} ${order.currency || 'AED'}`);
     if (apply) {
       await Payment.create({
         order: order._id,
@@ -37,7 +37,7 @@ const apply = process.argv.includes('--apply');
         status: 'success',
         paymentMode: order.paymentMode,
         amount: Math.round(Number(order.totalPrice || 0) * 100) / 100,
-        currency: order.currency || 'INR',
+        currency: order.currency || 'AED',
       });
     }
     fixed++;

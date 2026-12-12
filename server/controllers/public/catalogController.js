@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Product = require("../../model/productModel");
 const Category = require("../../model/categoryModel");
+const { slugify } = require("../../util/slug");
 
 const groups = [
   ["esd", /\besd\b|electrical/i],
@@ -57,11 +58,20 @@ function selectedValues(value, options) {
   return [...new Set(value.split(",").map(item => item.trim()))].filter(item => options.includes(item));
 }
 
+function pickedIds(query) {
+  if (typeof query.ids !== "string") return [];
+  return [...new Set(query.ids.split(","))].filter(id => idPattern.test(id)).slice(0, 12);
+}
+
 function catalogFilter(query, categories) {
   const type = selectedPatterns(query.type, types);
   const protection = selectedPatterns(query.protection, protections);
   const group = query.category === "work-wear" ? "work-shoes" : query.category;
-  const requestedCategory = query.categoryId || query.category;
+  // A category page sends its slug; an unknown one matches no products.
+  const bySlug = typeof query.categorySlug === "string" && query.categorySlug
+    ? categories.find(category => slugify(category.name) === query.categorySlug)?._id || new mongoose.Types.ObjectId()
+    : null;
+  const requestedCategory = bySlug ? String(bySlug) : query.categoryId || query.category;
   const categoryId = typeof requestedCategory === "string" && idPattern.test(requestedCategory)
     ? new mongoose.Types.ObjectId(requestedCategory) : null;
   const inStock = query.inStock === "1";
@@ -73,7 +83,10 @@ function catalogFilter(query, categories) {
   const rating = typeof query.rating === "string" && /^[1-5]$/.test(query.rating) ? Number(query.rating) : null;
   const search = typeof query.search === "string" ? query.search.trim().slice(0, 120) : "";
   const terms = search.split(/\s+/).filter(Boolean).slice(0, 8).map(value => new RegExp(escapeRegex(value), "i"));
+  // Products picked by hand (the homepage), in the order they were picked.
+  const ids = pickedIds(query);
   const filter = {
+    ...(ids.length && { _id: { $in: ids.map(id => new mongoose.Types.ObjectId(id)) } }),
     isActive: { $ne: false },
     status: { $in: inStock ? ["published", "low quantity"] : ["published", "low quantity", "out of stock"] },
     ...(inStock && { stockQuantity: { $gt: 0 } }),
@@ -127,7 +140,7 @@ const CATEGORY_TTL_MS = 30_000;
 let categoryCache = null;
 function loadCategories() {
   if (categoryCache && Date.now() - categoryCache.at < CATEGORY_TTL_MS) return categoryCache.promise;
-  const promise = Category.find().select("name isActive").sort({ name: 1, _id: 1 }).maxTimeMS(5000).lean().exec();
+  const promise = Category.find().select("name isActive description imgURL").sort({ name: 1, _id: 1 }).maxTimeMS(5000).lean().exec();
   categoryCache = { at: Date.now(), promise };
   promise.catch(() => { if (categoryCache?.promise === promise) categoryCache = null; });
   return promise;
@@ -150,11 +163,13 @@ async function getCatalog(req, res) {
     // Only a page past the end needs a second query (the last page instead).
     const rows = !total ? [] : page === requestedPage ? firstTry : await findPage(page);
     const byId = new Map(categories.map(category => [String(category._id), category.name]));
+    const order = pickedIds(query);
+    if (order.length) rows.sort((a, b) => order.indexOf(String(a._id)) - order.indexOf(String(b._id)));
     const products = rows.map(product => ({
       ...product,
       category: { _id: product.category, name: byId.get(String(product.category)) },
     }));
-    const selectableCategories = categories.filter(category => category.isActive !== false).map(({ _id, name }) => ({ _id, name }));
+    const selectableCategories = categories.filter(category => category.isActive !== false).map(({ _id, name, description, imgURL }) => ({ _id, name, description, imgURL }));
     return res.json({ products, total, page, pages, categories: selectableCategories });
   } catch (error) {
     console.error("Catalog request failed:", error.code || error.name);

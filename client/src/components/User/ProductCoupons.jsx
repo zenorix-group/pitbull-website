@@ -100,7 +100,7 @@ const ProductCoupons = ({ productId }) => {
           const discountLabel =
             coupon.type === "percentage"
               ? `${coupon.value}% OFF`
-              : `₹${coupon.value} OFF`;
+              : `⃃ ${coupon.value} OFF`;
 
           return (
             <div

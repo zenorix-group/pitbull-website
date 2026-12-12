@@ -21,20 +21,20 @@ export default function PitbullCart() {
   const state = useSelector(s => s.cart);
   const previousPayment = usePendingGuestPayment(!preview && !user);
   const [samples, setSamples] = useState(() => readPreviewCart() ?? cartReferenceItems);
-  const [pending, setPending] = useState(null), [pin, setPin] = useState(''), [delivery, setDelivery] = useState(''), [code, setCode] = useState('');
+  const [pending, setPending] = useState(null), [delivery, setDelivery] = useState(''), [code, setCode] = useState('');
   const [deliveryQuote, setDeliveryQuote] = useState(null);
   const [sampleDiscount, setSampleDiscount] = useState(() => readPreviewCartDiscount() ?? (preview && !readPreviewCart() ? 50 : 0));
   useEffect(() => { if (preview) writePreviewCartDiscount(sampleDiscount); }, [preview,sampleDiscount]);
   useEffect(() => { window.scrollTo(0,0); if (preview) { if (readPreviewCart() === null) writePreviewCart(samples); } else dispatch(getCart()); }, [preview, dispatch]);
   const items = preview ? samples : state.cart || [];
   const count = items.reduce((sum,item) => sum + Number(item.quantity || 0), 0);
-  const subtotal = cartSubtotal(items), currency = preview ? 'EUR' : 'INR';
+  const subtotal = cartSubtotal(items), currency = preview ? 'EUR' : 'AED';
   const discount = preview ? Math.min(subtotal,sampleDiscount) : state.couponType === 'percentage' ? subtotal * Number(state.discount || 0) / 100 : Number(state.discount || 0);
   const quoteItems = items.map(item => ({ productId: item.product?._id || item.product, quantity: item.quantity, attributes: item.attributes || {} }));
-  const deliveryKey = JSON.stringify([pin.trim(), quoteItems, state.appliedCoupons?.map(coupon => coupon.code)]);
+  const deliveryKey = JSON.stringify([quoteItems, state.appliedCoupons?.map(coupon => coupon.code)]);
   const estimate = deliveryQuote?.key === deliveryKey ? deliveryQuote.quote : null;
-  const shipping = estimate?.currency === 'INR' ? estimate.shipping : 0;
-  const tax = estimate?.currency === 'INR' && !estimate.taxIncluded ? estimate.tax : 0;
+  const shipping = estimate?.currency === 'AED' ? estimate.shipping : 0;
+  const tax = estimate?.currency === 'AED' && !estimate.taxIncluded ? estimate.tax : 0;
   const total = Math.max(0, subtotal - discount + shipping + tax);
   const persistSamples = next => { writePreviewCart(next); setSamples(next); };
   const guestChange = (index, delta, remove) => {
@@ -68,12 +68,11 @@ export default function PitbullCart() {
   const checkDelivery = async e => {
     e.preventDefault();
     setDeliveryQuote(null);
-    if (!/^[1-9]\d{5}$/.test(pin.trim())) return setDelivery('Enter a valid six-digit Indian PIN code.');
     if (preview) return setDelivery('Design preview: delivery availability is confirmed at checkout.');
     setDelivery('Checking delivery…');
     try {
       const { data } = await axios.post(`${URL}/${user ? 'user' : 'public'}/checkout/quote`, {
-        country: 'IN', postalCode: pin.trim(), items: quoteItems,
+        country: 'AE', items: quoteItems,
       }, { withCredentials: true, timeout: 20000 });
       setDeliveryQuote({ key: deliveryKey, quote: data.quote });
       setDelivery('');
@@ -84,7 +83,7 @@ export default function PitbullCart() {
   const apply = async e => {
     e.preventDefault(); if (!code.trim()) return toast.error('Enter a coupon code.');
     if (preview) { if (code.trim().toUpperCase() === 'PREVIEW50') { setSampleDiscount(50); setCode(''); } else toast('Use PREVIEW50 to try the sample discount.'); return; }
-    if (!user) return toast.error('Please sign in to apply a coupon.');
+    if (!user) return toast.error('Enter your discount code at checkout.');
     setPending('coupon'); try { await dispatch(applyCoupon(code.trim())).unwrap(); setCode(''); } catch (error) { toast.error(typeof error === 'string' ? error : 'Could not apply this coupon.'); } finally { setPending(null); }
   };
   const checkout = () => {
@@ -103,8 +102,8 @@ export default function PitbullCart() {
         const href = `/product/${p._id}`; const unavailable = !preview && (p.stockQuantity !== undefined && Number(p.stockQuantity) < item.quantity);
         return <article className="pc-item" key={item._id || `${p._id}-${index}`}><span className="pc-tricolour" aria-hidden="true"/><Link className="pc-art" to={href}>{image ? <img src={image} alt={p.name || 'Product'}/> : <ShoppingBag aria-label="Image unavailable"/>}</Link><div className="pc-item-main"><span className="pc-code">{p.code || (preview ? `PB-${String(index+1).padStart(2,'0')}` : '')}</span><h2><Link to={href}>{p.name || 'Product unavailable'}</Link></h2>{item.badges?.length > 0 && <div className="pc-badges">{item.badges.map(b => <span key={b}>{b}</span>)}</div>}<p className="pc-attributes">{Object.entries(item.attributes || {}).map(([k,v]) => `${k}: ${v}`).join('  |  ')}</p></div><div className="pc-item-price"><strong>{money(Number(p.price)*item.quantity,currency)}</strong><span className={unavailable ? 'is-unavailable' : ''}><CheckCircle2 size={13}/>{unavailable ? 'Check availability' : preview ? 'In Stock' : p.stockQuantity === undefined ? 'Availability at checkout' : 'In Stock'}</span></div><div className="pc-row-controls"><div className="pc-quantity"><button aria-label={`Decrease ${p.name} quantity`} onClick={() => change(index,-1)} disabled={item.quantity <= 1 || pending !== null}><Minus size={16}/></button><output aria-label={`${p.name} quantity`}>{item.quantity}</output><button aria-label={`Increase ${p.name} quantity`} onClick={() => change(index,1)} disabled={pending !== null || (preview && item.quantity >= 99)}><Plus size={16}/></button></div><div className="pc-item-actions"><button onClick={() => move(index)} disabled={pending !== null}><Heart size={15}/>Move to Wishlist</button><button className="pc-remove" onClick={() => change(index,0,true)} disabled={pending !== null}><Trash2 size={14}/>Remove</button></div></div></article>;
       })}</section>
-      <aside className="pc-sidebar"><section className="pc-summary"><h2>Order Summary</h2><dl><div><dt>Subtotal ({count} {count === 1 ? 'item' : 'items'})</dt><dd>{money(subtotal,currency)}</dd></div>{discount > 0 && <div className="pc-discount-line"><dt>Discount</dt><dd>−{money(discount,currency)}</dd></div>}<div><dt>Shipping</dt><dd className={shipping === 0 ? 'pc-free' : ''}>{preview ? 'FREE' : estimate?.currency === 'INR' ? shipping === 0 ? 'FREE' : money(shipping,currency) : 'At checkout'}</dd></div>{tax > 0 && <div><dt>Tax</dt><dd>{money(tax,currency)}</dd></div>}</dl><div className="pc-total"><span>Total</span><div><strong>{money(total,currency)}</strong><small>{preview ? 'Inclusive of all taxes' : 'Shipping confirmed at checkout'}</small></div></div><button className="pc-primary" onClick={checkout} disabled={pending !== null}>Proceed to checkout <ArrowRight size={20}/></button><Link className="pc-secondary" to="/collections">Continue shopping</Link><div className="pc-assurances"><span><LockKeyhole/>Secure<br/>payment</span><span><BadgeCheck/>{preview ? '1 year' : 'Product'}<br/>{preview ? 'warranty' : 'support'}</span><Link to="/return-policy"><ArrowLeftRight/> {preview ? 'Easy' : 'View'}<br/>returns</Link></div></section>
-      <form className="pc-extra" onSubmit={checkDelivery}><h3><Truck/>Check Delivery</h3><div><input aria-label="Delivery PIN code" placeholder="Enter PIN Code" value={pin} onChange={e => {setPin(e.target.value);setDelivery('');}} inputMode="numeric" maxLength={6}/><button type="submit">Check</button></div>{delivery && <p role="status">{delivery}</p>}{estimate && <p role="status">Estimated shipping: {estimate.shipping === 0 ? "FREE" : money(estimate.shipping, estimate.currency)}{estimate.carrier?.name && <> · {estimate.carrier.name}</>}</p>}</form>
+      <aside className="pc-sidebar"><section className="pc-summary"><h2>Order Summary</h2><dl><div><dt>Subtotal ({count} {count === 1 ? 'item' : 'items'})</dt><dd>{money(subtotal,currency)}</dd></div>{discount > 0 && <div className="pc-discount-line"><dt>Discount</dt><dd>−{money(discount,currency)}</dd></div>}<div><dt>Shipping</dt><dd className={shipping === 0 ? 'pc-free' : ''}>{preview ? 'FREE' : estimate?.currency === 'AED' ? shipping === 0 ? 'FREE' : money(shipping,currency) : 'At checkout'}</dd></div>{tax > 0 && <div><dt>Tax</dt><dd>{money(tax,currency)}</dd></div>}</dl><div className="pc-total"><span>Total</span><div><strong>{money(total,currency)}</strong><small>{preview ? 'Inclusive of all taxes' : 'Shipping confirmed at checkout'}</small></div></div><button className="pc-primary" onClick={checkout} disabled={pending !== null}>Proceed to checkout <ArrowRight size={20}/></button><Link className="pc-secondary" to="/collections">Continue shopping</Link><div className="pc-assurances"><span><LockKeyhole/>Secure<br/>payment</span><span><BadgeCheck/>{preview ? '1 year' : 'Product'}<br/>{preview ? 'warranty' : 'support'}</span><Link to="/return-policy"><ArrowLeftRight/> {preview ? 'Easy' : 'View'}<br/>returns</Link></div></section>
+      <form className="pc-extra" onSubmit={checkDelivery}><h3><Truck/>Check Delivery</h3><div><button type="submit">Check delivery to the UAE</button></div>{delivery && <p role="status">{delivery}</p>}{estimate && <p role="status">Estimated shipping: {estimate.shipping === 0 ? "FREE" : money(estimate.shipping, estimate.currency)}{estimate.carrier?.name && <> · {estimate.carrier.name}</>}</p>}</form>
       <form className="pc-extra" onSubmit={apply}><h3><Tag/>Have a Coupon?</h3><div><input aria-label="Coupon code" placeholder="Enter Code" value={code} onChange={e => setCode(e.target.value)}/><button type="submit" disabled={pending !== null}>Apply</button></div>{preview && sampleDiscount > 0 && <button className="pc-remove-coupon" type="button" onClick={() => setSampleDiscount(0)}>Remove sample discount ×</button>}{!preview && state.appliedCoupons?.map(c => <button className="pc-remove-coupon" key={c.code} type="button" onClick={() => dispatch(removeCoupon(c.code))}>{c.code} · Remove ×</button>)}</form></aside>
     </div>}
   </main>;

@@ -5,14 +5,15 @@ const Product = require("../../model/productModel");
 const uuid = require("uuid");
 const { generateInvoicePDF } = require("../Common/invoicePDFGenFunctions");
 const managerOrderModel = require("../../model/managerOrderModel");
-const { sendOrderShippedMail, sendOrderDeliveredMail, sendOrderPlacedMail } = require("../../util/mailFunction");
+const { sendOrderShippedMail, sendOrderDeliveredMail, sendOrderPlacedMail, sendOrderConfirmedMail } = require("../../util/mailFunction");
 const PendingOrder = require("../../model/pendingOrderModel");
 const { retryCapturedCheckout } = require("../../util/razorpayCheckout");
 const { CheckoutError } = require("../../util/storeMarkets");
 const transactionResult = require("../../util/transactionResult");
 const { cancelOrderInSession } = require("../../util/orderCancellation");
+const { restockOrderLines } = require("../../util/orderRefund");
 const {
-  ADMIN_ORDER_STATUSES, normalizeStatus, canTransition, statusFilterValues, roundMoney,
+  ADMIN_ORDER_STATUSES, normalizeStatus, canTransition, canMarkReturned, statusFilterValues, roundMoney,
 } = require("../../util/orderStatus");
 const { parseManualOrderInput } = require("../../util/manualOrder");
 const { escapeRegex } = require("../../util/escapeRegex");
@@ -246,7 +247,9 @@ const getOrders = async (req, res) => {
     }
 
     if (search) {
-      if (mongoose.Types.ObjectId.isValid(search)) {
+      if (/^PB-/i.test(search)) {
+        filter.publicId = String(search).trim().toUpperCase();
+      } else if (mongoose.Types.ObjectId.isValid(search)) {
         filter._id = search;
       } else {
         const searchAsNumber = Number(search);
@@ -261,9 +264,7 @@ const getOrders = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const orders = await Order.find(filter, {
-      address: 0,
       statusHistory: 0,
-      products: { $slice: 1 },
     })
       .skip(skip)
       .limit(limit)
@@ -296,6 +297,13 @@ const getManagerOrders = async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 };
+
+async function ensurePublicId(find) {
+  const order = await Order.findOne(find).select("publicId");
+  if (order && !order.publicId) {
+    await Order.updateOne({ ...find, publicId: null }, { $set: { publicId: Order.newPublicId() } });
+  }
+}
 
 // Records a collected COD payment without duplicating an existing success.
 async function recordPaymentStatus(order, paymentStatus) {
@@ -345,7 +353,7 @@ const updateOrderStatus = async (req, res) => {
     const status = normalizeStatus(req.body.status);
 
     if (!ADMIN_ORDER_STATUSES.includes(status)) {
-      return res.status(400).json({ error: "Choose pending, processing, shipped, delivered or canceled. Returns are handled on the returns screen." });
+      return res.status(400).json({ error: "Choose a valid order status." });
     }
 
     const current = await Order.findOne(find).select("status");
@@ -355,7 +363,8 @@ const updateOrderStatus = async (req, res) => {
       return res.status(409).json({ error: "Canceled orders cannot be changed." });
     }
     const sameStatus = from === status;
-    if (!sameStatus && !canTransition(from, status)) {
+    const allowed = status === "returned" ? canMarkReturned(from) : canTransition(from, status);
+    if (!sameStatus && !allowed) {
       return res.status(409).json({ error: `An order cannot move from ${from} to ${status}.` });
     }
 
@@ -374,19 +383,41 @@ const updateOrderStatus = async (req, res) => {
       if (!result) return res.status(409).json({ error: "The order changed. Reload and try again." });
       updated = result.order;
       refund = { walletCredit: result.refunded, manualRefundRequired: result.manualRefundRequired };
+    } else if (status === "returned" && !sameStatus) {
+      // Goods are back: record it and restock together. Money already collected
+      // is returned by staff, so flag it rather than moving it here.
+      const result = await transactionResult(async (session) => {
+        const returned = await Order.findOneAndUpdate(
+          { ...find, status: current.status },
+          { $set: { status }, $push: { statusHistory: { status, date: new Date() } } },
+          { new: true, runValidators: true, session }
+        );
+        if (!returned) return null;
+        await restockOrderLines(returned.products, session);
+        const paid = await Payment.exists({ order: returned._id, status: "success" }).session(session);
+        return { order: returned, manualRefundRequired: Boolean(paid) };
+      });
+      if (!result) return res.status(409).json({ error: "The order changed. Reload and try again." });
+      updated = result.order;
+      refund = { manualRefundRequired: result.manualRefundRequired };
     } else {
       const statusHistoryDate = status === "delivered" && isValidDeliveryDate ? parsedDeliveryDate : new Date();
       const update = {
         $set: {
           status,
           ...(trackingId !== undefined ? { trackingId } : {}),
-          ...(isValidDeliveryDate ? { deliveryDate: parsedDeliveryDate } : {}),
+          ...(isValidDeliveryDate
+            ? { deliveryDate: parsedDeliveryDate }
+            : status === "delivered" && !sameStatus ? { deliveryDate: new Date() } : {}),
         },
       };
       if (!sameStatus) {
         update.$push = {
           statusHistory: { status, description, trackingId, date: statusHistoryDate },
         };
+      }
+      if (from === "pending" && status === "processing") {
+        await ensurePublicId(find);
       }
       // The status condition rejects a concurrent change made since we read it.
       updated = await Order.findOneAndUpdate({ ...find, status: current.status }, update, {
@@ -396,7 +427,7 @@ const updateOrderStatus = async (req, res) => {
       if (!updated) return res.status(409).json({ error: "The order changed. Reload and try again." });
     }
 
-    if (status !== "canceled") await recordPaymentStatus(updated, paymentStatus);
+    if (!["canceled", "returned"].includes(status)) await recordPaymentStatus(updated, paymentStatus);
 
     const order = await Order.findOne(find, {
       products: { $slice: 1 },
@@ -410,12 +441,31 @@ const updateOrderStatus = async (req, res) => {
       ? `${addrObj.firstName || ''} ${addrObj.lastName || ''}, ${addrObj.address || ''}, ${addrObj.city || ''}, ${addrObj.regionState || ''}, ${addrObj.country || ''} - ${addrObj.pinCode || ''}. Ph: ${addrObj.phoneNumber || ''}`
       : '';
 
+    // "Confirm" is the move from pending to processing. Awaited so staff learn
+    // whether the customer actually got the order ID.
+    let confirmationEmail;
+    if (from === "pending" && status === "processing") {
+      const to = order?.address?.email || order?.guestEmail || order?.user?.email;
+      const site = (process.env.FRONTEND_URL || process.env.CLIENT_URL || "").replace(/\/+$/, "");
+      const code = order.publicId || String(order.orderId);
+      confirmationEmail = "failed";
+      if (to) {
+        await sendOrderConfirmedMail(to, {
+          customerName: `${order.address?.firstName || ""} ${order.address?.lastName || ""}`.trim(),
+          orderCode: code,
+          total: `${order.currency || "AED"} ${order.totalPrice}`,
+          trackingLink: site && `${site}/track-order/${encodeURIComponent(code)}`,
+        }).then(() => { confirmationEmail = "sent"; })
+          .catch((err) => console.error("Failed to send confirmation email", err.message));
+      }
+    }
+
     // Send notification emails based on status change (non-blocking)
     try {
       const recipient = order?.user?.email;
       const customerName = `${order?.user?.firstName || ''} ${order?.user?.lastName || ''}`.trim();
       const productsForMail = (order?.products || []).map((p) => ({ name: p.productId?.name || '', quantity: p.quantity, price: p.price }));
-      if (recipient && status === 'shipped') {
+      if (recipient && !sameStatus && status === 'shipped') {
         sendOrderShippedMail(
           recipient,
           {
@@ -429,7 +479,7 @@ const updateOrderStatus = async (req, res) => {
         ).catch((err) => console.error('Failed to send shipped email', err));
       }
 
-      if (recipient && status === 'delivered') {
+      if (recipient && !sameStatus && status === 'delivered') {
         // Attempt to generate invoice and attach on delivery notification
         try {
           const populatedForInvoice = await Order.findById(order._id).populate('products.productId');
@@ -465,7 +515,7 @@ const updateOrderStatus = async (req, res) => {
       console.error('Error while attempting to send order notification emails', err);
     }
 
-    res.status(200).json({ order, ...(refund && { refund }) });
+    res.status(200).json({ order, ...(refund && { refund }), ...(confirmationEmail && { confirmationEmail }) });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

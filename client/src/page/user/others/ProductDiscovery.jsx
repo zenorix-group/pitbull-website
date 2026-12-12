@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { ArrowRight } from "lucide-react";
+import "./card-design.css";
 import { URL } from "@/Common/api";
 import { getImageUrl } from "@/Common/functions";
 import { money } from "../components/checkout-reference";
@@ -24,9 +25,9 @@ function ProductRail({ title, products }) {
           {product.imageURL && <img src={getImageUrl(product.imageURL, URL)} alt="" loading="lazy" />}
           <div className="pitbull-discovery-copy">
             <h3>{product.name}</h3>
-            <span>{product.price != null ? money(product.price, product.currency || "INR") : "Request price"}</span>
+            <span>{product.price != null ? money(product.price, product.currency || "AED") : "Request price"}</span>
             {product.stockQuantity === 0 && <span className="pitbull-discovery-stock">Out of stock</span>}
-            <ArrowRight size={17} aria-hidden="true" />
+            <span className="pitbull-discovery-link">View product <ArrowRight size={13} aria-hidden="true" /></span>
           </div>
         </Link>
       </article>)}

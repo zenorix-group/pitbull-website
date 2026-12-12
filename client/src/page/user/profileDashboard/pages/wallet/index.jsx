@@ -58,7 +58,7 @@ const Wallet = () => {
               <AiOutlineWallet className="text-6xl text-gray-500" />
               <div>
                 <h1 className="text-3xl font-bold">
-                  {wallet ? `₹${wallet.balance}` : "N/A"}
+                  {wallet ? `⃃ ${wallet.balance}` : "N/A"}
                 </h1>
                 <p className="text-sm text-gray-500 font-semibold">
                   My Wallet Balance
@@ -90,7 +90,7 @@ const Wallet = () => {
                           <td className="px-5 py-3">
                             {item.transaction_id || "N/A"}
                           </td>
-                          <td className="px-5 py-3">₹{item.amount}</td>
+                          <td className="px-5 py-3">⃃ {item.amount}</td>
                           <td className="px-5 py-3 capitalize">{item.type}</td>
                           <td className="px-5 py-3 capitalize">
                             {item.description}

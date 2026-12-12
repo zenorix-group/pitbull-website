@@ -1,6 +1,10 @@
 const { CheckoutError } = require("./storeMarkets");
 
+const PUBLIC_ID = /^PB-[A-HJ-NP-Z2-9]{8}$/i;
+const isPublicId = (id) => PUBLIC_ID.test(id);
+
 function orderFilter(id) {
+  if (isPublicId(id)) return { publicId: id.toUpperCase() };
   if (/^[a-f\d]{24}$/i.test(id)) return { _id: id };
   if (/^\d{1,12}$/.test(id)) return { orderId: Number(id) };
   throw new CheckoutError("Order not found.", 404);
@@ -21,4 +25,4 @@ function verifyTrackingEmail(order, email) {
   }
 }
 
-module.exports = { orderFilter, trackingEmail, verifyTrackingEmail };
+module.exports = { isPublicId, orderFilter, trackingEmail, verifyTrackingEmail };

@@ -69,6 +69,34 @@ function deliveryAddress(input, quote) {
   return address;
 }
 
+// Places an order with no online payment. It stays "pending" until staff confirm it.
+async function placeOfflineOrder(input) {
+  const quote = await quoteCheckout(input, null);
+  if (input.expectedAmount !== quote.total || input.expectedCurrency !== quote.currency ||
+    (quote.carrier && input.expectedCourierId !== quote.carrier.courierId)) {
+    throw new CheckoutError("The order total has changed. Check the new total and place the order again.", 409);
+  }
+  const address = deliveryAddress(input.address, quote);
+  const recovery = await recoveryForPayment(input.recoveryKey, input.recoveryToken, null, address.email, quote).catch(() => null);
+  const order = await transactionResult(async session => {
+    const placed = await createFulfillmentOrder({
+      quote, address, notes: text(input.notes, 1500), paymentMode: "cashOnDelivery",
+    }, session);
+    await Payment.create([{
+      order: placed._id, status: "pending", paymentMode: "cashOnDelivery",
+      amount: quote.total / 100, currency: quote.currency,
+    }], { session });
+    return placed;
+  });
+  markRecovered(recovery?._id).catch(error => console.error("Could not close cart reminder:", error.code || error.name));
+  // Staff hear about it now; the customer is emailed when staff confirm the order.
+  if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+    sendAdminOrderNotification(process.env.ADMIN_NOTIFICATION_EMAIL, purchaseDetails(order, quote))
+      .catch(error => console.error("Admin order mail failed:", error.message));
+  }
+  return { order, quote: serializeQuote(quote) };
+}
+
 async function beginPayment(input, user) {
   const quote = await quoteCheckout(input, user);
   if (input.expectedAmount !== quote.total || input.expectedCurrency !== quote.currency ||
@@ -326,14 +354,19 @@ async function finalizePayment(pending, payment) {
   }
 }
 
-async function notifyPurchase(order, quote) {
+function purchaseDetails(order, quote) {
   const { address } = order;
-  const details = {
+  return {
     customerName: `${address.firstName} ${address.lastName}`, orderNumber: order.orderId,
     totalPrice: order.totalPrice, currency: order.currency,
     products: quote.lines.map(line => ({ name: line.name, quantity: line.quantity, price: line.unit / 100 })),
     address: [address.address, address.city, address.regionState, address.pinCode, address.country].filter(Boolean).join(", "),
   };
+}
+
+async function notifyPurchase(order, quote) {
+  const { address } = order;
+  const details = purchaseDetails(order, quote);
   const invoice = await generateInvoicePDF({
     ...order.toObject(),
     products: quote.lines.map(line => ({ name: line.name, quantity: line.quantity, price: line.unit / 100 })),
@@ -380,15 +413,15 @@ async function payWithWallet(input, user, productId) {
   if (!user || !mongoose.isValidObjectId(input.address)) throw new CheckoutError("Choose a saved delivery address.");
   const saved = await Address.findOne({ _id: input.address, user: user._id }).lean();
   if (!saved) throw new CheckoutError("Choose an address from your account.", 404);
-  if (!["india", "in"].includes(String(saved.country || "").trim().toLowerCase())) {
-    throw new CheckoutError("The INR wallet is available for delivery in India. Use Razorpay for other orders.");
+  if (!["united arab emirates", "uae", "ae"].includes(String(saved.country || "").trim().toLowerCase())) {
+    throw new CheckoutError("The AED wallet is available for delivery in the UAE. Use Razorpay for other orders.");
   }
   const quote = await quoteCheckout({
-    country: "IN", postalCode: saved.pinCode, mode: productId ? "buy-now" : "cart",
+    country: "AE", postalCode: saved.pinCode, mode: productId ? "buy-now" : "cart",
     items: productId ? [{ productId, quantity: Number(input.quantity), attributes: input.attributes }] : undefined,
     couponCodes: productId && input.couponCode ? [input.couponCode] : [],
   }, user);
-  if (quote.currency !== "INR") throw new CheckoutError("This market uses a different currency. Select Razorpay.");
+  if (quote.currency !== "AED") throw new CheckoutError("This market uses a different currency. Select Razorpay.");
   const address = deliveryAddress({ ...saved, email: saved.email || user.email, phoneNumber: saved.phoneNumber || user.phoneNumber }, quote);
   const amount = roundMoney(quote.total / 100);
   const order = await transactionResult(async session => {
@@ -410,7 +443,7 @@ async function payWithWallet(input, user, productId) {
     } } }, { session });
     await Payment.create([{
       order: placed._id, user: user._id, payment_id: `wallet_${crypto.randomUUID()}`,
-      status: "success", paymentMode: "myWallet", amount, currency: "INR",
+      status: "success", paymentMode: "myWallet", amount, currency: "AED",
     }], { session });
     await clearUnchangedCart(quote, user._id, session);
     return placed;
@@ -420,6 +453,6 @@ async function payWithWallet(input, user, productId) {
 }
 
 module.exports = {
-  beginPayment, confirmBrowserPayment, checkoutByGatewayId, finalizePayment, retryCapturedCheckout,
+  placeOfflineOrder, beginPayment, confirmBrowserPayment, checkoutByGatewayId, finalizePayment, retryCapturedCheckout,
   validSignature, payWithWallet, PaymentRefundedError, UnfulfillableError,
 };

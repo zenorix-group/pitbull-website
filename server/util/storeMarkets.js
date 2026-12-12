@@ -5,9 +5,9 @@ const MARKET_SETTING = "store_markets";
 const currencies = ["INR", "AED", "EUR", "GBP", "USD"];
 const regions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
 const defaultMarket = {
-  country: "IN", currency: "INR", exchangeRate: 1,
-  shippingMethod: "india-postcode", shippingPrice: 0, freeShippingAt: null,
-  taxRate: 0, taxMode: "exclusive", taxOnShipping: false, postalRequired: true,
+  country: "AE", currency: "AED", exchangeRate: 1,
+  shippingMethod: "flat", shippingPrice: 0, freeShippingAt: null,
+  taxRate: 0, taxMode: "exclusive", taxOnShipping: false, postalRequired: false,
 };
 
 class CheckoutError extends Error {
@@ -40,8 +40,8 @@ function validateMarkets(markets) {
     if (seen.has(country)) throw new CheckoutError(`Only one market per country is allowed (${country}).`);
     seen.add(country);
     const { currency, exchangeRate, shippingMethod, shippingPrice, freeShippingAt, taxRate, taxMode, taxOnShipping, postalRequired } = market;
-    if (!currencies.includes(currency) || !validNumber(exchangeRate, 0.000001, 1000) || (currency === "INR" && exchangeRate !== 1)) {
-      throw new CheckoutError(`Choose a supported currency and valid INR exchange rate for ${country}.`);
+    if (!currencies.includes(currency) || !validNumber(exchangeRate, 0.000001, 1000) || (currency === "AED" && exchangeRate !== 1)) {
+      throw new CheckoutError(`Choose a supported currency and valid AED exchange rate for ${country}.`);
     }
     if (!["flat", "india-postcode", "shiprocket"].includes(shippingMethod) ||
       (shippingMethod !== "flat" && (country !== "IN" || currency !== "INR" || postalRequired !== true))) {

@@ -15,4 +15,4 @@ export const confirmationExample = {
   ],
   subtotal: 338, shipping: 0, tax: 0, taxIncluded: true, totalPrice: 338,
 };
-export const money = (value, currency = 'INR') => new Intl.NumberFormat(currency === 'EUR' ? 'en-IE' : 'en-IN', { style: 'currency', currency }).format(Number(value) || 0);
+export const money = (value, currency = 'AED') => new Intl.NumberFormat(currency === 'EUR' ? 'en-IE' : 'en-AE', { style: 'currency', currency }).format(Number(value) || 0).replace('AED', '⃃');

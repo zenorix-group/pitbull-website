@@ -10,8 +10,8 @@ const ProductCard = () => {
       <h3 className="text-[22px] ">Necklace</h3>
       <div className="flex justify-evenly items-center mt-3 font-Inter">
 
-      <p className="text-sm line-through">₹3999.00</p>
-      <p className="text-lg ">₹1999.00</p>
+      <p className="text-sm line-through">⃃ 3999.00</p>
+      <p className="text-lg ">⃃ 1999.00</p>
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ const mongoose = require("mongoose");
 const fs = require("node:fs");
 const path = require("node:path");
 const Product = require("../model/productModel");
+const Category = require("../model/categoryModel");
+const { slugify, loadProductSlugs, findProductSlug } = require("../util/slug");
 const { escapeHtml, httpUrl, productStatus, productMetadata } = require("../util/storefrontSeo");
 
 const sitemapPageSize = 10000;
@@ -73,13 +75,16 @@ function createStorefrontRouter() {
     if (!Number.isSafeInteger(page) || page < 1 || page > 50000) return res.sendStatus(404);
     try {
       if (mongoose.connection.readyState !== 1) return res.sendStatus(503);
-      const products = await Product.find({ status: productStatus, isActive: { $ne: false } }).select("_id updatedAt")
-        .sort({ _id: 1 }).skip((page - 1) * sitemapPageSize).limit(sitemapPageSize).maxTimeMS(5000).lean();
+      const products = (await loadProductSlugs()).slice((page - 1) * sitemapPageSize, page * sitemapPageSize);
       if (page > 1 && !products.length) return res.sendStatus(404);
       const entries = page === 1 ? Object.keys(staticPages).map((route) => `<url><loc>${absolute(route)}</loc></url>`) : [];
+      if (page === 1) {
+        const categories = await Category.find({ isActive: { $ne: false } }).select("name").maxTimeMS(5000).lean();
+        entries.push(...categories.map((category) => `<url><loc>${absolute(`/collections/${slugify(category.name)}`)}</loc></url>`));
+      }
       for (const item of products) {
         const lastModified = item.updatedAt instanceof Date ? `<lastmod>${item.updatedAt.toISOString()}</lastmod>` : "";
-        entries.push(`<url><loc>${absolute(`/product/${item._id}`)}</loc>${lastModified}</url>`);
+        entries.push(`<url><loc>${absolute(`/product/${item.slug}`)}</loc>${lastModified}</url>`);
       }
       return res.set("Cache-Control", "public, max-age=300").type("application/xml").send(
         `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>`);
@@ -106,17 +111,36 @@ function createStorefrontRouter() {
       const indexable = !("preview" in req.query) && !("search" in req.query);
       return send(200, { ...staticPages[route], url: new URL(route, origin).href }, indexable);
     }
+    const categoryRoute = /^\/collections\/([a-z0-9-]+)$/.exec(route);
+    if (categoryRoute) {
+      try {
+        const categories = await Category.find({ isActive: { $ne: false } }).select("name").maxTimeMS(5000).lean();
+        const category = categories.find((item) => slugify(item.name) === categoryRoute[1]);
+        if (!category) return send(404, { title: "Page Not Found | PITBULL" });
+        return send(200, {
+          title: `${category.name} | PITBULL`,
+          description: `Shop PITBULL ${category.name}.`,
+          url: new URL(route, origin).href,
+        }, true);
+      } catch (error) {
+        console.error("Could not generate category metadata:", error.message);
+        return send(503, { title: "PITBULL" });
+      }
+    }
     const productRoute = /^\/product\/([^/]+)$/.exec(route);
     if (productRoute) {
-      const id = productRoute[1];
-      if (previewProduct.test(id)) return send(200, { title: "Product Preview | PITBULL" });
-      if (!/^[a-f0-9]{24}$/i.test(id)) return send(404, { title: "Product Unavailable | PITBULL" });
+      const key = productRoute[1];
+      if (previewProduct.test(key)) return send(200, { title: "Product Preview | PITBULL" });
+      if (!/^[a-z0-9-]+$/.test(key)) return send(404, { title: "Product Unavailable | PITBULL" });
       if (mongoose.connection.readyState !== 1) return send(503, { title: "Product Temporarily Unavailable | PITBULL" });
       try {
-        const product = await Product.findOne({ _id: id, status: productStatus, isActive: { $ne: false } })
+        const entry = await findProductSlug(key);
+        if (!entry) return send(404, { title: "Product Unavailable | PITBULL" });
+        if (entry.slug !== key) return res.redirect(301, `/product/${entry.slug}`);
+        const product = await Product.findOne({ _id: entry.id, status: productStatus, isActive: { $ne: false } })
           .select("name description imageURL sku price currency status stockQuantity").maxTimeMS(5000).lean();
         if (!product) return send(404, { title: "Product Unavailable | PITBULL" });
-        return send(200, productMetadata(product, origin), true);
+        return send(200, productMetadata(product, origin, origin, entry.slug), true);
       } catch (error) {
         console.error("Could not generate product metadata:", error.message);
         return send(503, { title: "Product Temporarily Unavailable | PITBULL" });

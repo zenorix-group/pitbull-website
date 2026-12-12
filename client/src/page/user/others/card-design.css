@@ -1,0 +1,106 @@
+/*
+ * One product card design: the homepage "Shop by category" card (category-cards.css),
+ * applied to the category sections, the full range and the shop page.
+ * Keep the values here in step with that card. ":root" lifts these above the older page rules.
+ */
+:root :is(.ph-home .ph-product, .ps-shop .ps-card) {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid #242924; border-radius: 25px; box-shadow: none;
+  background: linear-gradient(#111512, #0c100d);
+  transition: border-color .2s, transform .2s;
+}
+:root :is(.ph-home .ph-product, .ps-shop .ps-card):hover { border-color: color-mix(in srgb, #9cff00 55%, #242924); transform: translateY(-4px); }
+
+/* Photo */
+:root :is(.ph-home .ph-product-image, .ps-shop .ps-card-art) { position: relative; aspect-ratio: 190 / 208; overflow: hidden; background: #0c100d; }
+:root :is(.ph-home .ph-product-image, .ps-shop .ps-card-art) > a { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+:root :is(.ph-home .ph-product:not(.ph-product-placeholder) .ph-product-image, .ps-shop .ps-card-art) > a > img { display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; transition: transform .4s; }
+:root :is(.ph-home .ph-product, .ps-shop .ps-card):hover :is(.ph-product-image, .ps-card-art) > a > img { transform: scale(1.04); }
+
+/* Text block. The photo and name already say the category, so the small label above the name is left out. */
+:root :is(.ph-home .ph-product-copy, .ps-shop .ps-card-copy) { flex: 1; display: flex; flex-direction: column; min-height: 220px; padding: 22px 20px 26px; background: none; }
+:root .ph-home .ph-product-copy > .ph-eyebrow, :root .ps-shop .ps-card-copy > span { display: none; }
+:root :is(.ph-home .ph-product-copy h3, .ps-shop .ps-card-copy h2) {
+  font: 700 clamp(26px, calc(2.5 * var(--vw)), 44px)/.95 Inter, sans-serif; letter-spacing: -.045em; text-transform: uppercase;
+  margin: 0 0 14px; color: #f2f5f0; white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+:root :is(.ph-home .ph-product-copy p, .ps-shop .ps-card-copy > p) {
+  font: 400 clamp(12px, calc(1.12 * var(--vw)), 18px)/1.5 Manrope, Arial, sans-serif; letter-spacing: normal; color: #929992;
+  margin: 0 0 20px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+:root .ps-shop .ps-card-copy > strong { margin: auto 0 14px; }
+:root .ph-home .ph-product-bottom { justify-content: flex-start; margin-top: auto; }
+:root :is(.ph-home .ph-product-bottom > a.ph-product-button, .ps-shop .ps-buy) { width: auto; height: auto; min-height: 0; padding: 0; align-self: flex-start; }
+:root .ps-shop .ps-card-copy > .ps-buy { margin-top: auto; }
+:root .ps-shop .ps-card-copy > strong + .ps-buy { margin-top: 0; }
+
+/* Same spacing and columns as the category cards. The shop keeps three columns beside its filters, which gives the same card width. */
+:root :is(.ph-home .ph-product-grid, .ps-shop .ps-grid) { gap: calc(1.5 * var(--vw)); }
+:root .ph-home .ph-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root .ps-shop .ps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+  :root :is(.ph-home .ph-product-grid, .ps-shop .ps-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  :root :is(.ph-home .ph-product-copy, .ps-shop .ps-card-copy) { min-height: 190px; }
+}
+@media (max-width: 600px) {
+  :root :is(.ph-home .ph-product-grid, .ps-shop .ps-grid) { gap: 12px; }
+  :root :is(.ph-home .ph-product-copy, .ps-shop .ps-card-copy) { padding: 16px; min-height: 170px; }
+  :root :is(.ph-home .ph-product-copy h3, .ps-shop .ps-card-copy h2) { font-size: 22px; -webkit-line-clamp: 3; }
+  :root :is(.ph-home .ph-product-copy p, .ps-shop .ps-card-copy > p) { font-size: 11px; margin-bottom: 14px; }
+  :root :is(.ph-home .ph-badge, .ps-shop .ps-badge) { top: 10px; left: 10px; max-width: calc(100% - 56px); padding: 4px 8px; font-size: 8px; }
+  :root :is(.ph-home .ph-product-icons, .ps-shop .ps-card-icons) { top: 10px; right: 10px; gap: 6px; }
+  :root :is(.ph-home .ph-product-icons, .ps-shop .ps-card-icons) > * { width: 30px; height: 30px; padding: 6px; }
+}
+
+/* Wishlist and related-product cards: the same card. */
+:root :is(.ps-wishlist-card, a.pitbull-discovery-card) {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid #242924; border-radius: 25px; box-shadow: none;
+  background: linear-gradient(#111512, #0c100d); color: #f2f5f0;
+  transition: border-color .2s, transform .2s;
+}
+:root :is(.ps-wishlist-card, a.pitbull-discovery-card):hover { border-color: color-mix(in srgb, #9cff00 55%, #242924); transform: translateY(-4px); }
+:root .ps-wishlist-art { position: relative; aspect-ratio: 190 / 208; overflow: hidden; background: #0c100d; }
+:root .ps-wishlist-art > a { position: absolute; inset: 0; display: block; }
+:root :is(.ps-wishlist-art > a > img, a.pitbull-discovery-card > img) { display: block; width: 100%; height: auto; aspect-ratio: 190 / 208; object-fit: cover; transition: transform .4s; }
+:root .ps-wishlist-art > a > img { height: 100%; aspect-ratio: auto; }
+:root :is(.ps-wishlist-card:hover .ps-wishlist-art > a > img, a.pitbull-discovery-card:hover > img) { transform: scale(1.04); }
+:root :is(.ps-wishlist-card-copy, .pitbull-discovery-copy) { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 220px; margin: 0; padding: 22px 20px 26px; }
+:root .ps-wishlist-card-copy > span { display: none; }
+:root :is(.ps-wishlist-card-copy h2, .pitbull-discovery-copy h3) {
+  font: 700 clamp(26px, calc(2.5 * var(--vw)), 44px)/.95 Inter, sans-serif; letter-spacing: -.045em; text-transform: uppercase;
+  margin: 0 0 14px; color: #f2f5f0; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+:root .ps-wishlist-card-copy > p { font: 400 clamp(12px, calc(1.12 * var(--vw)), 18px)/1.5 Manrope, Arial, sans-serif; color: #929992; margin: 0 0 20px; min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root .ps-wishlist-price { margin: auto 0 14px; }
+:root .ps-wishlist-buy { align-self: flex-start; margin: 0; }
+:root .pitbull-discovery-link { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 14px; color: #9cff00; font: 800 12px/1 Manrope, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
+:root :is(.ps-wishlist-grid, .pitbull-discovery-products) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(1.5 * var(--vw)); }
+:root .pitbull-discovery { width: auto; max-width: none; padding-inline: var(--site-gutter); }
+@media (max-width: 900px) {
+  :root :is(.ps-wishlist-grid, .pitbull-discovery-products) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  :root :is(.ps-wishlist-card-copy, .pitbull-discovery-copy) { min-height: 190px; }
+}
+@media (max-width: 600px) {
+  :root :is(.ps-wishlist-grid, .pitbull-discovery-products) { gap: 12px; }
+  :root :is(.ps-wishlist-card-copy, .pitbull-discovery-copy) { padding: 16px; min-height: 170px; }
+  :root :is(.ps-wishlist-card-copy h2, .pitbull-discovery-copy h3) { font-size: 22px; -webkit-line-clamp: 3; }
+  :root .ps-wishlist-card-copy > p { font-size: 11px; margin-bottom: 14px; }
+}
+
+/* The strip below the banner is real text (editable in the admin), in the style of the old exported artwork. */
+:root .ph-home .ph-strip { aspect-ratio: auto; height: auto; background: linear-gradient(105deg, #0e130a 0%, #0a0d0b 45%, #071015 100%); border: 0; border-block: 1px solid #1d221d; }
+:root .ph-home .ph-strip::before { content: none; }
+:root .ph-home .ph-strip > a { padding: calc(1.5 * var(--vw)) 20px calc(1.5 * var(--vw)) calc(6.8 * var(--vw)); border: 0; }
+:root .ph-home .ph-strip > a + a { border-left: 1px solid #ffffff1f; }
+:root .ph-home .ph-strip > a > * { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+:root .ph-home .ph-strip strong { display: block; font: 800 clamp(14px, calc(1.06 * var(--vw)), 19px)/1.25 Inter, sans-serif; letter-spacing: -.04em; color: #fff; }
+:root .ph-home .ph-strip span { margin-top: 4px; font: 600 clamp(11px, calc(.76 * var(--vw)), 14px)/1.45 Manrope, Arial, sans-serif; color: #b4b9b2; }
+@media (max-width: 700px) {
+  :root .ph-home .ph-strip { grid-template-columns: 1fr; }
+  :root .ph-home .ph-strip > a { padding: 18px 6%; }
+  :root .ph-home .ph-strip > a + a { border-left: 0; border-top: 1px solid #ffffff1f; }
+}

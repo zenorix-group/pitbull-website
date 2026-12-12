@@ -2,23 +2,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Check, Edit3, LogOut, MapPin, Plus } from "lucide-react";
-import Modal from "../../components/Modal";
+import AccountModal from "./components/AccountModal";
+import ChangePassword from "./components/ChangePassword";
 import EditProfile from "./components/EditProfile";
 import Address from "./components/Address";
 import { getAddresses } from "../../redux/actions/user/addressActions";
-import { getOrders } from "../../redux/actions/user/userOrderActions";
 import { getWishlist } from "../../redux/actions/user/wishlistActions";
 import { logout } from "../../redux/actions/userActions";
 import "./profile-page.css";
-
-const accountTabs = [
-  ["Profile", "/dashboard/profile"],
-  ["My orders", "/my-orders"],
-  ["Wishlist", "/wishlist"],
-  ["Addresses", "/dashboard/addresses"],
-  ["Rewards", "/dashboard/rewards"],
-  ["Account settings", "/dashboard/profile"],
-];
 
 const formatDate = (value) => {
   if (!value) return "—";
@@ -33,15 +24,14 @@ const ProfilePage = () => {
   const { user } = useSelector((state) => state.user);
   const { addresses: savedAddresses } = useSelector((state) => state.address || {});
   const { wishlist = [] } = useSelector((state) => state.wishlist || {});
-  const { userOrders: loadedOrders, totalAvailableOrders } = useSelector((state) => state.userOrders || {});
+  const { totalAvailableOrders } = useSelector((state) => state.userOrders || {});
   const addresses = Array.isArray(savedAddresses) ? savedAddresses : [];
-  const userOrders = Array.isArray(loadedOrders) ? loadedOrders : [];
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   useEffect(() => {
     dispatch(getAddresses());
-    dispatch(getOrders("limit=1"));
     dispatch(getWishlist());
   }, [dispatch]);
 
@@ -49,7 +39,7 @@ const ProfilePage = () => {
     () => [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Your name",
     [user]
   );
-  const orderCount = totalAvailableOrders ?? userOrders.length ?? 0;
+  const orderCount = totalAvailableOrders || 0;
   const primaryAddress = addresses[0];
   const addressLine = primaryAddress
     ? [primaryAddress.address, primaryAddress.city, primaryAddress.regionState, primaryAddress.pinCode].filter(Boolean).join(", ")
@@ -61,20 +51,10 @@ const ProfilePage = () => {
   };
 
   return (
-    <main className="profile-page">
-      {showEditProfile && <Modal tab={<EditProfile closeToggle={() => setShowEditProfile(false)} />} />}
-      {showAddressModal && <Modal tab={<Address closeToggle={() => setShowAddressModal(false)} />} />}
-
-      <section className="profile-shell">
-        <div className="profile-breadcrumb">Home <span>/</span> My profile</div>
-        <div className="profile-heading-row">
-          <div><p className="profile-eyebrow">Account</p><h1>My profile</h1></div>
-          <span className="profile-order-pill">{orderCount} orders</span>
-        </div>
-
-        <nav className="profile-tabs" aria-label="Account navigation">
-          {accountTabs.map(([label, href], index) => <Link key={label} className={index === 0 ? "is-active" : ""} to={href}>{label}</Link>)}
-        </nav>
+    <>
+      {showEditProfile && <AccountModal><EditProfile closeToggle={() => setShowEditProfile(false)} /></AccountModal>}
+      {showAddressModal && <AccountModal><Address closeToggle={() => setShowAddressModal(false)} /></AccountModal>}
+      {showPasswordModal && <AccountModal><ChangePassword closeToggle={() => setShowPasswordModal(false)} /></AccountModal>}
 
         <div className="profile-layout">
           <div className="profile-main-column">
@@ -101,7 +81,7 @@ const ProfilePage = () => {
               <h2>Password &amp; Security</h2>
               <div className="profile-wide-row">
                 <div><span>Current password</span><strong className="profile-password">••••••••••••</strong></div>
-                <button type="button" onClick={() => setShowEditProfile(true)}>Change password</button>
+                <button type="button" onClick={() => setShowPasswordModal(true)}>Change password</button>
               </div>
             </section>
 
@@ -129,8 +109,7 @@ const ProfilePage = () => {
             <button className="profile-signout" type="button" onClick={handleSignOut}><LogOut size={15} /> Sign out</button>
           </aside>
         </div>
-      </section>
-    </main>
+    </>
   );
 };
 

@@ -156,7 +156,7 @@ const Payments = () => {
                         </p>
                       </td>
                       <td className="admin-table-row">
-                        {item.order.totalPrice}₹
+                        {item.order.totalPrice} ⃃
                       </td>
                       <td className="admin-table-row">
                         {date.format(new Date(item.createdAt), "MMM DD YYYY")}

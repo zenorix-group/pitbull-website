@@ -46,12 +46,12 @@ const FilterUserDashboard = ({ filters, price, handleClick, clearFilters }) => {
         <div className="space-y-2">
           {[
             { label: "All Price", value: "" },
-            { label: "Under 25000₹", value: "Under 25000" },
-            { label: "25000₹ - 50000₹", value: "25000-50000" },
-            { label: "50000₹ - 100000₹", value: "50000-100000" },
-            { label: "100000₹ - 150000₹", value: "100000-150000" },
-            { label: "200000₹ - 300000₹", value: "200000-300000" },
-            { label: "Above 300000₹", value: "Above 300000" },
+            { label: "Under 25000 ⃃", value: "Under 25000" },
+            { label: "25000 ⃃ - 50000 ⃃", value: "25000-50000" },
+            { label: "50000 ⃃ - 100000 ⃃", value: "50000-100000" },
+            { label: "100000 ⃃ - 150000 ⃃", value: "100000-150000" },
+            { label: "200000 ⃃ - 300000 ⃃", value: "200000-300000" },
+            { label: "Above 300000 ⃃", value: "Above 300000" },
           ].map((item) => (
             <li key={item.value} className="flex items-center space-x-2">
               <input

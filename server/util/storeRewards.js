@@ -106,7 +106,7 @@ async function redeemPoints(userId, points, redemptionKey) {
 }
 
 function eligibleSpend(order) {
-  const rate = order.currency && order.currency !== "INR" ? Number(order.exchangeRate) : 1;
+  const rate = order.currency && order.currency !== "AED" ? Number(order.exchangeRate) : 1;
   if (!(rate > 0)) return 0;
   const merchandise = (order.subTotal || 0) - (order.discount || 0);
   const taxFactor = order.taxIncluded ? 1 + (Number(order.taxRate) || 0) / 100 : 1;

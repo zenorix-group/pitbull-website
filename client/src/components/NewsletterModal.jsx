@@ -280,7 +280,7 @@ export default function NewsletterModal() {
             {currentProduct && (
               <div className="mb-6 text-xs font-semibold text-gray-700 bg-gray-50 px-4 py-2 rounded-full border border-gray-100 flex items-center gap-2">
                 <span className="truncate max-w-[160px]">{currentProduct.name}</span>
-                <span className="font-bold text-black">₹{Number(currentProduct.price).toLocaleString()}</span>
+                <span className="font-bold text-black">⃃ {Number(currentProduct.price).toLocaleString()}</span>
               </div>
             )}
           </div>
@@ -289,7 +289,7 @@ export default function NewsletterModal() {
           <button
             onClick={handleBuyNow}
             disabled={isAdding}
-            className="w-full max-w-xs bg-[#111] hover:bg-black text-white font-bold py-3.5 px-6 rounded-lg text-xs sm:text-sm uppercase tracking-widest transition-all duration-200 shadow-md disabled:bg-gray-400 flex items-center justify-center gap-2"
+            className="pb-btn w-full max-w-xs bg-[#111] hover:bg-black text-white font-bold py-3.5 px-6 rounded-lg text-xs sm:text-sm uppercase tracking-widest transition-all duration-200 shadow-md disabled:bg-gray-400 flex items-center justify-center gap-2"
           >
             {isAdding ? (
               <span className="flex items-center gap-2">

@@ -5,51 +5,19 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import CheckoutDesign from "./components/CheckoutDesign";
 import { URL } from "../../Common/api";
-import { getAddresses } from "../../redux/actions/user/addressActions";
 import { getCart } from "../../redux/actions/user/cartActions";
 import { cartToItems, trackBeginCheckout, trackConfirmedOrder } from "../../lib/analytics";
 import { useCartRecovery } from "./useCartRecovery";
-import PendingPaymentBanner from "./PendingPaymentBanner";
-import {
-  clearGuestCart, clearPendingPayment, confirmationPath, confirmationState,
-  savePendingPayment, usePendingGuestPayment,
-} from "./pendingPayment";
+import { clearGuestCart, confirmationPath, confirmationState } from "./pendingPayment";
 
 const options = { withCredentials: true, timeout: 20000 };
 const message = (error, fallback) => error.response?.data?.error || error.message || fallback;
-let loadingPaymentSdk;
-
-function loadPaymentSdk() {
-  if (window.Razorpay) return Promise.resolve(window.Razorpay);
-  loadingPaymentSdk ||= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    const fail = () => {
-      window.clearTimeout(timeout);
-      script.remove();
-      reject(new Error("The payment form could not load. Please try again."));
-    };
-    const timeout = window.setTimeout(fail, 12000);
-    script.onerror = fail;
-    script.onload = () => {
-      if (!window.Razorpay) return fail();
-      window.clearTimeout(timeout);
-      resolve(window.Razorpay);
-    };
-    document.head.append(script);
-  }).finally(() => { loadingPaymentSdk = null; });
-  return loadingPaymentSdk;
-}
-
 export default function Checkout() {
   const [params] = useSearchParams();
   const preview = import.meta.env.DEV && params.get("preview") === "1";
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const user = useSelector(state => state.user.user);
   const cartState = useSelector(state => state.cart);
-  const addresses = useSelector(state => state.address.addresses);
   const cart = cartState.cart || [];
   const [additionalNotes, setAdditionalNotes] = useState("");
   const [address, setAddress] = useState(null);
@@ -60,38 +28,32 @@ export default function Checkout() {
   const [quoteResult, setQuoteResult] = useState(null);
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [orderPlacedLoading, setOrderPlacedLoading] = useState(false);
-  const [pendingConfirmation, setPendingConfirmation] = useState(null);
-  const paymentBusy = useRef(false);
+  const orderBusy = useRef(false);
   const tracked = useRef(false);
   const market = markets.find(item => item.country === address?.country);
-  const scope = user ? "user" : "public";
-  const quotesUrl = `${URL}/${scope}/checkout/quote`;
+  const quotesUrl = `${URL}/public/checkout/quote`;
   const items = cart.map(item => ({ productId: item.product?._id || item.product, quantity: item.quantity, attributes: item.attributes || {} }));
   const payload = {
     country: address?.country || "",
     postalCode: address?.pinCode || "",
     mode: "cart",
     items,
-    ...(!user && localCoupon && { couponCodes: [localCoupon] }),
+    ...(localCoupon && { couponCodes: [localCoupon] }),
   };
   const requestBody = JSON.stringify(payload);
-  const couponKey = user ? (cartState.appliedCoupons || []).map(item => item.code).join(",") : "";
-  const requestKey = `${scope}:${requestBody}:${couponKey}:${quoteAttempt}`;
+  const requestKey = `${requestBody}:${quoteAttempt}`;
   const canQuote = !preview && !cartState.loading && !cartState.error &&
     !!market && items.length > 0 && (!market.postalRequired || Boolean(payload.postalCode.trim()));
   const quote = quoteResult?.key === requestKey ? quoteResult.quote : null;
   const quoteError = quoteResult?.key === requestKey ? quoteResult.error : "";
   const reminder = useCartRecovery({
-    active: !preview, scope, userId: user?._id, requestBody, hasItems: items.length > 0,
-    email: user ? undefined : address?.email, paying: orderPlacedLoading || Boolean(pendingConfirmation),
+    active: !preview, scope: "public", requestBody, hasItems: items.length > 0,
+    email: address?.email, paying: orderPlacedLoading,
   });
 
   useEffect(() => {
-    if (preview) return;
-    dispatch(getCart());
-    if (user?._id) dispatch(getAddresses());
-  }, [dispatch, preview, user?._id]);
-  const previousPayment = usePendingGuestPayment(!preview && !user);
+    if (!preview) dispatch(getCart());
+  }, [dispatch, preview]);
 
   useEffect(() => {
     if (preview) return;
@@ -106,7 +68,7 @@ export default function Checkout() {
   }, [preview, marketAttempt]);
 
   useEffect(() => {
-    if (!canQuote || pendingConfirmation) return;
+    if (!canQuote) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       axios.post(quotesUrl, JSON.parse(requestBody), { ...options, signal: controller.signal })
@@ -116,7 +78,7 @@ export default function Checkout() {
         });
     }, 250);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [canQuote, requestBody, quotesUrl, requestKey, pendingConfirmation]);
+  }, [canQuote, requestBody, quotesUrl, requestKey]);
 
   useEffect(() => {
     if (!quote || tracked.current) return;
@@ -136,95 +98,42 @@ export default function Checkout() {
     setLocalCoupon(next);
   }
 
-  function releasePayment() {
-    paymentBusy.current = false;
-    setOrderPlacedLoading(false);
-  }
-
-  async function confirmPayment(response) {
-    paymentBusy.current = true;
-    setPendingConfirmation(response);
-    setOrderPlacedLoading(true);
-    // Remember the guest payment before confirming, so a refresh or lost response
-    // cannot lead to paying for the same cart again (see usePendingGuestPayment).
-    if (!user) savePendingPayment(response);
-    try {
-      const endpoint = user ? "user/razor-verify" : "public/guest-razor-verify";
-      const { data } = await axios.post(`${URL}/${endpoint}`, response, options);
-      const { order, quote: paid } = data;
-      trackConfirmedOrder(order, paid);
-      if (!user) {
-        clearPendingPayment();
-        clearGuestCart();
-      }
-      dispatch(getCart());
-      setPendingConfirmation(null);
-      reminder.finish();
-      navigate(confirmationPath(order), { state: confirmationState(order, paid, Boolean(user)) });
-    } catch (error) {
-      toast.error(message(error, "Could not confirm payment. Please retry confirmation."));
-    } finally {
-      releasePayment();
-    }
-  }
-
-  async function placeOrder(details) {
-    if (previousPayment.status !== "idle") {
-      toast.error("Your previous payment is still being confirmed. Check your email, then dismiss the notice to pay again.");
-      return;
-    }
-    if (paymentBusy.current || !quote || pendingConfirmation) return;
-    paymentBusy.current = true;
+  async function placeOrder({ deliveryAddress }) {
+    if (orderBusy.current || !quote) return;
+    orderBusy.current = true;
     setOrderPlacedLoading(true);
     try {
-      const Razorpay = await loadPaymentSdk();
-      const { deliveryAddress, billingType, sameBilling, billingAddress, company, vatId, fiscalCode } = details;
-      const billing = [
-        billingType === "business" && company ? `Company: ${company}` : "",
-        vatId ? `Tax ID: ${vatId}` : "",
-        fiscalCode ? `Fiscal code: ${fiscalCode}` : "",
-        !sameBilling && billingAddress ? `Billing address: ${billingAddress}` : "",
-      ].filter(Boolean);
-      const { data } = await axios.post(`${URL}/${scope}/razor-order`, {
-        ...payload, address: { ...deliveryAddress, companyName: company },
+      const { data } = await axios.post(`${URL}/public/place-order`, {
+        ...payload, address: deliveryAddress,
         ...reminder.paymentFields(),
-        notes: [additionalNotes, ...billing].filter(Boolean).join("\n"),
+        notes: additionalNotes,
         expectedAmount: quote.amount, expectedCurrency: quote.currency,
         expectedCourierId: quote.carrier?.courierId,
       }, options);
-      const razor = new Razorpay({
-        key: data.key, amount: data.order.amount, currency: data.order.currency, order_id: data.order.id,
-        name: "PITBULL", description: "Order payment",
-        handler: confirmPayment, modal: { ondismiss: releasePayment },
-        prefill: {
-          name: [deliveryAddress.firstName, deliveryAddress.lastName].join(" "),
-          email: deliveryAddress.email, contact: deliveryAddress.phoneNumber,
-        },
-        theme: { color: "#10140b" },
-      });
-      razor.on("payment.failed", () => toast.error("Payment failed. Try again in the payment window or close it."));
-      razor.open();
+      const { order, quote: placed } = data;
+      trackConfirmedOrder(order, placed);
+      clearGuestCart();
+      dispatch(getCart());
+      reminder.finish();
+      navigate(confirmationPath(order), { state: confirmationState(order, placed) });
     } catch (error) {
       if (error.response?.status === 409) setQuoteAttempt(attempt => attempt + 1);
-      toast.error(message(error, "Could not start the payment. Please try again."));
-      releasePayment();
+      toast.error(message(error, "Could not place your order. Please try again."));
+    } finally {
+      orderBusy.current = false;
+      setOrderPlacedLoading(false);
     }
   }
 
-  return <>
-  <PendingPaymentBanner {...previousPayment} />
-  <CheckoutDesign
-    {...{ preview, user, addresses, cart, quote, quoteError, marketError, markets, market, localCoupon, additionalNotes,
-      setAdditionalNotes, orderPlacedLoading, placeOrder, pendingConfirmation, changeLocalCoupon }}
+  return <CheckoutDesign
+    {...{ preview, cart, quote, quoteError, marketError, markets, market, localCoupon, additionalNotes,
+      setAdditionalNotes, orderPlacedLoading, placeOrder, changeLocalCoupon }}
     setGuestAddress={setAddress}
     loading={cartState.loading} error={cartState.error}
-    quoteLoading={canQuote && !quote && !quoteError && !pendingConfirmation}
+    quoteLoading={canQuote && !quote && !quoteError}
     retryMarkets={() => setMarketAttempt(attempt => attempt + 1)}
     retryQuote={() => setQuoteAttempt(attempt => attempt + 1)}
-    retryConfirmation={() => { if (!paymentBusy.current && pendingConfirmation) confirmPayment(pendingConfirmation); }}
-    usesAccountCart={Boolean(user)}
     reminder={reminder}
-    appliedCoupons={user ? (cartState.appliedCoupons || []) : (localCoupon ? [{ code: localCoupon }] : [])}
-  />
-  </>;
+    appliedCoupons={localCoupon ? [{ code: localCoupon }] : []}
+  />;
 }

@@ -218,7 +218,7 @@ const CreateCoupon = () => {
                         />
                         <span className="font-medium text-gray-700">{product.name}</span>
                         <span className="text-gray-400 text-xs">({product.category?.name || "No Category"})</span>
-                        <span className="ml-auto text-gray-500 text-xs">₹{product.price}</span>
+                        <span className="ml-auto text-gray-500 text-xs">⃃ {product.price}</span>
                       </label>
                     );
                   })}

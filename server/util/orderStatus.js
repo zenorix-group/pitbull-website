@@ -12,7 +12,7 @@ const normalizeStatus = (status) =>
 // and the return statuses are only moved by the admin return screen.
 const ORDER_TRANSITIONS = Object.freeze({
   pending: ["processing", "shipped", "canceled"],
-  processing: ["shipped", "canceled"],
+  processing: ["shipped", "delivered", "canceled"],
   shipped: ["delivered"],
   delivered: ["return request"],
   "return request": ["return approved", "return rejected"],
@@ -25,7 +25,7 @@ const ORDER_TRANSITIONS = Object.freeze({
 
 // Statuses the general admin order screen may set. Return statuses go through
 // the return screen, which has its own refund handling.
-const ADMIN_ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "canceled"];
+const ADMIN_ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "canceled", "returned"];
 const RETURN_STATUSES = ["return request", "return approved", "return rejected", "pickup completed", "returned"];
 
 function canTransition(from, to) {
@@ -33,6 +33,11 @@ function canTransition(from, to) {
   const next = normalizeStatus(to);
   return Boolean(ORDER_TRANSITIONS[current]?.includes(next));
 }
+
+// The order screen may also record a returned order directly, without going
+// through the customer return request steps.
+const RETURNABLE_STATUSES = ["processing", "shipped", "delivered"];
+const canMarkReturned = (from) => RETURNABLE_STATUSES.includes(normalizeStatus(from));
 
 // Statuses an order may currently hold for a move into `to` to be allowed.
 function sourcesFor(to) {
@@ -58,5 +63,5 @@ const roundMoney = (value) => Math.round((Number(value) + Number.EPSILON) * 100)
 
 module.exports = {
   ORDER_TRANSITIONS, ADMIN_ORDER_STATUSES, RETURN_STATUSES, CUSTOMER_CANCELLABLE,
-  normalizeStatus, canTransition, sourcesFor, statusFilterValues, customerCanCancel, roundMoney,
+  normalizeStatus, canTransition, canMarkReturned, sourcesFor, statusFilterValues, customerCanCancel, roundMoney,
 };

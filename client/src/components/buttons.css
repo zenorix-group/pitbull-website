@@ -1,0 +1,55 @@
+/*
+ * One button shape for the whole storefront, matching "Explore products" on the homepage.
+ * Colours stay with each page. For a new button, add the class "pb-btn".
+ * "!important" is deliberate: page stylesheets load after this file and must not change the shape.
+ * Text links inside product and category cards, icon buttons and the admin panel are not included.
+ */
+:root :is(
+  .pb-btn, .btn-blue, .btn-red, .btn-blue-border, .btn-red-border,
+  .ph-button, .ph-view-all, .ph-category-shop, .ph-products-view-all > a, .ph-banner-cta, .ph-red-banner-button,
+  .pitbull-footer-primary-action, .pitbull-footer-secondary-action, .site-navbar-shop, .pitbull-nav-shop,
+  .pa-submit,
+  .co-primary, .co-secondary, .co-discount button,
+  .po-primary, .po-secondary, .po-invoice,
+  .pb-about-button,
+  .pc-primary, .pc-secondary, .pc-outline, .pc-submit, .pc-extra > div button, .pc-empty > button,
+  .pd-buy, .pd-quote, .pd-technical-more, .pd-review-layout > aside > button, .pd-review-dialog button[type='submit'],
+  .ps-tabs button, .ps-empty button, .ps-price-filter button, .ps-catalog-search button,
+  .ps-wishlist-empty a, .profile-lime-button, .profile-outline-button, .ph-filters button
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 0 26px !important;
+  border-radius: 999px !important;
+  font: 800 13px/1.2 Manrope, Arial, sans-serif !important;
+  letter-spacing: .045em !important;
+  text-transform: uppercase !important;
+  text-align: center;
+}
+:root :is(.ph-button, .ph-view-all, .ph-category-shop, .ph-products-view-all > a, .ph-banner-cta, .ph-red-banner-button,
+  .pitbull-footer-primary-action, .pitbull-footer-secondary-action, .co-primary, .pb-about-button, .pc-primary) svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* Buttons beside an input must not stretch to its height. */
+:root .co-discount button { align-self: center; }
+
+/* Small selector controls keep their size and take the same curve. */
+:root :is(.ps-sizes button, .pd-sizes button, .ps-pagination button, .po-pagination button, .pd-review-pagination button,
+  .po-toolbar button, .ps-filter-toggle, .pc-location-list button) {
+  border-radius: 999px !important;
+}
+
+/* The header button is smaller on phones so the logo, icons and menu fit. Same curve. */
+@media (max-width: 600px) {
+  :root:root .site-navbar-shop.site-navbar-shop.site-navbar-shop {
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 10px !important;
+  }
+}

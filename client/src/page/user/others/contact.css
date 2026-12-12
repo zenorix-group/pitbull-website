@@ -3,3 +3,12 @@
 @media(max-width:1000px){.pc-page{padding:45px 5% 70px}.pc-point-grid{grid-template-columns:repeat(2,1fr)}.pc-enquiry,.pc-bulk{grid-template-columns:1fr;gap:35px}.pc-locator{grid-template-columns:1fr}.pc-map{min-height:360px}.pc-showroom-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.pc-intro{padding-top:20px}.pc-intro h1{font-size:48px;margin-top:25px}.pc-intro>p{font-size:16px}.pc-actions{gap:12px}.pc-primary,.pc-outline{width:100%;min-height:54px;padding:0 18px}.pc-point-grid,.pc-showroom-grid,.pc-form-grid{grid-template-columns:1fr}.pc-section h2,.pc-response h2{font-size:34px}.pc-form{padding:25px 18px}.pc-field-wide{grid-column:auto}.pc-showroom{min-height:0}.pc-map{min-height:280px}.pc-response>div{padding:25px 20px}.pc-bulk img{aspect-ratio:1.2}.pc-search{margin-top:20px}}
 body:has(.pc-page){background:#050706}body:has(.pc-page) .pitbull-footer-cta{display:none}body:has(.pc-page) .pitbull-footer{background:#030503;border-top:0}body:has(.pc-page) .pitbull-footer-inner{width:auto;max-width:none;margin-inline:var(--site-gutter);padding-top:75px}body:has(.pc-page) .pitbull-footer-social img{display:none}
+
+/* Both contact buttons on one line, only as wide as their text. The cart styles
+   share the .pc-primary name and set width:100%, hence the stronger selector. */
+.pc-page .pc-actions{flex-wrap:nowrap;gap:12px}
+.pc-page .pc-actions a.pc-primary.pc-primary{width:auto;flex:0 0 auto;white-space:nowrap}
+@media(max-width:420px){
+  .pc-page .pc-actions{gap:8px}
+  .pc-page .pc-actions a.pc-primary.pc-primary{flex:1 1 auto;padding:0 10px!important;gap:6px!important;font-size:11px!important}
+}

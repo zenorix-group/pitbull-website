@@ -12,6 +12,8 @@ import { getCategories } from "../../../../redux/actions/admin/categoriesAction"
 import { URL } from "@common/api";
 import { getImageUrl } from "@/Common/functions";
 import toast from "react-hot-toast";
+import ProductClassificationFields from "./ProductClassificationFields";
+import { productUpdateForm } from "@/lib/productUpdateForm";
 import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
 import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
@@ -180,66 +182,32 @@ const EditProduct = () => {
     setNewMoreImage(files);
   };
 
-  const handleSave = () => {
-    const formData = new FormData();
-
-    for (const key in fetchedData) {
-      if (duplicateFetchData[key] !== fetchedData[key]) {
-        if (key === "attributes") {
-          formData.append("attributes", JSON.stringify(fetchedData.attributes));
-        } else if (key === "technicalOverview" || key === "safetyBadges" || key === "featurePoints") {
-          // These structured fields are serialized once below.
-        } else if (key === "moreImageURL") {
-          // Append existing images first
-          fetchedData[key].forEach((item) => {
-            formData.append("moreImageURL", item);
-          });
-        } else if (key === "longDescription") {
-          // Ensure longDescription is submitted even if empty string
-          formData.append("longDescription", fetchedData.longDescription || "");
-        } else {
-          formData.append(key, fetchedData[key]);
-        }
+  const [saving, setSaving] = useState(false);
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    setShowConfirm(false);
+    // An FAQ typed but not yet added with the button is saved too.
+    const formData = productUpdateForm(
+      { ...fetchedData, faqs: [...(fetchedData.faqs || []), { question: faqQuestion, answer: faqAnswer }] },
+      duplicateFetchData,
+      {
+        thumbnail: newThumb,
+        images: newMoreImage,
+        technicalImage: technicalImageFile,
+        technicalOverview: { ...emptyTechnicalOverview(), ...(fetchedData.technicalOverview || {}) },
       }
-    }
+    );
 
-    // Add new images to formData
-    if (newMoreImage.length > 0) {
-      for (const file of newMoreImage) {
-        formData.append("moreImageURL", file); // Append new images
-      }
+    try {
+      await dispatch(updateProduct({ id, formData })).unwrap();
+      toast.success("Product updated.");
+      navigate(-1);
+    } catch (message) {
+      // Stay on the page so nothing typed is lost.
+      toast.error(typeof message === "string" ? message : "Could not update the product.");
+      setSaving(false);
     }
-
-    if (newThumb) {
-      formData.append("imageURL", newThumb);
-    }
-    if (technicalImageFile) {
-      formData.append("technicalOverviewImage", technicalImageFile);
-    }
-
-    // Ensure offer reflects markup (strike) vs price
-    const p = Number(fetchedData.price);
-    const m = Number(fetchedData.markup);
-    let computedOffer = 0;
-    if (!isNaN(p) && !isNaN(m) && m > 0) {
-      computedOffer = Math.max(0, Math.round(((m - p) / m) * 100));
-    }
-    formData.append("offer", computedOffer);
-
-    // FAQs (always send; allows clearing to empty)
-    const cleanedFaqs = (Array.isArray(fetchedData.faqs) ? fetchedData.faqs : [])
-      .map((f) => ({
-        question: (f?.question || "").toString().trim(),
-        answer: (f?.answer || "").toString().trim(),
-      }))
-      .filter((f) => f.question && f.answer);
-    formData.append("faqs", JSON.stringify(cleanedFaqs));
-    formData.append("technicalOverview", JSON.stringify({ ...emptyTechnicalOverview(), ...(fetchedData.technicalOverview || {}) }));
-    formData.append("safetyBadges", JSON.stringify(Array.isArray(fetchedData.safetyBadges) ? fetchedData.safetyBadges : []));
-    formData.append("featurePoints", JSON.stringify(Array.isArray(fetchedData.featurePoints) ? fetchedData.featurePoints : []));
-
-    dispatch(updateProduct({ id: id, formData: formData }));
-    navigate(-1);
   };
 
   const [attributeName, setAttributeName] = useState("");
@@ -330,9 +298,10 @@ const EditProduct = () => {
             <button
               className="admin-button-fl w-full md:w-auto bg-[#A53030] text-white"
               onClick={toggleConfirm}
+              disabled={saving}
             >
               <AiOutlineSave />
-              Update
+              {saving ? "Saving…" : "Update"}
             </button>
           </div>
         </div>
@@ -461,8 +430,7 @@ const EditProduct = () => {
                 </div>
               ) : (
                 <>
-                  <p className="admin-label my-2">Drop Here</p>
-                  <CustomFileInput onChange={handleMultipleImageInput} />
+                  <p className="admin-label my-2">No additional images yet. Add them below.</p>
                 </>
               )}
             </div>
@@ -496,6 +464,13 @@ const EditProduct = () => {
               onAttributesChange={(attributes) => setFetchedData((current) => ({ ...current, attributes }))}
               safetyBadges={fetchedData.safetyBadges}
               onSafetyBadgesChange={(safetyBadges) => setFetchedData((current) => ({ ...current, safetyBadges }))}
+            />
+
+            <ProductClassificationFields
+              application={fetchedData.application || []}
+              industries={fetchedData.industries || []}
+              onApplicationChange={(application) => setFetchedData((current) => ({ ...current, application }))}
+              onIndustriesChange={(industries) => setFetchedData((current) => ({ ...current, industries }))}
             />
 
             {/* FAQs */}

@@ -65,8 +65,8 @@ const RevenueChart = ({ numberOfDates }) => {
   return (
     <div className="bg-white px-5 pt-5 pb-20 rounded-md w-full lg:w-2/3 h-80 text-gray-900">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-bold">Revenue (INR orders)</h1>
-        <p className="mb-2 text-right text-xl font-semibold">₹{totalSales || 0}</p>
+        <h1 className="text-lg font-bold">Revenue (AED orders)</h1>
+        <p className="mb-2 text-right text-xl font-semibold">⃃ {totalSales || 0}</p>
       </div>
       <Bar
         data={{

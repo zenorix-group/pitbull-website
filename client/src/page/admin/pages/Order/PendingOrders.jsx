@@ -135,7 +135,7 @@ const PendingOrders = () => {
                             <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
                           </div>
                           <p className="font-medium text-gray-900">
-                            ₹{((item.product?.price || 0) * item.quantity).toLocaleString()}
+                            ⃃ {((item.product?.price || 0) * item.quantity).toLocaleString()}
                           </p>
                         </div>
                       ))}

@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const { CheckoutError } = require("../../util/storeMarkets");
 const {
-  beginPayment, confirmBrowserPayment, checkoutByGatewayId, finalizePayment, validSignature, payWithWallet,
+  placeOfflineOrder, confirmBrowserPayment, checkoutByGatewayId, finalizePayment, validSignature, payWithWallet,
 } = require("../../util/razorpayCheckout");
 
 function paymentHandler(action) {
@@ -18,7 +18,9 @@ function paymentHandler(action) {
   };
 }
 
-const createCheckoutPayment = paymentHandler(beginPayment);
+// Online payment is switched off. Confirmation and the webhook stay so that
+// payments started before the change still turn into orders.
+const placeOrder = paymentHandler(input => placeOfflineOrder(input));
 const confirmCheckoutPayment = paymentHandler(confirmBrowserPayment);
 const retiredCheckout = (_req, res) => res.status(410).json({ error: "Refresh checkout to use the current payment flow." });
 const walletCheckout = paymentHandler((input, user, product) => {
@@ -50,4 +52,4 @@ async function razorpayWebhook(req, res) {
   }
 }
 
-module.exports = { createCheckoutPayment, confirmCheckoutPayment, razorpayWebhook, retiredCheckout, walletCheckout };
+module.exports = { placeOrder, confirmCheckoutPayment, razorpayWebhook, retiredCheckout, walletCheckout };

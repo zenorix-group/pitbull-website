@@ -23,7 +23,7 @@ const SideNavbar = () => {
     try {
       await dispatch(logout()).unwrap();
     } finally {
-      navigate("/login", { replace: true });
+      navigate("/admin/login", { replace: true });
     }
   };
 

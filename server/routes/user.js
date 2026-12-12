@@ -43,7 +43,7 @@ const {
 const {
   getKey,
 } = require("../controllers/user/paymentController");
-const { createCheckoutPayment, confirmCheckoutPayment, walletCheckout } = require("../controllers/public/checkoutPaymentController");
+const { retiredCheckout, confirmCheckoutPayment, walletCheckout } = require("../controllers/public/checkoutPaymentController");
 
 const {
   getWallet,
@@ -147,7 +147,7 @@ router.delete("/address/:id", requireAuth, deleteAddress);
 router.patch("/address/:id", requireAuth, updateAddress);
 
 // RazerPay Payment
-router.post("/razor-order", requireAuth, createCheckoutPayment);
+router.post("/razor-order", retiredCheckout);
 router.post("/razor-verify", requireAuth, confirmCheckoutPayment);
 router.get("/razor-key", getKey);
 

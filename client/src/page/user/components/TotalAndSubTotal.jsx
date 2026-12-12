@@ -42,13 +42,13 @@ const TotalAndSubTotal = ({ addressAdded }) => {
         {originalTotal > Number(totalPrice || 0) && (
           <div className="flex justify-between items-center">
             <span className="text-gray-500">Original total</span>
-            <span className="text-sm text-gray-500 line-through">₹{Number(originalTotal).toLocaleString()}</span>
+            <span className="text-sm text-gray-500 line-through">⃃ {Number(originalTotal).toLocaleString()}</span>
           </div>
         )}
 
         <div className="flex justify-between">
           <span className="text-gray-500">Subtotal</span>
-          <span className="font-medium">₹{Number(totalPrice).toLocaleString()}</span>
+          <span className="font-medium">⃃ {Number(totalPrice).toLocaleString()}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">Shipping</span>
@@ -60,21 +60,21 @@ const TotalAndSubTotal = ({ addressAdded }) => {
             ) : shipping === 0 ? (
               "Free"
             ) : (
-              `₹${shipping}`
+              `⃃ ${shipping}`
             )}
           </span>
         </div>
         {parseInt(tax) > 0 && (
           <div className="flex justify-between">
             <span className="text-gray-500">Tax</span>
-            <span className="font-medium">₹{parseInt(tax)}</span>
+            <span className="font-medium">⃃ {parseInt(tax)}</span>
           </div>
         )}
         {offer > 0 && (
           <div className="flex justify-between">
             <span className="text-gray-500">Discount</span>
             <span className="text-green-600 font-medium">
-              -{couponType === "percentage" ? `${discount}% (₹${offer})` : `₹${offer}`}
+              -{couponType === "percentage" ? `${discount}% (⃃ ${offer})` : `⃃ ${offer}`}
             </span>
           </div>
         )}
@@ -82,7 +82,7 @@ const TotalAndSubTotal = ({ addressAdded }) => {
         {amountSaved > 0 && (
           <div className="flex justify-between">
             <span className="text-gray-500">You saved</span>
-            <span className="text-green-600 font-medium">₹{Number(amountSaved).toLocaleString()}</span>
+            <span className="text-green-600 font-medium">⃃ {Number(amountSaved).toLocaleString()}</span>
           </div>
         )}
 
@@ -92,7 +92,7 @@ const TotalAndSubTotal = ({ addressAdded }) => {
               <div key={i} className="flex items-center justify-between bg-green-50 rounded-lg p-2.5">
                 <div>
                   <span className="text-sm text-green-700 font-semibold">{c.code}</span>
-                  <span className="text-xs text-green-600 block">Saved ₹{c.discount}</span>
+                  <span className="text-xs text-green-600 block">Saved ⃃ {c.discount}</span>
                 </div>
                 <button
                   className="text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
@@ -118,7 +118,7 @@ const TotalAndSubTotal = ({ addressAdded }) => {
 
       <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-100">
         <span className="font-semibold text-gray-700">Total</span>
-        <span className="text-2xl font-extrabold text-gray-900">₹{finalTotal}</span>
+        <span className="text-2xl font-extrabold text-gray-900">⃃ {finalTotal}</span>
       </div>
     </>
   );

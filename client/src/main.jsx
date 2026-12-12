@@ -4,6 +4,10 @@ import App from "./App.jsx";
 import "./index.css";
 import "./product.css";
 import "./components/nav-typography.css";
+import "./components/buttons.css";
+import "./components/radius.css";
+import "./components/dirham.css";
+import "./components/titles.css";
 // import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import { store } from "./redux/store";

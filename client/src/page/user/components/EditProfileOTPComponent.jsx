@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { BsShieldLockFill } from "react-icons/bs";
 import { TiTick } from "react-icons/ti";
+import toast from "react-hot-toast";
 
 const EditProfileOTPComponent = ({ otp, isOTPVerified, setOTP, verifyOTP }) => {
   // OTP time

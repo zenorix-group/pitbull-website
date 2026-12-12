@@ -8,7 +8,7 @@ import { URL } from "@/Common/api";
 const input = "w-full rounded-lg border border-gray-300 px-3 py-2";
 const button = "inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50";
 const newMarket = () => ({
-  country: "", currency: "INR", exchangeRate: 1, shippingMethod: "flat", shippingPrice: "",
+  country: "", currency: "AED", exchangeRate: 1, shippingMethod: "flat", shippingPrice: "",
   freeShippingAt: "", taxRate: "", taxMode: "exclusive", taxOnShipping: false, postalRequired: true,
 });
 const numericFields = ["exchangeRate", "shippingPrice", "taxRate"];
@@ -62,7 +62,7 @@ export default function Markets() {
     setMarkets(current => current.map((market, position) => {
       if (position !== index) return market;
       const updated = { ...market, [field]: value };
-      if (updated.currency === "INR") updated.exchangeRate = 1;
+      if (updated.currency === "AED") updated.exchangeRate = 1;
       if (updated.country !== "IN" || updated.currency !== "INR") updated.shippingMethod = "flat";
       if (updated.shippingMethod !== "flat") updated.postalRequired = true;
       return updated;
@@ -89,7 +89,7 @@ export default function Markets() {
     <header className="space-y-2">
       <Link to="/admin/settings" className="text-sm underline">Settings</Link>
       <h1 className="text-2xl font-bold">Delivery markets</h1>
-      <p className="max-w-3xl text-sm text-gray-600">Set the checkout currency, shipping and tax for each delivery country. Catalog prices are stored in INR. Enter the amount of the checkout currency per ₹1.</p>
+      <p className="max-w-3xl text-sm text-gray-600">Set the checkout currency, shipping and tax for each delivery country. Catalog prices are stored in AED. Enter the amount of the checkout currency per ₹1.</p>
     </header>
     {loading && <p role="status">Loading delivery markets…</p>}
     {error && <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -112,9 +112,9 @@ export default function Markets() {
                 {currencies.map(currency => <option key={currency}>{currency}</option>)}
               </select>
             </MarketField>
-            <MarketField label="Exchange rate from INR">
+            <MarketField label="Exchange rate from AED">
               <input className={input} type="number" min="0.000001" max="1000" step="0.000001" required
-                disabled={market.currency === "INR"} value={market.exchangeRate} onChange={update("exchangeRate")} />
+                disabled={market.currency === "AED"} value={market.exchangeRate} onChange={update("exchangeRate")} />
             </MarketField>
             <MarketField label="Shipping method">
               <select className={input} value={market.shippingMethod} onChange={update("shippingMethod")}>

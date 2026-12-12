@@ -48,9 +48,9 @@ const OrderDetailsProductRow = ({
           </div>
         </div>
       </td>
-  <td className="admin-table-row">₹{Number(item.price).toLocaleString()}</td>
+  <td className="admin-table-row">⃃ {Number(item.price).toLocaleString()}</td>
       <td className="admin-table-row">{item.quantity}</td>
-      <td className="admin-table-row">₹{Number(Number(item.price) * Number(item.quantity)).toLocaleString()}</td>
+      <td className="admin-table-row">⃃ {Number(Number(item.price) * Number(item.quantity)).toLocaleString()}</td>
       {status !== "pending" &&
         status !== "processing" &&
         status !== "shipped" && (

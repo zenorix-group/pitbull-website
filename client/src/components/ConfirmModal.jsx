@@ -82,7 +82,7 @@ const ConfirmModal = ({ title, positiveAction, negativeAction, description, type
             ref={cancelButton}
             type="button"
             onClick={negativeAction}
-            className="min-h-10 rounded-lg border border-[#515961] bg-[#22272c] px-4 text-sm font-semibold text-[#f4f6f7] hover:bg-[#30363d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cfecaa]"
+            className="pb-btn min-h-10 rounded-lg border border-[#515961] bg-[#22272c] px-4 text-sm font-semibold text-[#f4f6f7] hover:bg-[#30363d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cfecaa]"
           >
             Cancel
           </button>
@@ -90,7 +90,7 @@ const ConfirmModal = ({ title, positiveAction, negativeAction, description, type
             ref={confirmButton}
             type="button"
             onClick={positiveAction}
-            className={`min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`pb-btn min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
               danger
                 ? "bg-[#a8303c] text-white hover:bg-[#ba3c48] focus-visible:outline-[#ffb5b8]"
                 : "bg-[#c5ee91] text-[#17200d] hover:bg-[#d7f6ad] focus-visible:outline-[#cfecaa]"

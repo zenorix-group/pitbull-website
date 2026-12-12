@@ -166,7 +166,7 @@ const OrderDetail = () => {
                 <div className="text-lg font-bold">
                   {orderData.subTotal !== undefined
                     ? Math.max(0, (Number(orderData.subTotal) || 0) - (Number(orderData.discount) || 0) + (Number(orderData.shipping) || 0) + (Number(orderData.tax) || 0))
-                    : orderData.totalPrice}₹
+                    : orderData.totalPrice} ⃃
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -183,7 +183,7 @@ const OrderDetail = () => {
                 <div>
                   <StatusComponent status={orderData.status} />
                 </div>
-                <button onClick={handleGenerateInvoice} className="px-3 py-2 bg-black text-white rounded text-sm">Invoice</button>
+                <button onClick={handleGenerateInvoice} className="pb-btn px-3 py-2 bg-black text-white rounded text-sm">Invoice</button>
                 {/* Show return button when delivered and within 7 days */}
                 {(() => {
                   // find delivered date from statusHistory
@@ -210,7 +210,7 @@ const OrderDetail = () => {
 
                     if (orderData.status === 'delivered' && daysElapsed <= 7) {
                       return (
-                        <button onClick={toggleReturnModal} className="px-3 py-2 bg-red-600 text-white rounded text-sm">Request Return</button>
+                        <button onClick={toggleReturnModal} className="pb-btn px-3 py-2 bg-red-600 text-white rounded text-sm">Request Return</button>
                       );
                     }
 
@@ -255,10 +255,10 @@ const OrderDetail = () => {
                     <div className="flex-1">
                       <div className="font-medium">{item.productId?.name || item.productName}</div>
                       <div className="text-xs text-gray-500 flex flex-wrap items-center gap-2">
-                        <span>Qty: {item.quantity} • {item.price}₹</span>
+                        <span>Qty: {item.quantity} • {item.price} ⃃</span>
                         {item.discount > 0 && (
                           <span className="text-green-600 font-semibold bg-green-50 border border-green-200 rounded px-1.5 py-0.5">
-                            Voucher Applied: -{item.discount}₹ ({item.appliedCouponCode})
+                            Voucher Applied: -{item.discount} ⃃ ({item.appliedCouponCode})
                           </span>
                         )}
                       </div>
@@ -266,11 +266,11 @@ const OrderDetail = () => {
                     <div className="font-semibold text-right">
                       {item.discount > 0 ? (
                         <div>
-                          <span className="text-gray-400 text-sm line-through mr-2">{(item.price * item.quantity)}₹</span>
-                          <span className="text-green-600">{(item.price * item.quantity - item.discount)}₹</span>
+                          <span className="text-gray-400 text-sm line-through mr-2">{(item.price * item.quantity)} ⃃</span>
+                          <span className="text-green-600">{(item.price * item.quantity - item.discount)} ⃃</span>
                         </div>
                       ) : (
-                        <span>{(item.price * item.quantity) || 0}₹</span>
+                        <span>{(item.price * item.quantity) || 0} ⃃</span>
                       )}
                     </div>
                   </div>
@@ -283,22 +283,22 @@ const OrderDetail = () => {
               <div className="lg:col-span-2 bg-white rounded-lg shadow p-4">
                 <h3 className="font-semibold mb-2">Summary</h3>
                 <div className="text-sm text-gray-600 space-y-2">
-                  <div className="flex justify-between"><span>Sub total</span><span>{orderData.subTotal || 0}₹</span></div>
+                  <div className="flex justify-between"><span>Sub total</span><span>{orderData.subTotal || 0} ⃃</span></div>
                   <div className="flex justify-between"><span>Shipping</span><span>{orderData.shipping === 0 ? 'Free' : orderData.shipping || 0}</span></div>
-                  <div className="flex justify-between"><span>Discount</span><span>{orderData.discount || 0}₹</span></div>
+                  <div className="flex justify-between"><span>Discount</span><span>{orderData.discount || 0} ⃃</span></div>
                   {orderData.appliedCoupons && orderData.appliedCoupons.map((c, i) => (
                     <div key={i} className="flex justify-between pl-4 text-xs text-green-600">
                       <span>• Voucher "{c.code}"</span>
-                      <span>-{c.discount}₹</span>
+                      <span>-{c.discount} ⃃</span>
                     </div>
                   ))}
-                  <div className="flex justify-between"><span>Tax</span><span>{orderData.tax || 0}₹</span></div>
+                  <div className="flex justify-between"><span>Tax</span><span>{orderData.tax || 0} ⃃</span></div>
                   <div className="flex justify-between font-bold border-t pt-2">
                     <span>Total</span>
                     <span>
                       {orderData.subTotal !== undefined
                         ? Math.max(0, (Number(orderData.subTotal) || 0) - (Number(orderData.discount) || 0) + (Number(orderData.shipping) || 0) + (Number(orderData.tax) || 0))
-                        : orderData.totalPrice || 0}₹
+                        : orderData.totalPrice || 0} ⃃
                     </span>
                   </div>
                 </div>

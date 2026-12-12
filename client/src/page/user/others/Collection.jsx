@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Heart, ShoppingBag, ArrowRight, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { URL } from "@/Common/api";
+import { categoryPath, slugify } from "@/lib/slug";
 import { getImageUrl } from "@/Common/functions";
 import { addToWishlist, deleteOneProductFromWishlist, getWishlist } from "@/redux/actions/user/wishlistActions";
 import { trackAddToWishlist } from "@/lib/analytics";
@@ -13,6 +14,7 @@ import { previewCatalog, normalizeProduct } from "./shop-catalog";
 import { APPLICATION_OPTIONS, INDUSTRY_OPTIONS, SAFETY_BADGE_OPTIONS } from "@/constants/productFilters";
 import "./shop.css";
 import "./shop-filters.css";
+import './card-design.css';
 
 const pageSize = 12;
 const idPattern = /^[a-f0-9]{24}$/i;
@@ -78,7 +80,7 @@ function CatalogFilters({ open, clear, preview, params, toggle, change, categori
       </select>
     </label>}
     <form onSubmit={applyPrice} className="ps-price-filter">
-      <fieldset><legend>Price range (INR)</legend>
+      <fieldset><legend>Price range (⃃)</legend>
         <div className="ps-price-fields">
           <label><span>Minimum</span><input type="number" min="0" max="99999999" step="0.01" value={min} onChange={event => setMin(event.target.value)} /></label>
           <label><span>Maximum</span><input type="number" min="0" max="99999999" step="0.01" value={max} onChange={event => setMax(event.target.value)} /></label>
@@ -105,8 +107,11 @@ export default function Collections() {
   const wishlist = useSelector(state => state.wishlist?.wishlist || []);
   const userId = useSelector(state => state.user.user?._id);
   const preview = import.meta.env.DEV && params.get("preview") === "1";
+  const navigate = useNavigate();
+  const { categorySlug = "" } = useParams();
   const rawCategory = params.get("category") || "";
-  const categoryId = params.get("categoryId") || (idPattern.test(rawCategory) ? rawCategory : "");
+  const legacyId = params.get("categoryId") || (idPattern.test(rawCategory) ? rawCategory : "");
+  const categoryId = (categorySlug && availableCategories.find(item => slugify(item.name) === categorySlug)?._id) || legacyId;
   const category = idPattern.test(rawCategory) ? "" : rawCategory === "work-wear" ? "work-shoes" : rawCategory;
   const search = (params.get("search") || "").trim().slice(0, 120);
   const sort = params.get("sort") || "recommended";
@@ -114,7 +119,8 @@ export default function Collections() {
   const requestedPage = Math.min(100000, Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1));
   const query = new URLSearchParams({ page: requestedPage, limit: pageSize, sort });
   if (category) query.set("category", category);
-  if (categoryId) query.set("categoryId", categoryId);
+  if (categorySlug) query.set("categorySlug", categorySlug);
+  else if (legacyId) query.set("categoryId", legacyId);
   if (search) query.set("search", search);
   for (const name of ["minPrice", "maxPrice", "application", "industry", "safetyBadge"]) {
     if (params.get(name)) query.set(name, params.get(name));
@@ -145,6 +151,17 @@ export default function Collections() {
     return () => controller.abort();
   }, [requestUrl, requestKey, preview]);
 
+  // Older links carry the category's ID; show its name instead.
+  useEffect(() => {
+    const match = !categorySlug && legacyId && availableCategories.find(item => item._id === legacyId);
+    if (!match) return;
+    const next = new URLSearchParams(params);
+    next.delete("categoryId");
+    next.delete("category");
+    const rest = next.toString();
+    navigate(`${categoryPath(match)}${rest ? `?${rest}` : ""}`, { replace: true });
+  }, [categorySlug, legacyId, availableCategories, params, navigate]);
+
   function change(values) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(values)) {
@@ -152,6 +169,13 @@ export default function Collections() {
       else next.delete(key);
     }
     if (!Object.hasOwn(values, "page")) next.delete("page");
+    if (Object.hasOwn(values, "categoryId")) {
+      next.delete("categoryId");
+      const chosen = availableCategories.find(item => item._id === values.categoryId);
+      const rest = next.toString();
+      navigate(`${chosen ? categoryPath(chosen) : "/collections"}${rest ? `?${rest}` : ""}`);
+      return;
+    }
     setParams(next);
   }
 
@@ -161,7 +185,7 @@ export default function Collections() {
   }
 
   function clearFilters() {
-    setParams(preview ? { preview: "1" } : {});
+    navigate(preview ? "/collections?preview=1" : "/collections");
   }
 
   const isSaved = product => product.preview ? previewSaved.some(item => item.product?._id === product.id)

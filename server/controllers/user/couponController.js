@@ -113,7 +113,7 @@ const applyCoupon = async (req, res) => {
     }
 
     if (applicableSum < coupon.minimumPurchaseAmount) {
-      throw Error(`Coupon Minimum Purchase Amount of ₹${coupon.minimumPurchaseAmount} is not reached for applicable products`);
+      throw Error(`Coupon Minimum Purchase Amount of AED ${coupon.minimumPurchaseAmount} is not reached for applicable products`);
     }
 
     // Apply the discount to eligible products
@@ -326,7 +326,7 @@ const checkCoupon = async (req, res) => {
     }
 
     if (applicableSum < coupon.minimumPurchaseAmount) {
-      throw Error(`Coupon Minimum Purchase Amount of ₹${coupon.minimumPurchaseAmount} is not reached for applicable products`);
+      throw Error(`Coupon Minimum Purchase Amount of AED ${coupon.minimumPurchaseAmount} is not reached for applicable products`);
     }
 
     if (hasApplicableProducts) {

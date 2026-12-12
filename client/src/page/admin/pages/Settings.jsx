@@ -408,7 +408,7 @@ const Settings = () => {
                         <option value="">-- Select Product --</option>
                         {products.map(prod => (
                           <option key={prod._id} value={prod._id}>
-                            {prod.name} (₹{prod.price})
+                            {prod.name} (⃃ {prod.price})
                           </option>
                         ))}
                       </select>
@@ -537,7 +537,7 @@ const Settings = () => {
               {modalProd && (
                 <div className="mb-6 text-xs font-semibold text-gray-700 bg-gray-50 px-4 py-2 rounded-full border border-gray-100 flex items-center gap-2">
                   <span className="truncate max-w-[160px]">{modalProd.name}</span>
-                  <span className="font-bold text-black">₹{Number(modalProd.price).toLocaleString()}</span>
+                  <span className="font-bold text-black">⃃ {Number(modalProd.price).toLocaleString()}</span>
                 </div>
               )}
 

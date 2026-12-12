@@ -19,6 +19,7 @@
     "country-state-city": "^3.2.1",
     "date-and-time": "^3.0.3",
     "date-fns": "^2.30.0",
+    "dirham": "^1.5.3",
     "formik": "^2.4.5",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.383.0",

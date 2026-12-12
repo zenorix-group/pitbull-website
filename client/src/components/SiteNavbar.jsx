@@ -9,6 +9,7 @@ import {getCart} from '../redux/actions/user/cartActions';
 import {getWishlist} from '../redux/actions/user/wishlistActions';
 import {readPreviewCart} from '../Common/preview-cart';
 import logo from '../assets/pitbull-logo.png';
+import {categoryPath} from '../lib/slug';
 import AnnouncementBar,{useAnnouncements} from './AnnouncementBar';
 import './site-navbar.css';
 
@@ -17,7 +18,7 @@ const links=[
  ['About us','/about-us'],
  ['Shop','/collections'],
  ['Safety shoes',null], // dropdown of shop categories
- ['My orders','/my-orders'],
+ ['Track order','/track-order'],
  ['Contact','/contact-us'],
 ];
 
@@ -43,15 +44,14 @@ function SafetyShoesMenu({onNavigate}){
   document.addEventListener('pointerdown',outside);
   return()=>document.removeEventListener('pointerdown',outside);
  },[open]);
- const activeId=new URLSearchParams(location.search).get('categoryId');
  return <div className={open?'site-navbar-dropdown is-open':'site-navbar-dropdown'} ref={ref}
   onKeyDown={event=>{if(event.key==='Escape'&&open){event.stopPropagation();setOpen(false);}}}>
   <button type="button" className="site-navbar-dropdown-toggle" aria-expanded={open} aria-controls={menuId} onClick={()=>setOpen(value=>!value)}>
    Safety shoes<ChevronDown aria-hidden="true"/>
   </button>
   <AnimatePresence>{open&&<motion.div id={menuId} className="site-navbar-dropdown-menu" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:.2}}>
-   {categories.length?categories.map(category=><Link key={category._id} to={`/collections?categoryId=${category._id}`}
-    aria-current={location.pathname==='/collections'&&activeId===String(category._id)?'page':undefined}
+   {categories.length?categories.map(category=><Link key={category._id} to={categoryPath(category)}
+    aria-current={location.pathname===categoryPath(category)?'page':undefined}
     onClick={()=>{setOpen(false);onNavigate();}}>{category.name}</Link>)
    :<span className="site-navbar-dropdown-empty">No categories yet</span>}
   </motion.div>}</AnimatePresence>
@@ -69,7 +69,7 @@ export default function SiteNavbar(){
  const wishlistCount=wishlist.length;
  const [open,setOpen]=useState(false);
  const menuId=useId();
- const heroPage=['/','/about-us','/collections','/storefront'].includes(location.pathname);
+ const heroPage=['/','/about-us','/collections','/storefront'].includes(location.pathname)||location.pathname.startsWith('/collections/');
  useEffect(()=>setOpen(false),[location.pathname,location.search]);
  const close=()=>setOpen(false);
  const announcements=useAnnouncements();
@@ -79,12 +79,10 @@ export default function SiteNavbar(){
   <motion.header className={hasAnnouncement?"site-navbar has-announcement":"site-navbar"} initial={{opacity:0,y:-24}} animate={{opacity:1,y:0}} transition={{duration:.6,ease:[0.22,0.8,0.36,1]}} onKeyDown={event=>{if(event.key==='Escape')close();}}>
    <Link className="site-navbar-brand" to="/" aria-label="PITBULL home" onClick={close}><img src={logo} alt="PITBULL Sicurezza"/></Link>
    <nav id={menuId} className={open?'site-navbar-links is-open':'site-navbar-links'} aria-label="Main navigation">
-    {links.map(([label,to])=>to===null?<SafetyShoesMenu key={label} onNavigate={close}/>:<Link key={label} className={label==='My orders'?'site-navbar-orders':''} to={to} onClick={close} aria-current={location.pathname+location.search===to?'page':undefined}>{label}</Link>)}
+    {links.map(([label,to])=>to===null?<SafetyShoesMenu key={label} onNavigate={close}/>:<Link key={label} className={label==='Track order'?'site-navbar-orders':''} to={to} onClick={close} aria-current={location.pathname+location.search===to?'page':undefined}>{label}</Link>)}
    </nav>
    <div className="site-navbar-actions">
     <Link className="site-navbar-icon" to="/collections" aria-label="Search products" onClick={close}><Search aria-hidden="true"/></Link>
-    {/* Profile icon hidden for now; restore this line (and `User` in the lucide import) to bring it back.
-    <Link className="site-navbar-icon" to="/dashboard/profile" aria-label="Profile" onClick={close}><User aria-hidden="true"/></Link> */}
     <Link className="site-navbar-icon site-navbar-wishlist" to="/wishlist" aria-label={`Wishlist${wishlistCount?`, ${wishlistCount} saved ${wishlistCount===1?'product':'products'}`:''}`} onClick={close}><Heart aria-hidden="true"/>{wishlistCount>0&&<span className="site-navbar-cart-count" aria-hidden="true">{wishlistCount>99?'99+':wishlistCount}</span>}</Link>
     <Link className="site-navbar-icon site-navbar-cart" to={usePreviewCart?'/cart?preview=1':'/cart'} aria-label={`Cart${count?`, ${count} ${count===1?'item':'items'}`:''}`} onClick={close}><ShoppingBag aria-hidden="true"/>{count>0&&<span className="site-navbar-cart-count" aria-hidden="true">{count>99?'99+':count}</span>}</Link>
     <Link className="site-navbar-shop" to="/collections" onClick={close}>Shop now</Link>

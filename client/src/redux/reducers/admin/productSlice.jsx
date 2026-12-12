@@ -67,7 +67,6 @@ const productSlice = createSlice({
       })
       .addCase(updateProduct.rejected, (state, { payload }) => {
         state.loading = false;
-        state.products = null;
         state.error = payload;
       });
   },

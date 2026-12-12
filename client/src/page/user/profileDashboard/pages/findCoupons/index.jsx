@@ -55,7 +55,7 @@ const FindCoupons = () => {
                         <td className="px-5 py-3">{item.description}</td>
                         <td className="px-5 py-3">
                           {item.value}
-                          {item.type === "percentage" ? "%" : "₹"} Off
+                          {item.type === "percentage" ? "%" : "⃃"} Off
                         </td>
                         <td className="px-5 py-3">
                           {date.format(

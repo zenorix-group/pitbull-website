@@ -1,7 +1,7 @@
 const express = require("express");
 const upload = require("../middleware/upload");
 const bulkProductUpload = require("../middleware/bulkProductUpload");
-const { importProducts } = require("../controllers/admin/productImportController");
+const { importProducts, downloadImportTemplate } = require("../controllers/admin/productImportController");
 
 const router = express.Router();
 const requirePermission = require("../middleware/requirePermission");
@@ -124,6 +124,7 @@ router.delete("/product/:id", requirePermission("products:delete"), deleteProduc
 router.patch("/product/:id", requirePermission("products:edit"), upload.any(), updateProduct);
 router.patch("/product/manager/:id", requirePermission("products:edit"), upload.any(), updateProductManager);
 router.post("/product", requirePermission("products:add"), upload.any(), addProduct);
+router.get("/products/import-template", requirePermission("products:add"), downloadImportTemplate);
 router.post("/products/import", requirePermission("products:add"), bulkProductUpload, importProducts);
 
 // Product export routes

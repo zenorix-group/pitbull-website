@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const crypto = require("node:crypto");
 const User = require("./userModel");
 const Product = require("./productModel");
 const Coupon = require("./couponModel");
@@ -121,6 +122,13 @@ const OrderSchema = new Schema(
       type: Number,
       unique: true,
     },
+    // Random order ID the customer types to track an order. orderId is
+    // sequential, so on its own it must never open an order.
+    publicId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     invoiceNumber: {
       type: String,
     },
@@ -137,7 +145,7 @@ const OrderSchema = new Schema(
     },
     currency: {
       type: String,
-      default: "INR",
+      default: "AED",
     },
     marketCountry: {
       type: String,
@@ -277,10 +285,15 @@ async function allocateSequence(model, field, first, session) {
   return counter.count;
 }
 
+// No 0/O or 1/I, so the ID survives being read out or retyped.
+const ID_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newPublicId = () => `PB-${Array.from(crypto.randomBytes(8), byte => ID_LETTERS[byte % ID_LETTERS.length]).join("")}`;
+
 OrderSchema.pre("save", async function assignOrderNumbers() {
   if (!this.isNew) return;
   const session = this.$session();
   this.orderId = await allocateSequence("Order", "orderId", 1000, session);
+  this.publicId ||= newPublicId();
 
   // Invoice numbering starts over on April 1 each year.
   const now = new Date();
@@ -289,5 +302,7 @@ OrderSchema.pre("save", async function assignOrderNumbers() {
   const invoice = await allocateSequence(`Invoice_FY_${fiscalLabel}`, "invoiceSeq", 1, session);
   this.invoiceNumber = `BMCW/${String(invoice).padStart(3, "0")}/${fiscalLabel}`;
 });
+
+OrderSchema.statics.newPublicId = newPublicId;
 
 module.exports = mongoose.model("Order", OrderSchema);

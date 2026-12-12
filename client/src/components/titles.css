@@ -1,0 +1,16 @@
+/*
+ * One size for section titles on inner pages. The homepage keeps its own larger, uniform size;
+ * page heroes and small panel titles are not included. For a new section title, add the class "pb-section-title".
+ * "!important" is deliberate: page stylesheets load after this file.
+ */
+:root { --section-title: clamp(30px, calc(3.4 * var(--vw)), 48px); }
+
+:root :is(
+  .pb-section-title,
+  .pd-overview h2, .pd-specifications h2, .pd-reviews h2, .pd-related h2, .pitbull-discovery-rail h2,
+  .pb-about section h2, .pc-section h2
+),
+:root body:not(:has(.ph-home)) .pitbull-footer-cta h2 {
+  font-size: var(--section-title) !important;
+  line-height: 1.05 !important;
+}

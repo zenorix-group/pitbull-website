@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { URL } from "@/Common/api";
@@ -8,7 +7,7 @@ import "./profile-page.css";
 const config = { withCredentials: true, timeout: 12000 };
 const endpoint = `${URL}/user/rewards`;
 const labels = { purchase: "Order reward", referral: "Referral reward", redemption: "Voucher redemption" };
-const rupees = amount => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
+const rupees = amount => new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(amount).replace('AED','⃃');
 
 export default function Rewards() {
   const [account, setAccount] = useState(null);
@@ -60,13 +59,8 @@ export default function Rewards() {
   }
 
   const shareLink = account?.referralCode && new window.URL(`/register?ref=${account.referralCode}`, window.location.origin).href;
-  return <main className="profile-page">
-    <section className="profile-shell space-y-6">
-      <nav className="profile-tabs" aria-label="Account navigation">
-        <Link to="/dashboard/profile">Profile</Link><Link to="/my-orders">My orders</Link>
-        <Link to="/dashboard/rewards" className="is-active" aria-current="page">Rewards</Link>
-      </nav>
-      <div className="profile-heading-row"><h1>Rewards</h1>{account && <span className="profile-order-pill">{account.points.toLocaleString()} points</span>}</div>
+  return <div className="profile-stack space-y-6">
+      {account && <p className="profile-points"><strong>{account.points.toLocaleString()}</strong> points available</p>}
       {failure && <p role="alert">{failure} <button type="button" className="profile-outline-button" onClick={() => setAttempt(value => value + 1)}>Retry</button></p>}
       {!account && !failure && <p role="status">Loading your rewards…</p>}
       {account && <>
@@ -111,6 +105,5 @@ export default function Rewards() {
           </ul>}
         </section>
       </>}
-    </section>
-  </main>;
+  </div>;
 }

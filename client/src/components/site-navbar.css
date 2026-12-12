@@ -131,3 +131,6 @@
 .site-navbar-spacer.has-announcement { height:calc(calc(7.21 * var(--vw)) + 24px + 32px); min-height:147px; }
 @media(max-width:1100px){ .site-navbar.has-announcement { top:calc(16px + 32px); } .site-navbar-spacer.has-announcement { height:128px; min-height:128px; } }
 @media(prefers-reduced-motion:reduce){ .site-announcement-track { animation:none; padding-left:16px; } }
+
+/* Five controls on phones: keep the menu button inside the bar. */
+@media(max-width:400px){.site-navbar-brand img{width:78px}.site-navbar-actions{gap:4px}.site-navbar-shop{padding:10px 8px}}

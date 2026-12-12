@@ -173,7 +173,7 @@ const OrderHistory = () => {
 
                       <div className="text-right flex flex-col items-end gap-2">
                         <p className="font-bold text-gray-900">
-                          ₹{Number(
+                          ⃃ {Number(
                             item.subTotal !== undefined && item.discount !== undefined
                               ? Math.max(0, (Number(item.subTotal) || 0) - (Number(item.discount) || 0) + (Number(item.shipping) || 0) + (Number(item.tax) || 0))
                               : item.totalPrice
