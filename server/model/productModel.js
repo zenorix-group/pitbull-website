@@ -101,6 +101,16 @@ const productsSchema = new Schema(
         default: 1,
         min: [1, "Image index must be at least 1"],
       },
+      // Swatch colour for a Colour option, as #rgb or #rrggbb. Empty for everything else.
+      hex: {
+        type: String,
+        trim: true,
+        default: "",
+        validate: {
+          validator: (value) => !value || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value),
+          message: "Colour must be a hex code like #1a2b3c",
+        },
+      },
     }],
     safetyBadges: { type: [String], default: [] },
     application: { type: [String], default: [] },

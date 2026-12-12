@@ -107,6 +107,7 @@ function managerProductUpdate(body) {
       quantity: Number(option?.quantity) || 0,
       ...(option?.isHighlight !== undefined && { isHighlight: Boolean(option.isHighlight) }),
       ...(option?.imageIndex !== undefined && { imageIndex: Number(option.imageIndex) }),
+      ...(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(option?.hex ?? "")) && { hex: String(option.hex) }),
     }));
   }
   if (!Object.keys(update).length) throw Error("Nothing to update.");

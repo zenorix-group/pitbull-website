@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {rewrittenPaths} from '@/lib/slug';
+import {resolveColour} from '@/lib/colours';
 import {useDispatch,useSelector} from 'react-redux';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -103,7 +104,7 @@ function ProductPage({ id, slug }){
  },[product]);
  const sizeKey=Object.keys(groups).find(k=>/size|\beu\b/i.test(k));const colourKey=Object.keys(groups).find(k=>/colou?r/i.test(k));
  const sizeOptions=preview?product?.sizes||[]:(sizeKey?groups[sizeKey]:[]);
- const colourOptions=preview?product?.colours||[]:(colourKey?groups[colourKey].map(c=>[c,/^#[a-f\d]{3,8}$/i.test(c)?c:({navy:'#203552',blue:'#2563eb',black:'#151919',lime:'#9cff00',green:'#4c7b2a',brown:'#61422c',red:'#b62223',yellow:'#eab308',orange:'#f97316',white:'#f5f5f5',grey:'#7b8178',gray:'#7b8178'}[c.toLowerCase()]||'#5d655c')]):[]);
+ const colourOptions=preview?product?.colours||[]:(colourKey?groups[colourKey].map(c=>[c,resolveColour(c,(product?.attributes||[]).find(a=>a.name===colourKey&&String(a.value).trim()===c&&a.hex)?.hex)]):[]);
  const selectedOptions={...attributes,...(sizeKey&&size?{[sizeKey]:size}:{}),...(colourKey&&colourOptions[colour]?{[colourKey]:colourOptions[colour][0]}:{})};
  const stock=preview?99:Number(product?.stockQuantity??0);
  const variantStock=(product?.attributes||[]).filter(a=>selectedOptions[a.name]===String(a.value)&&!(/^(?:colou?r|size|sizes)$/i.test(String(a.name||'').trim()))&&a.quantity!==''&&Number.isFinite(Number(a.quantity))).map(a=>Number(a.quantity));

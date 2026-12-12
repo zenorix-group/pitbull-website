@@ -33,6 +33,13 @@ async function getProductDiscovery(req, res) {
         related = await Product.find({ ...available, category: currentProduct.category, _id: { $nin: [...exclude] } })
           .select(fields).sort(priority).limit(4).lean();
       }
+      // Same-category items come first; any free slots are filled from the rest of the store.
+      if (related.length < 4) {
+        const taken = [...exclude, ...related.map(product => String(product._id))];
+        const more = await Product.find({ ...available, _id: { $nin: taken } })
+          .select(fields).sort(priority).limit(4 - related.length).lean();
+        related.push(...more);
+      }
     } else {
       const categories = [...new Set(recent.slice(0, 3).map(product => product.category).filter(Boolean).map(String))];
       if (categories.length) {
