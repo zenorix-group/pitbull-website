@@ -16,7 +16,7 @@ import { APPLICATION_OPTIONS, INDUSTRY_OPTIONS, SAFETY_BADGE_OPTIONS } from "@/c
 import PbdHeader from "@/components/pbd/PbdHeader";
 import PbdFooter, { PbdFloating } from "@/components/pbd/PbdFooter";
 import Icon from "@/components/pbd/PbdIcon";
-import { cornerColor } from "./HomeStorefront";
+import { cornerColor, retryWithoutCors } from "./HomeStorefront";
 import "./home-v2.css";
 import "./home-v2-extra.css";
 import "./about-v2.css";
@@ -384,7 +384,7 @@ export default function Collections() {
             return <article className="model-card" key={product.id}>
               <div className="model-photo">
                 <Link className="model-image" style={backgrounds[product.id] ? { background: backgrounds[product.id] } : undefined} to={path} aria-label={`View ${product.name}`}>
-                  <img src={product.image} alt={product.name} loading="lazy" width="800" height="800" crossOrigin="anonymous"
+                  <img src={product.image} alt={product.name} loading="lazy" width="800" height="800" crossOrigin="anonymous" onError={retryWithoutCors}
                     onLoad={event => matchBackground(event.currentTarget, product.id)} />
                 </Link>
                 <button className="model-wish" type="button" aria-pressed={saved} disabled={pending !== null}

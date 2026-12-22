@@ -151,6 +151,15 @@ export function HomeCategorySection({ eyebrow, description, category, productIds
 }
 
 // Colour of a photo's top-left corner, so the frame around an uncropped photo blends with its background.
+// Some image hosts send no CORS headers, so a CORS request for them fails. Reload the picture without it;
+// only the card-background colour sampling is lost.
+export function retryWithoutCors(event) {
+  const image = event.currentTarget;
+  if (!image.hasAttribute('crossorigin')) return;
+  image.removeAttribute('crossorigin');
+  image.src = image.currentSrc || image.src;
+}
+
 export function cornerColor(image) {
   try {
     const canvas = document.createElement('canvas');
@@ -200,7 +209,7 @@ function ProductGrid({ products, shopLink }) {
         return (
           <article className="ph-product" key={product.id}>
             <div className="ph-product-image" style={backgrounds[product.id] ? { background: backgrounds[product.id] } : undefined}>
-              <Link to={path} aria-label={`View ${product.name}`}><img src={product.image} alt={product.name} loading="lazy" crossOrigin="anonymous" onLoad={event => matchPhotoBackground(event.currentTarget, product.id)} /></Link>
+              <Link to={path} aria-label={`View ${product.name}`}><img src={product.image} alt={product.name} loading="lazy" crossOrigin="anonymous" onError={retryWithoutCors} onLoad={event => matchPhotoBackground(event.currentTarget, product.id)} /></Link>
               {outOfStock && <span className="ph-badge">Out of stock</span>}
               {!outOfStock && product.raw.offer > 0 && <span className="ph-badge">Special offer</span>}
               <div className="ph-product-icons">

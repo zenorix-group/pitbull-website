@@ -14,7 +14,7 @@ import PbdFooter, { PbdFloating } from '@/components/pbd/PbdFooter';
 import Icon from '@/components/pbd/PbdIcon';
 import { sentenceCase, titleCase } from '@/lib/textCase';
 import usePbdCategories from '@/components/pbd/usePbdCategories';
-import { cornerColor, useHomeCategories, useStorefrontFeed } from './HomeStorefront';
+import { cornerColor, retryWithoutCors, useHomeCategories, useStorefrontFeed } from './HomeStorefront';
 import './home-v2.css';
 import './home-v2-extra.css';
 
@@ -197,7 +197,7 @@ function Featured() {
           return <article className="model-card" key={product._id}>
             <div className="model-photo">
               <Link className="model-image" style={backgrounds[product._id] ? { background: backgrounds[product._id] } : undefined} to={`/product/${product._id}`} aria-label={`View ${product.name}`}>
-                {product.imageURL && <img src={getImageUrl(product.imageURL, URL)} alt={product.name} loading="lazy" width="800" height="800" crossOrigin="anonymous" onLoad={event => matchBackground(event.currentTarget, product._id)} />}
+                {product.imageURL && <img src={getImageUrl(product.imageURL, URL)} alt={product.name} loading="lazy" width="800" height="800" crossOrigin="anonymous" onError={retryWithoutCors} onLoad={event => matchBackground(event.currentTarget, product._id)} />}
               </Link>
               <button className="model-wish" type="button" aria-pressed={saved} disabled={pending !== null} aria-label={`${saved ? 'Remove from' : 'Add to'} wishlist: ${product.name}`} onClick={() => toggle(product, saved)}><Icon name="heart" /></button>
             </div>
