@@ -280,7 +280,7 @@ export default function NewsletterModal() {
             {currentProduct && (
               <div className="mb-6 text-xs font-semibold text-gray-700 bg-gray-50 px-4 py-2 rounded-full border border-gray-100 flex items-center gap-2">
                 <span className="truncate max-w-[160px]">{currentProduct.name}</span>
-                <span className="font-bold text-black">⃃ {Number(currentProduct.price).toLocaleString()}</span>
+                <span className="font-bold text-black">€ {Number(currentProduct.price).toLocaleString()}</span>
               </div>
             )}
           </div>

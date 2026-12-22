@@ -5,9 +5,9 @@ export const imageSizeGuide = {
   product:
     "Recommended: 1600 × 1600 px, square (1:1), JPG or WebP. Keep the product centred with some space around it: product cards show the whole square, the product page trims a little from the top and bottom, and the small thumbnails trim more.",
   technical:
-    "Recommended: 1280 × 520 px, wide (about 2.5:1), with a plain background. It fills a 637 × 260 px box in the technical specification card on desktop; the whole image is shown, never cropped.",
+    "Recommended: a portrait or A4-style image, about 1200 px wide. Customers open it full size from “Datasheets & conformity”; the whole image is shown, never cropped.",
   homeBanner:
-    "Recommended: 1600 × 699 px (about 2.3:1). Each image fills a 1398 × 611 px banner on a 1920 px screen and is shown whole, never cropped.",
+    "Recommended: 2048 × 716 px (about 2.9:1), JPG or WebP. The banner title and button sit on the right, so keep the main subject on the left. The image fills the banner and is trimmed a little at the edges on small screens.",
   popupOffer:
     "Recommended: 820 × 920 px, portrait. It fills the left half of the offer popup (410 × 460 px on desktop) and is cropped to fit, so keep the subject centred.",
   category:

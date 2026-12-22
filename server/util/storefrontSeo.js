@@ -31,7 +31,7 @@ function productMetadata(product, origin, apiOrigin = origin, slug) {
       "@type": "Offer",
       url,
       price: product.price,
-      priceCurrency: product.currency || "AED",
+      priceCurrency: product.currency || "EUR",
       availability: product.status !== "out of stock" && product.stockQuantity > 0
         ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     };

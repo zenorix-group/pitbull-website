@@ -16,6 +16,7 @@ import ProductClassificationFields from "./ProductClassificationFields";
 import { productUpdateForm } from "@/lib/productUpdateForm";
 import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
+import ProductFeaturesField from "./ProductFeaturesField";
 import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
 import { imageSizeGuide } from "@/lib/imageSizeGuide";
 
@@ -144,7 +145,7 @@ const EditProduct = () => {
           withCredentials: true,
         });
 
-        setFetchedData({ ...data.product, safetyBadges: Array.isArray(data.product.safetyBadges) ? data.product.safetyBadges : [], featurePoints: Array.isArray(data.product.featurePoints) ? data.product.featurePoints : emptyFeaturePoints(), technicalOverview: { ...emptyTechnicalOverview(), ...(data.product.technicalOverview || {}) } });
+        setFetchedData({ ...data.product, safetyBadges: Array.isArray(data.product.safetyBadges) ? data.product.safetyBadges : [], features: Array.isArray(data.product.features) ? data.product.features : [], featurePoints: Array.isArray(data.product.featurePoints) ? data.product.featurePoints : emptyFeaturePoints(), technicalOverview: { ...emptyTechnicalOverview(), ...(data.product.technicalOverview || {}) } });
         setDuplicateFetchData({ ...data.product });
       } catch (error) {
         console.error("Failed fetching product details:", error);
@@ -458,6 +459,10 @@ const EditProduct = () => {
             <ProductFeaturePointsFields
               value={fetchedData.featurePoints}
               onChange={(featurePoints) => setFetchedData((current) => ({ ...current, featurePoints }))}
+            />
+            <ProductFeaturesField
+              value={fetchedData.features}
+              onChange={(features) => setFetchedData((current) => ({ ...current, features }))}
             />
             <ProductStorefrontOptionsFields
               attributes={fetchedData.attributes}

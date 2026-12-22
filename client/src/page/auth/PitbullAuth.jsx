@@ -9,6 +9,7 @@ import { GOOGLE_ID } from '../../Common/configurations';
 import { loginUser, signUpUser, googleLoginOrSignUp } from '../../redux/actions/userActions';
 import { updateError } from '../../redux/reducers/userSlice';
 import './pitbull-auth.css';
+import AdminSignIn from './AdminSignIn';
 
 const readRememberedEmail = () => { try { return localStorage.getItem('pitbull_remembered_email') || ''; } catch { return ''; } };
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || GOOGLE_ID;
@@ -110,6 +111,6 @@ function AuthContent({ signup = false, admin = false, googleUnavailable = false 
 
 export default function PitbullAuth({ signup = false, admin = false }) {
   const [googleUnavailable, setGoogleUnavailable] = useState(false);
-  if (admin) return <AuthContent key="admin" admin />;
+  if (admin) return <AdminSignIn />;
   return <GoogleOAuthProvider clientId={googleClientId} onScriptLoadError={() => setGoogleUnavailable(true)}><AuthContent key={signup ? 'signup' : 'signin'} signup={signup} googleUnavailable={googleUnavailable} /></GoogleOAuthProvider>;
 }

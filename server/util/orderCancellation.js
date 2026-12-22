@@ -1,4 +1,5 @@
 const Order = require("../model/orderModel");
+const { isBaseCurrency } = require("./baseCurrency");
 const Payment = require("../model/paymentModel");
 const Coupon = require("../model/couponModel");
 const User = require("../model/userModel");
@@ -58,7 +59,7 @@ async function cancelOrderInSession({ filter, fromStatuses, reason, description 
   let refunded = 0;
   let manualRefundRequired = false;
   if (paid) {
-    const walletRefundPossible = Boolean(order.user) && (!order.currency || order.currency === "AED");
+    const walletRefundPossible = Boolean(order.user) && isBaseCurrency(order.currency);
     if (walletRefundPossible) {
       const claimed = await Payment.updateOne(
         { _id: paid._id, status: "success" }, { $set: { status: "refunded" } }, { session }

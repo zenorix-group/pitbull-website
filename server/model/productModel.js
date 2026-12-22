@@ -115,6 +115,8 @@ const productsSchema = new Schema(
     safetyBadges: { type: [String], default: [] },
     application: { type: [String], default: [] },
     industries: { type: [String], default: [] },
+    // One line per feature, shown in the product page's "All safety & construction features" panel.
+    features: { type: [String], default: [] },
     featurePoints: [{
       title: { type: String, trim: true, maxlength: 40 },
       value: { type: String, trim: true, maxlength: 160 },

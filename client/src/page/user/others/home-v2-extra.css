@@ -1,0 +1,40 @@
+/* Additions to the PITBULL home design: live data states and admin picture banners. */
+.pbd.pbd-page{min-height:100vh}
+.pbd .pbd-count-btn{position:relative}
+.pbd .pbd-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--lime);color:#080b04;font:700 10px/18px var(--body);text-align:center}
+.pbd .pbd-note{color:var(--muted);text-align:center;padding:28px 0}
+.pbd .model-image{display:block}
+.pbd .ph-promotion-banner{width:min(var(--max),calc(100% - var(--gutter)*2));margin:0 auto var(--section)}
+.pbd .ph-promotion-banner img{border-radius:20px}
+.pbd .footer-legal button{background:none;border:0;color:inherit;font:inherit;padding:0}
+.pbd .footer-legal button:hover{color:var(--lime)}
+/* The site-wide .active helper (grey pill) must not apply inside the design. */
+.pbd .active{background:transparent;border-radius:0}
+
+/* Type spec for supporting text: Inter 400. Sub-headings 16px / 26.4px; small text 14px / 22.4px.
+   Main headings and card titles keep Space Grotesk. */
+.pbd.pbd-page .hero-copy p,.pbd.pbd-page .section-head p,.pbd.pbd-page .tech-final-head p,.pbd.pbd-page .cinema-content p,.pbd.pbd-page .finder-left p,.pbd.pbd-page .brand-card>p,.pbd.pbd-page .finder-result-copy p{font-family:Inter,"PITBULL Inter Local",Arial,sans-serif;font-size:16px;font-style:normal;font-weight:400;line-height:26.4px}
+.pbd.pbd-page .cat-info p,.pbd.pbd-page .info-tile p,.pbd.pbd-page .tech-feature-grid p,.pbd.pbd-page .model-description,.pbd.pbd-page .support-card p,.pbd.pbd-page .faq-grid details p,.pbd.pbd-page .tech-final-foot p,.pbd.pbd-page .finder-note,.pbd.pbd-page .footer-intro p{font-family:Inter,"PITBULL Inter Local",Arial,sans-serif;font-size:14px;font-style:normal;font-weight:400;line-height:22.4px}
+
+/* Footer links need their own colour: the global ".footer a" rule in product.css sets them dark grey. */
+.pbd .footer-v8 li a{color:rgba(255,255,255,.72)}
+.pbd .footer-v8 li a:hover{color:var(--lime)}
+
+.pbd .header .dropdown a[aria-current=page]{color:var(--lime)}
+.pbd .header .navdetails>summary.active{color:var(--lime)}
+/* Collection search dialog: centred on the page (the site's CSS reset removes the browser's automatic centring) */
+.pbd .search-dialog{margin:auto;inset:0;max-height:calc(100dvh - 32px);width:min(650px,calc(100% - 32px));padding:32px;display:block}
+.pbd .search-dialog:not([open]){display:none}
+.pbd .search-dialog .search-top h2{font-family:var(--head);font-size:clamp(26px,3vw,34px);letter-spacing:-.03em}
+.pbd .search-dialog input{min-height:64px;font-size:18px;border-radius:12px;padding:0 20px}
+.pbd .search-dialog input:focus{outline:2px solid var(--lime);outline-offset:0;border-color:var(--lime)}
+.pbd .search-dialog .search-results{margin:16px 0 14px;gap:6px}
+.pbd .search-dialog .search-results a{min-height:56px;padding:0 16px;font-size:16px}
+.pbd .search-dialog .search-results a .icon{width:18px;height:18px}
+.pbd .search-dialog .textlink{display:flex;margin-top:4px;font-size:16px}
+.pbd .search-dialog .search-all{margin:22px 0 14px;width:fit-content}
+/* Admin strike-through ("was") price beside the selling price */
+.pbd .was{margin-left:8px;font-size:.58em;font-weight:500;color:var(--muted,#8b928a);text-decoration:line-through}
+/* Safety Shoes menu: invisible bridge so the pointer can travel from the label to the panel */
+.pbd .navdetails[open]>summary{position:relative}
+.pbd .header .dropdown::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}

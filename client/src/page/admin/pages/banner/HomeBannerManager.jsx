@@ -14,6 +14,8 @@ const HomeBannerManager = () => {
   });
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState({});
+  // Titles being typed; saved with the Save title button.
+  const [titles, setTitles] = useState({});
 
   // Fetch current banners
   useEffect(() => {
@@ -33,6 +35,7 @@ const HomeBannerManager = () => {
           if (b.image) return { ...b, images: [b.image] };
           return { ...b, images: [] };
         };
+        setTitles({ banner1: hb.banner1?.title || '', banner2: hb.banner2?.title || '', banner3: hb.banner3?.title || '' });
         setBanners(prev => ({
           banner1: normalize(hb.banner1) || prev.banner1,
           banner2: normalize(hb.banner2) || prev.banner2,
@@ -95,11 +98,17 @@ const HomeBannerManager = () => {
     }
   };
 
-  const handleFileChange = (bannerNumber, files) => {
+  // A new picture replaces the current one: the homepage shows a single image per banner.
+  const handleFileChange = async (bannerNumber, files) => {
     if (files && files.length > 0) {
-      updateBanner(bannerNumber, {}, files);
+      if (banners[bannerNumber]?.images?.length) {
+        try { await axios.delete(`${URL}/admin/home-banners/${bannerNumber}`, config); } catch { toast.error('Could not replace the current image'); return; }
+      }
+      updateBanner(bannerNumber, {}, [files[0]]);
     }
   };
+
+  const saveTitle = (bannerNumber) => updateBanner(bannerNumber, { title: (titles[bannerNumber] || '').trim() });
 
   const handleDeleteBannerImage = async (bannerNumber, img) => {
     try {
@@ -125,7 +134,7 @@ const HomeBannerManager = () => {
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-bold text-gray-700">Home Banner Management</h2>
         <div className="text-sm text-gray-500">
-          Each banner appears in a different location on the home page
+          Each banner appears in a different place on the home page
         </div>
       </div>
 
@@ -167,13 +176,12 @@ const HomeBannerManager = () => {
             {/* File Upload */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Upload Image(s)
+                {banner.images?.length ? 'Replace image' : 'Upload image'}
               </label>
               <p className="mb-2 text-xs text-gray-500">{imageSizeGuide.homeBanner}</p>
               <input
                 type="file"
                 accept="image/*"
-                multiple
                 onChange={(e) => handleFileChange(bannerKey, e.target.files)}
                 className="w-full text-sm border border-gray-300 rounded-md p-2"
                 disabled={uploading[bannerKey]}
@@ -183,13 +191,28 @@ const HomeBannerManager = () => {
               )}
             </div>
 
+            {/* Title */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor={`banner-title-${bannerKey}`}>Banner title</label>
+              <p className="mb-2 text-xs text-gray-500">Press Enter for a new line. Leave empty to keep the default title.</p>
+              <textarea
+                id={`banner-title-${bannerKey}`}
+                rows={2}
+                maxLength={80}
+                value={titles[bannerKey] || ''}
+                onChange={(e) => setTitles(prev => ({ ...prev, [bannerKey]: e.target.value }))}
+                className="w-full text-sm border border-gray-300 rounded-md p-2"
+              />
+              <button type="button" onClick={() => saveTitle(bannerKey)} disabled={uploading[bannerKey] || (titles[bannerKey] || '').trim() === (banner.title || '')} className="mt-2 w-full bg-blue-600 text-white py-2 px-4 rounded-md text-sm hover:bg-blue-700 disabled:opacity-50">Save title</button>
+            </div>
+
             {/* Delete Button (clear all images) */}
             {banner.images && banner.images.length > 0 && (
               <button
                 onClick={() => deleteBanner(bannerKey)}
                 className="w-full bg-black text-white py-2 px-4 rounded-md text-sm hover:bg-gray-900"
               >
-                Clear Banner Images
+                Remove image (use the default)
               </button>
             )}
           </div>
@@ -200,8 +223,8 @@ const HomeBannerManager = () => {
       <div className="mt-6 p-4 bg-blue-50 rounded-md">
         <h4 className="font-semibold text-blue-800 mb-2">Instructions:</h4>
         <ul className="text-sm text-blue-700 space-y-1">
-          <li>Upload at least one image to publish a banner in its homepage slot.</li>
-          <li>Shoppers can scroll through multiple images in the same slot.</li>
+          <li>Each banner has a default picture and title. Upload an image or save a title to replace them.</li>
+          <li>One image per banner: uploading a new one replaces the old one.</li>
           <li>{imageSizeGuide.homeBanner}</li>
         </ul>
       </div>

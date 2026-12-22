@@ -17,7 +17,7 @@ import { trackAddToWishlist } from '@/lib/analytics';
 // The homepage "Products" section: any four products, no category filter.
 const homeProductsQuery = { limit: 4 };
 
-function useStorefrontFeed(path, key, params) {
+export function useStorefrontFeed(path, key, params) {
   const [feed, setFeed] = useState(null);
   useEffect(() => {
     if (!params) return undefined; // No query yet: nothing to fetch.
@@ -72,7 +72,7 @@ export function HomeProducts({ buttonLabel, productIds }) {
 
 // The admin's categories, fetched once and shared by every homepage category section.
 let categoriesRequest = null;
-function loadCategories() {
+export function loadCategories() {
   categoriesRequest ??= axios.get(`${URL}/public/catalog`, { params: { limit: 1 }, timeout: 6000 })
     .then(({ data }) => (Array.isArray(data.categories) ? data.categories : []))
     .catch(error => { categoriesRequest = null; throw error; });
@@ -109,7 +109,7 @@ export function useHomeCategories() {
       link: category ? categoryPath(category) : '/collections',
     };
   });
-  return { slots, rangeProductIds: state?.picks.rangeProductIds };
+  return { slots, featuredProductIds: state?.picks.featuredProductIds };
 }
 
 /**

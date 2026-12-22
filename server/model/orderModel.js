@@ -145,7 +145,7 @@ const OrderSchema = new Schema(
     },
     currency: {
       type: String,
-      default: "AED",
+      default: "EUR",
     },
     marketCountry: {
       type: String,

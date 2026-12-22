@@ -1,12 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import Splash from "./components/Splash";
 import "./index.css";
 import "./product.css";
 import "./components/nav-typography.css";
 import "./components/buttons.css";
 import "./components/radius.css";
-import "./components/dirham.css";
 import "./components/titles.css";
 // import { GoogleOAuthProvider } from "@react-oauth/google";
 
@@ -21,6 +21,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <Provider store={store}>
       {/* <GoogleOAuthProvider clientId={`${GOOGLE_ID}`}> */}
         <App />
+        <Splash />
       {/* </GoogleOAuthProvider> */}
     </Provider>
   </React.StrictMode>

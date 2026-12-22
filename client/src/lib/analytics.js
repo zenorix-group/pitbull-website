@@ -1,7 +1,7 @@
 const env = import.meta.env || {};
 const gaId = /^G-[A-Z0-9]{4,20}$/.test(env.VITE_GA4_MEASUREMENT_ID || "") ? env.VITE_GA4_MEASUREMENT_ID : "";
 const pixelId = /^\d{8,22}$/.test(env.VITE_META_PIXEL_ID || "") ? env.VITE_META_PIXEL_ID : "";
-const CURRENCY = "AED";
+const CURRENCY = "EUR";
 const consentKey = "pitbull_analytics_choice";
 const purchaseKey = "pitbull_analytics_purchases";
 const purchases = new Set();

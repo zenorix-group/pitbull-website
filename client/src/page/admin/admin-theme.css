@@ -848,3 +848,19 @@
 .pitbull-admin-content select.order-status-select.bg-blue-600 { background-color: #2563eb !important; }
 .pitbull-admin-content select.order-status-select.bg-green-700 { background-color: #15803d !important; }
 .pitbull-admin-content select.order-status-select option { background: #fff; color: #111; }
+
+/* Orders list: the hovered row turns white (dark text) in the dark theme. */
+.pitbull-admin-content tbody tr.order-row {
+  transition: background-color .15s ease;
+}
+:root:not([data-admin-theme="light"]) .pitbull-admin-content tbody tr.order-row:hover {
+  background: #fff !important;
+}
+:root:not([data-admin-theme="light"]) .pitbull-admin-content tbody tr.order-row:hover td,
+:root:not([data-admin-theme="light"]) .pitbull-admin-content tbody tr.order-row:hover td :where(div, p, span, strong, b, small):not([class*="bg-"]) {
+  color: #10140b !important;
+}
+:root[data-admin-theme="light"] .pitbull-admin-content tbody tr.order-row:hover {
+  background: #fff !important;
+  box-shadow: inset 0 0 0 9999px rgba(163, 255, 18, 0.08);
+}

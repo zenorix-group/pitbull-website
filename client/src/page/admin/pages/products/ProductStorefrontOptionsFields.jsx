@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { normaliseHex, presetHex } from "../../../../lib/colours";
+import { COLOUR_PRESETS, normaliseHex, presetHex } from "../../../../lib/colours";
+
+// One swatch per distinct colour (gray/grey share a hex), named the way customers see it.
+const PALETTE = Object.entries(COLOUR_PRESETS)
+  .filter(([name]) => name !== "gray")
+  .map(([name, hex]) => ({ name: name[0].toUpperCase() + name.slice(1), hex }));
 
 export const SAFETY_BADGE_OPTIONS = ["S3", "S1P", "WRU", "SRC", "HRO", "ESD", "CI", "HI"];
 
@@ -79,6 +84,13 @@ const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safety
     if (commit) commitColours(rows);
   };
 
+  const togglePaletteColour = (name, hex) => {
+    const existing = colourRows.findIndex((row) => row.name.trim().toLowerCase() === name.toLowerCase());
+    const rows = existing >= 0 ? colourRows.filter((_, i) => i !== existing) : [...colourRows.filter((row) => row.name.trim()), { name, hex }];
+    setColourRows(rows);
+    commitColours(rows);
+  };
+
   const removeColour = (index) => {
     const rows = colourRows.filter((_, i) => i !== index);
     setColourRows(rows);
@@ -88,55 +100,67 @@ const ProductStorefrontOptionsFields = ({ attributes, onAttributesChange, safety
   return (
   <div className="admin-div">
     <div className="flex flex-wrap items-center gap-2">
-      <h3 className="font-bold">Storefront product options</h3>
+      <h3 className="font-bold">Colours, sizes & markings</h3>
       <span className="rounded-full bg-[#e4f5d7] px-2 py-0.5 text-xs font-semibold text-[#285e18]">Dynamic</span>
     </div>
     <p className="mb-4 mt-2 text-sm text-[#495347]">
-      These values power the colour, size, and safety-badge controls in the product hero. Pick a swatch colour for each colour; enter sizes separated by commas.
+      Choose colours from the palette, list the sizes, and tick the safety markings shown on the product page.
     </p>
     <div className="mb-4">
-      <span className="admin-label">Colour options</span>
-      <div className="grid gap-2">
-        {colourRows.map((row, index) => (
-          <div key={index} className="flex flex-wrap items-center gap-2" data-testid="colour-row">
-            <input
-              type="color"
-              aria-label={`Swatch colour for ${row.name || "new colour"}`}
-              className="h-9 w-12 cursor-pointer rounded border border-[#d9ded7] bg-transparent p-0.5"
-              value={normaliseHex(row.hex) || "#5d655c"}
-              onChange={(event) => changeColour(index, { hex: event.target.value })}
-            />
-            <input
-              className="admin-input"
-              style={{ flex: "1 1 160px" }}
-              aria-label="Colour name"
-              placeholder="Colour name, e.g. Graphite"
-              value={row.name}
-              onChange={(event) => changeColour(index, { name: event.target.value }, false)}
-              onBlur={(event) => {
-                const name = event.target.value;
-                // A known name fills in its usual colour while no colour has been picked.
-                changeColour(index, !row.hex && presetHex(name) ? { hex: presetHex(name) } : {});
-              }}
-              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
-            />
-            <input
-              className="admin-input"
-              style={{ width: 110 }}
-              aria-label="Hex code"
-              placeholder="#1a2b3c"
-              value={row.hex}
-              maxLength={7}
-              onChange={(event) => setColourRows((current) => current.map((item, i) => (i === index ? { ...item, hex: event.target.value } : item)))}
-              onBlur={(event) => changeColour(index, { hex: normaliseHex(event.target.value) })}
-            />
-            <button type="button" className="rounded-md border border-[#d9ded7] px-3 py-2 text-sm font-semibold" onClick={() => removeColour(index)} aria-label={`Remove ${row.name || "colour"}`}>Remove</button>
-          </div>
-        ))}
-        <div>
-          <button type="button" className="rounded-md border border-[#72c43b] bg-[#e4f5d7] px-3 py-2 text-sm font-semibold text-[#285e18]" onClick={() => setColourRows((current) => [...current, { name: "", hex: "" }])}>+ Add colour</button>
-        </div>
+      <span className="admin-label">Colours</span>
+      <p className="mb-2 text-xs text-[#495347]">Tap a colour to add or remove it. These appear as round swatches on the product page.</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Colour palette">
+        {PALETTE.map(({ name, hex }) => {
+          const selected = colourRows.some((row) => row.name.trim().toLowerCase() === name.toLowerCase());
+          return (
+            <button
+              key={name}
+              type="button"
+              title={name}
+              aria-label={name}
+              aria-pressed={selected}
+              onClick={() => togglePaletteColour(name, hex)}
+              className={"h-10 w-10 rounded-full border transition " + (selected ? "ring-2 ring-[#72c43b] ring-offset-2 ring-offset-white border-[#1d2a17]" : "border-[#c9d0c6] hover:scale-105")}
+              style={{ background: hex, borderRadius: "50%" }}
+              data-testid="palette-swatch"
+            >
+              {selected && <span className="text-xs font-bold" style={{ color: hex === "#f5f5f5" || hex === "#b8bcc0" || hex === "#d8c8a0" || hex === "#9cff00" || hex === "#eab308" ? "#111" : "#fff" }}>✓</span>}
+            </button>
+          );
+        })}
       </div>
+      {colourRows.length > 0 && (
+        <div className="mt-3 grid gap-2">
+          <span className="text-xs font-semibold text-[#495347]">Selected colours</span>
+          {colourRows.map((row, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2" data-testid="colour-row">
+              <span className="inline-block h-8 w-8 shrink-0 rounded-full border border-[#c9d0c6]" style={{ background: normaliseHex(row.hex) || "#5d655c" }} />
+              <input
+                className="admin-input"
+                style={{ flex: "1 1 160px" }}
+                aria-label="Colour name"
+                placeholder="Colour name, e.g. Graphite"
+                value={row.name}
+                onChange={(event) => changeColour(index, { name: event.target.value }, false)}
+                onBlur={(event) => {
+                  const name = event.target.value;
+                  changeColour(index, !row.hex && presetHex(name) ? { hex: presetHex(name) } : {});
+                }}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
+              />
+              <input
+                type="color"
+                aria-label={`Swatch colour for ${row.name || "new colour"}`}
+                className="h-9 w-12 cursor-pointer rounded border border-[#d9ded7] bg-transparent p-0.5"
+                value={normaliseHex(row.hex) || "#5d655c"}
+                onChange={(event) => changeColour(index, { hex: event.target.value })}
+              />
+              <button type="button" className="rounded-md border border-[#d9ded7] px-3 py-2 text-sm font-semibold" onClick={() => removeColour(index)} aria-label={`Remove ${row.name || "colour"}`}>Remove</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" className="mt-3 rounded-md border border-[#72c43b] bg-[#e4f5d7] px-3 py-2 text-sm font-semibold text-[#285e18]" onClick={() => setColourRows((current) => [...current, { name: "", hex: "#5d655c" }])}>+ Custom colour</button>
     </div>
     <div className="grid gap-4 md:grid-cols-2">
       {[["size", "Size options", "38, 39, 40, 41, 42"]].map(([kind, label, placeholder]) => (

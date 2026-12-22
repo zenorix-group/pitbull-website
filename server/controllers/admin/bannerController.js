@@ -157,9 +157,9 @@ const getHomeBanners = async (req, res) => {
     if (!banner) {
       banner = await Banner.create({
         homeBanners: {
-          banner1: { images: [], title: 'Banner 1', subtitle: 'Description for banner 1', isActive: true },
-          banner2: { images: [], title: 'Banner 2', subtitle: 'Description for banner 2', isActive: false },
-          banner3: { images: [], title: 'Banner 3', subtitle: 'Description for banner 3', isActive: false }
+          banner1: { images: [], title: '', subtitle: '', isActive: true },
+          banner2: { images: [], title: '', subtitle: '', isActive: false },
+          banner3: { images: [], title: '', subtitle: '', isActive: false }
         }
       });
     }

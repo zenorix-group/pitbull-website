@@ -14,7 +14,7 @@ const parseFeaturePoints = (value) => {
   if (typeof value === "undefined" || value === null || value === "") return [];
   const parsed = Array.isArray(value) ? value : JSON.parse(value);
   if (!Array.isArray(parsed)) return [];
-  return parsed.slice(0, 3).map((point) => ({
+  return parsed.slice(0, 4).map((point) => ({
     title: String(point?.title || "").trim().slice(0, 40),
     value: String(point?.value || "").trim().slice(0, 160),
   })).filter((point) => point.title || point.value);
@@ -234,6 +234,7 @@ const addProduct = async (req, res) => {
     try {
       formData.application = parseStringArray(formData.application);
       formData.industries = parseStringArray(formData.industries);
+      formData.features = parseStringArray(formData.features).slice(0, 40).map((item) => item.slice(0, 160));
     } catch (e) {
       return res.status(400).json({ error: "Invalid product classification format." });
     }
@@ -385,7 +386,7 @@ const updateProduct = async (req, res) => {
       }
     }
 
-    for (const field of ["application", "industries"]) {
+    for (const field of ["application", "industries", "features"]) {
       if (typeof formData[field] !== "undefined") {
         try {
           formData[field] = parseStringArray(formData[field]);

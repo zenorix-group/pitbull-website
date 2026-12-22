@@ -117,7 +117,7 @@ const FirstOrderPromo = () => {
 
         {/* Promo Description */}
         <p className="text-gray-500 text-sm mb-4 leading-relaxed font-sans">
-          Unlock a special welcome gift of <span className="font-extrabold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{coupon.type === "percentage" ? `${coupon.value}%` : `⃃ ${coupon.value}`} OFF</span> on your order subtotal.
+          Unlock a special welcome gift of <span className="font-extrabold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">{coupon.type === "percentage" ? `${coupon.value}%` : `€ ${coupon.value}`} OFF</span> on your order subtotal.
         </p>
 
         {/* Coupon code wrapper */}

@@ -42,7 +42,7 @@ function whatsappLink(order) {
     `Hello ${order.address?.firstName || ""}, your PITBULL order is ${orderStatusLabel(order.status).toLowerCase()}.`,
     `Order ID: ${code}`,
     ...items,
-    `Total: ${order.currency || "AED"} ${order.totalPrice}`,
+    `Total: ${order.currency || "EUR"} ${order.totalPrice}`,
     order.deliveryDate && order.status !== "delivered" && `Estimated delivery: ${date.format(new Date(order.deliveryDate), "DD MMM YYYY")}`,
     `Track your order: ${window.location.origin}/track-order/${code}`,
   ].filter(Boolean).join("\n");

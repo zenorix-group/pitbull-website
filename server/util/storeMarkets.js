@@ -1,11 +1,12 @@
 const Setting = require("../model/settingModel");
+const { BASE_CURRENCY, LEGACY_BASE_CURRENCY } = require("./baseCurrency");
 const { getShippingCharge } = require("../utils/shippingCharges");
 
 const MARKET_SETTING = "store_markets";
 const currencies = ["INR", "AED", "EUR", "GBP", "USD"];
 const regions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
 const defaultMarket = {
-  country: "AE", currency: "AED", exchangeRate: 1,
+  country: "AE", currency: BASE_CURRENCY, exchangeRate: 1,
   shippingMethod: "flat", shippingPrice: 0, freeShippingAt: null,
   taxRate: 0, taxMode: "exclusive", taxOnShipping: false, postalRequired: false,
 };
@@ -40,8 +41,8 @@ function validateMarkets(markets) {
     if (seen.has(country)) throw new CheckoutError(`Only one market per country is allowed (${country}).`);
     seen.add(country);
     const { currency, exchangeRate, shippingMethod, shippingPrice, freeShippingAt, taxRate, taxMode, taxOnShipping, postalRequired } = market;
-    if (!currencies.includes(currency) || !validNumber(exchangeRate, 0.000001, 1000) || (currency === "AED" && exchangeRate !== 1)) {
-      throw new CheckoutError(`Choose a supported currency and valid AED exchange rate for ${country}.`);
+    if (!currencies.includes(currency) || !validNumber(exchangeRate, 0.000001, 1000) || (currency === BASE_CURRENCY && exchangeRate !== 1)) {
+      throw new CheckoutError(`Choose a supported currency and valid exchange rate from EUR for ${country}.`);
     }
     if (!["flat", "india-postcode", "shiprocket"].includes(shippingMethod) ||
       (shippingMethod !== "flat" && (country !== "IN" || currency !== "INR" || postalRequired !== true))) {
@@ -66,7 +67,11 @@ function validateMarkets(markets) {
 
 async function readMarkets() {
   const setting = await Setting.findOne({ key: MARKET_SETTING }).lean();
-  return setting ? validateMarkets(setting.value) : [{ ...defaultMarket }];
+  // Markets saved while AED was the base currency: an AED market at rate 1 is now the base (EUR) market.
+  const normalise = (market) => (market && market.currency === LEGACY_BASE_CURRENCY && market.exchangeRate === 1
+    ? { ...market, currency: BASE_CURRENCY }
+    : market && market.currency === BASE_CURRENCY ? { ...market, exchangeRate: 1 } : market);
+  return setting ? validateMarkets(Array.isArray(setting.value) ? setting.value.map(normalise) : setting.value) : [{ ...defaultMarket }];
 }
 
 function cleanPostalCode(value, market) {

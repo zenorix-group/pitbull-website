@@ -43,7 +43,9 @@ test("every template column is saved", async (t) => {
   const set = saved[0].$set;
   assert.strictEqual(set.moreImageURL.length, 2);
   assert.strictEqual(set["technicalOverview.sizeRange"], "EU 38-46");
-  assert.strictEqual(set.featurePoints.length, 3);
+  assert.strictEqual(set.featurePoints.length, 4);
+  assert.deepStrictEqual(set.features, ["Composite toe cap", "Anti-static sole", "Metal-free build"]);
+  assert.deepStrictEqual(set.attributes.filter((a) => a.name === "Colour").map((a) => a.hex), ["#111111", "#2b3340"]);
   assert.strictEqual(set.faqs.length, 5);
   assert.strictEqual(set.attributes.length, 7);
   assert.deepStrictEqual(set.safetyBadges, ["S3", "SRC"]);
@@ -55,7 +57,7 @@ test("every template column is saved", async (t) => {
 test("blank optional cells leave an existing product alone", async (t) => {
   const { saved } = await roundTrip(t, required, { _id: "x", attributes: [] });
   const set = saved[0].$set;
-  for (const key of ["status", "faqs", "featurePoints", "attributes", "moreImageURL", "safetyBadges"]) {
+  for (const key of ["status", "faqs", "featurePoints", "features", "attributes", "moreImageURL", "safetyBadges"]) {
     assert.ok(!(key in set), key);
   }
 });

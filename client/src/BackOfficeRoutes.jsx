@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import Preloader from "./components/Preloader";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Provider, useSelector } from "react-redux";
 import { createAppStore } from "./redux/store";
@@ -12,7 +13,7 @@ import Announcement from "./page/admin/pages/content/Announcement";
 import Payments from "./page/admin/pages/payments/Payments";
 import CreatePayment from "./page/admin/pages/payments/CreatePayment";
 import Settings from "./page/admin/pages/Settings";
-import HomeContent from "./page/admin/pages/HomeContent";
+import HomepageManager from "./page/admin/pages/HomepageManager";
 import Markets from "./page/admin/pages/Markets";
 import RewardSettings from "./page/admin/pages/RewardSettings";
 import CartRecoverySettings from "./page/admin/pages/CartRecoverySettings";
@@ -68,7 +69,7 @@ function AdminPages() {
   return (
     <Routes>
       <Route path="/" element={<AdminDash />}>
-        <Route index element={<Suspense fallback={<p role="status" className="p-6">Loading dashboard…</p>}><AdminHome /></Suspense>} />
+        <Route index element={<Suspense fallback={<Preloader compact label="Loading dashboard" />}><AdminHome /></Suspense>} />
         <Route path="products" element={<Products />} />
         <Route path="products/add" element={<AddProducts />} />
         <Route path="products/edit/:id" element={<EditProduct />} />
@@ -110,7 +111,7 @@ function AdminPages() {
         <Route path="settings/markets" element={<Markets />} />
         <Route path="settings/rewards" element={<RewardSettings />} />
         <Route path="settings/cart-recovery" element={<CartRecoverySettings />} />
-        <Route path="homepage" element={<HomeContent />} />
+        <Route path="homepage" element={<HomepageManager />} />
         <Route path="help" element={<Help />} />
         {/* <Route path="*" element={<Error404 />} /> */}
       </Route>

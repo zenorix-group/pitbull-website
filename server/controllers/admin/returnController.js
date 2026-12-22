@@ -1,4 +1,5 @@
 const Order = require("../../model/orderModel");
+const { isBaseCurrency } = require("../../util/baseCurrency");
 const mongoose = require("mongoose");
 const Payment = require("../../model/paymentModel");
 const transactionResult = require("../../util/transactionResult");
@@ -134,7 +135,7 @@ const updateReturnOrderStatus = async (req, res) => {
         return res.status(400).json({ error: "A refund can only be issued when marking the order as returned." });
       }
       const target = await Order.findById(id).select("currency user");
-      if (target && (!target.user || (target.currency && target.currency !== "AED"))) {
+      if (target && (!target.user || !isBaseCurrency(target.currency))) {
         return res.status(409).json({ error: "Reconcile this refund with the original payment provider. A store wallet credit is unavailable." });
       }
     }

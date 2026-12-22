@@ -15,7 +15,6 @@ import SearchBar from "../../../../components/SearchBar";
 import { URL } from "@common/api";
 import { getImageUrl } from "../../../../Common/functions";
 import Pagination from "../../../../components/Pagination";
-import HomeCategoryPicker from "../../Components/HomeCategoryPicker";
 import { confirmDialog } from "../../Components/ConfirmDialog";
 
 const TotalProductsCard = ({ total }) => {
@@ -207,7 +206,6 @@ const Categories = () => {
             totalNumber={totalAvailableCategories}
           />
         </div>
-        {user?.role === "superAdmin" && <HomeCategoryPicker />}
       </div>
     </>
   );

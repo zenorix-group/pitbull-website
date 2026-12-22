@@ -453,7 +453,7 @@ const updateOrderStatus = async (req, res) => {
         await sendOrderConfirmedMail(to, {
           customerName: `${order.address?.firstName || ""} ${order.address?.lastName || ""}`.trim(),
           orderCode: code,
-          total: `${order.currency || "AED"} ${order.totalPrice}`,
+          total: `${order.currency || "EUR"} ${order.totalPrice}`,
           trackingLink: site && `${site}/track-order/${encodeURIComponent(code)}`,
         }).then(() => { confirmationEmail = "sent"; })
           .catch((err) => console.error("Failed to send confirmation email", err.message));

@@ -450,7 +450,7 @@ const sendOrderShippedMail = async (email, data = {}, attachments = []) => {
   const subject = `${brandName} — Your order has been dispatched`;
   // Build a small items table if provided
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>EUR ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -512,7 +512,7 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
   const brandName = process.env.BRAND_NAME || 'PITBULL';
   const subject = `${brandName} — Your Order Has Been Delivered`;
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>EUR ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -565,12 +565,12 @@ const sendOrderDeliveredMail = async (email, data = {}, attachments = []) => {
  * data: { customerName, orderNumber, productName, totalPrice }
  */
 const sendOrderPlacedMail = async (email, data = {}, attachments = []) => {
-  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '', currency = 'AED' } = data;
+  const { customerName = 'Customer', orderNumber = '', productName = '', totalPrice = '', currency = 'EUR' } = data;
   const brandName = process.env.BRAND_NAME || 'PITBULL';
   const supportEmail = process.env.SUPPORT_EMAIL || 'support@example.com';
   const subject = `${brandName} — Order Confirmed`;
   const itemsRowsHtml = (data.products || [])
-    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>AED ${escapeHtml(String(p.price || ''))}</td></tr>`)
+    .map((p) => `<tr><td>${escapeHtml(p.name || '')}</td><td>${escapeHtml(String(p.quantity || ''))}</td><td>EUR ${escapeHtml(String(p.price || ''))}</td></tr>`)
     .join("");
 
   const mailResponse = await mailSender(
@@ -631,7 +631,7 @@ const sendAdminOrderNotification = async (adminEmail, data = {}) => {
     customerName = 'Customer',
     orderNumber = '',
     totalPrice = '',
-    currency = 'AED',
+    currency = 'EUR',
     products = [],
     address = ''
   } = data;

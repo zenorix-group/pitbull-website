@@ -145,7 +145,7 @@ const AdminHome = () => {
                         {itemCount > 0 && ` · ${product?.name || 'Product'}${itemCount > 1 ? ` + ${itemCount - 1} more` : ''}`}
                       </p>
                     </div>
-                    <p className="font-semibold text-sm text-gray-900 whitespace-nowrap">{showTotal ? `⃃ ${Number(totalRaw).toLocaleString()}` : "—"}</p>
+                    <p className="font-semibold text-sm text-gray-900 whitespace-nowrap">{showTotal ? `€ ${Number(totalRaw).toLocaleString()}` : "—"}</p>
                   </div>
                 );
               })}

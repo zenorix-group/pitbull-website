@@ -33,7 +33,7 @@ const orders = {
   "price-asc": { price: 1, _id: 1 },
   "price-desc": { price: -1, _id: 1 },
 };
-const fields = "name category description price imageURL status stockQuantity rating offer sku application industries safetyBadges";
+const fields = "name category description price imageURL status stockQuantity rating offer markup sku application industries safetyBadges";
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const idPattern = /^[a-f\d]{24}$/i;
@@ -60,7 +60,7 @@ function selectedValues(value, options) {
 
 function pickedIds(query) {
   if (typeof query.ids !== "string") return [];
-  return [...new Set(query.ids.split(","))].filter(id => idPattern.test(id)).slice(0, 12);
+  return [...new Set(query.ids.split(","))].filter(id => idPattern.test(id)).slice(0, 16);
 }
 
 function catalogFilter(query, categories) {
@@ -169,7 +169,15 @@ async function getCatalog(req, res) {
       ...product,
       category: { _id: product.category, name: byId.get(String(product.category)) },
     }));
-    const selectableCategories = categories.filter(category => category.isActive !== false).map(({ _id, name, description, imgURL }) => ({ _id, name, description, imgURL }));
+    // How many products each collection holds (shown on the shop page's collection tiles).
+    let counts = new Map();
+    try {
+      const rowsByCategory = await Product.aggregate([{ $match: catalogFilter({}, categories) }, { $group: { _id: "$category", models: { $sum: 1 } } }]).option({ maxTimeMS: 7000 });
+      counts = new Map(rowsByCategory.map(row => [String(row._id), row.models]));
+    } catch { /* the tiles simply omit the count */ }
+    const selectableCategories = categories.filter(category => category.isActive !== false).map(({ _id, name, description, imgURL }) => ({
+      _id, name, description, imgURL, ...(counts.size && { models: counts.get(String(_id)) || 0 }),
+    }));
     return res.json({ products, total, page, pages, categories: selectableCategories });
   } catch (error) {
     console.error("Catalog request failed:", error.code || error.name);

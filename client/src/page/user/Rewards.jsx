@@ -7,7 +7,7 @@ import "./profile-page.css";
 const config = { withCredentials: true, timeout: 12000 };
 const endpoint = `${URL}/user/rewards`;
 const labels = { purchase: "Order reward", referral: "Referral reward", redemption: "Voucher redemption" };
-const rupees = amount => new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(amount).replace('AED','⃃');
+const rupees = amount => new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(amount).replace('EUR','€');
 
 export default function Rewards() {
   const [account, setAccount] = useState(null);

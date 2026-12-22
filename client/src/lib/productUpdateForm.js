@@ -1,6 +1,6 @@
 // Builds the PATCH body for a product edit: changed values only, with every
 // list and object sent once as JSON, which is how the server reads them.
-const JSON_FIELDS = ["attributes", "application", "industries"];
+const JSON_FIELDS = ["attributes", "application", "industries", "features"];
 // Handled separately below, or owned by the server.
 const SKIPPED = [
   "faqs", "technicalOverview", "safetyBadges", "featurePoints", "moreImageURL", "offer",

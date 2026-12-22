@@ -1,3 +1,5 @@
+import Preloader from "./components/Preloader";
+import { useForcedOwnChrome } from "./lib/ownChrome";
 import React, { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link, useMatch, useLocation, useNavigationType } from "react-router-dom";
 import { StorefrontHead } from "@/components/StorefrontHead";
@@ -61,20 +63,30 @@ function StorefrontOnly({ children }) {
 // Storefront pages always get the storefront navbar and footer, whoever is
 // signed in. The back office keeps its own chrome: StorefrontOnly already
 // leaves these out on /admin/* and /manager/*.
+function useOwnChrome() {
+  const homeMatch = useMatch("/");
+  const storefrontMatch = useMatch("/storefront");
+  const aboutMatch = useMatch("/about-us");
+  const shopMatch = useMatch("/collections/*");
+  const productMatch = useMatch("/product/*");
+  const contactMatch = useMatch("/contact-us");
+  const trackMatch = useMatch("/track-order/*");
+  const supportMatch = ["/admin/login", "/faqs", "/search", "/return-policy", "/cart", "/wishlist", "/checkout", "/order-confirmation"].map((path) => useMatch(path)).some(Boolean);
+  const forcedOwn = useForcedOwnChrome();
+  return Boolean(forcedOwn || homeMatch || storefrontMatch || aboutMatch || shopMatch || productMatch || contactMatch || trackMatch || supportMatch);
+}
+
 function InnerNavFooter({ user }) {
-  return <Navbar usercheck={Boolean(user)} />;
+  // The home and About Us pages draw their own header and footer (PITBULL design).
+  return useOwnChrome() ? null : <Navbar usercheck={Boolean(user)} />;
 }
 
 function InnerFooter() {
-  return <Footer />;
+  return useOwnChrome() ? null : <Footer />;
 }
 
-const NotFound = () => (
-  <main className="pd-page pd-state">
-    <h1>Page not found</h1>
-    <Link to="/collections">Browse the shop</Link>
-  </main>
-);
+const Search = lazy(() => import("./page/user/others/Search"));
+const NotFound = lazy(() => import("./page/user/others/NotFound"));
 
 // A new page opens at the top; back/forward and #anchors keep the browser's own behaviour.
 function ScrollToTop() {
@@ -120,7 +132,7 @@ function App() {
         </StorefrontOnly>
 
         <RouteTransition>
-        <Suspense fallback={<main role="status" className="min-h-48 p-8 text-center">Loading page…</main>}>
+        <Suspense fallback={<Preloader />}>
         <Routes>
             <Route
               path="/"
@@ -153,6 +165,7 @@ function App() {
           <Route path="/contact-us" element={<Contact />} />
           <Route path="/return-policy" element={<ReturnPolicy />} />
           <Route path="/faqs" element={<StoreFaqs />} />
+          <Route path="/search" element={<Search />} />
           {import.meta.env.DEV && <Route path="/collection" element={<Collectionsold />} />}
           <Route path="/collections/:categorySlug?" element={<Collections />} />
           {/* <Route path="/productnew" element={<SingleProduct2 />} /> */}

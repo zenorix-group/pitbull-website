@@ -1,119 +1,141 @@
-import React, { useMemo, useState } from "react";
-import { ArrowRight, Check, FileUp, Mail, MapPin, Phone, Search, Send } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
+import React, { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { commonRequest } from "@/Common/api";
-import { mainShowroom, mapSearch, showroomPhone, showroomPhoneUrl, storeEmail, whatsappNumber, whatsappUrl } from "@/lib/storeContact";
-import "./contact.css";
+import { mapSearch, showroomPhone, showroomPhoneUrl, storeEmail, whatsappNumber, whatsappUrl } from "@/lib/storeContact";
+import PbdHeader from "@/components/pbd/PbdHeader";
+import PbdFooter, { PbdFloating } from "@/components/pbd/PbdFooter";
+import Icon from "@/components/pbd/PbdIcon";
+import "./home-v2.css";
+import "./home-v2-extra.css";
+import "./about-v2.css";
+import "./contact-v2.css";
 
-const contactCards = [
-  [Mail, "General enquiries", storeEmail, `mailto:${storeEmail}`],
-  [FaWhatsapp, "WhatsApp", whatsappNumber, whatsappUrl],
-  [MapPin, "Main showroom", mainShowroom, mapSearch(mainShowroom)],
-  [Phone, "Main showroom telephone", showroomPhone, showroomPhoneUrl],
+// Layout, classes and copy follow the design reference pages/contact-us.html.
+const channels = [
+  ["message", "General enquiries", storeEmail, `mailto:${storeEmail}`],
+  ["headset", "Main showroom", showroomPhone, showroomPhoneUrl],
+  ["whatsapp", "WhatsApp", whatsappNumber, whatsappUrl],
+];
+
+const support = [
+  ["package-track", "Track your order", "Check your delivery status.", "/track-order"],
+  ["return", "Returns & refunds", "Review the return request process.", "/return-policy"],
+  ["building", "Corporate & bulk enquiries", "Request a quotation for your business.", "/contact-us?enquiry=bulk#contact-form-section"],
+  ["message", "Frequently asked questions", "Find answers to common questions.", "/faqs"],
 ];
 
 const showrooms = [
-  ["Maliha / Main showroom", "Maliha Road, Industrial Area 18, Sharjah", "+971 6 533 5697", "+971 56 548 4991", "sales.maliha@pitbullsafety.com"],
-  ["Al Quoz showroom", "Warehouse 30, First Al Khail Street, Al Quoz Industrial Area 3, Dubai", "+971 4 395 4478", "+971 56 511 9505", "sales.alquoz@pitbullsafety.com"],
-  ["Deira showroom", "Al Burj Street, Naif Area, Deira, Dubai", "+971 4 221 2525", "+971 50 171 3510", "sales.deira@pitbullsafety.com"],
-  ["King Faisal showroom", "King Faisal Road, Sharjah", "+971 6 521 5043", "+971 56 548 4991", "sales.kingfaisal@pitbullsafety.com"],
-  ["Rolla showroom", "Al Zahra’a Street, Al Gharb Al Ghuwair, Rolla, Sharjah", "+971 6 546 3716", "+971 52 216 8492", "sales.rolla@pitbullsafety.com"],
-  ["Ajman showroom", "Ajman Industrial Area 2, Ajman, UAE", "+971 6 569 9622", "+971 50 911 3909", "sales.ajman@pitbullsafety.com"],
+  ["Maliha / Main Showroom", "Maliha Road, Industrial Area 18, Sharjah, UAE", "+971 6 533 5697"],
+  ["Al Quoz Showroom", "Warehouse 30, First Al Khail Street, Al Quoz Industrial Area 3, Dubai, UAE", "+971 4 395 4478"],
+  ["Deira Showroom", "Al Burj Street, Naif, Deira, Dubai, UAE", "+971 4 221 2525"],
+  ["King Faisal Showroom", "King Faisal Road, next to Kamat Restaurant, Sharjah, UAE", "+971 6 521 5043"],
+  ["Rolla Showroom", "Al Zahra’a Street, Al Gharb Al Ghuwair, Rolla, Sharjah, UAE", "+971 6 546 3716"],
+  ["Ajman Showroom", "Ajman Industrial Area 2, Ajman, UAE", "+971 6 569 9622"],
 ];
 
-function Field({ label, children, wide = false }) {
-  return <label className={`pc-field${wide ? " pc-field-wide" : ""}`}><span>{label}</span>{children}</label>;
-}
+const enquiryTypes = ["Product guidance", "Bulk order", "Distributor enquiry", "Showroom visit"];
 
 export default function Contact() {
-  const [query, setQuery] = useState("");
+  const [params] = useSearchParams();
+  const product = (params.get("product") || "").slice(0, 120);
+  const sku = (params.get("sku") || "").slice(0, 100);
+  const bulk = params.get("enquiry") === "bulk";
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const filteredShowrooms = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return showrooms;
-    return showrooms.filter((row) => row.join(" ").toLowerCase().includes(term));
-  }, [query]);
+  const [feedback, setFeedback] = useState(null);
 
   async function submit(event) {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
-    setSubmitted(false);
-
+    setFeedback(null);
     const form = event.currentTarget;
     try {
       const result = await commonRequest("POST", "/public/enquiries", new FormData(form));
       if (result?.ok && result?.enquiryId) {
         form.reset();
-        setSubmitted(true);
+        setFeedback({ ok: true, title: "Enquiry sent.", text: "Thanks — your enquiry has been sent to the PITBULL team." });
         toast.success("Thanks — your enquiry has been sent to the PITBULL team.");
       } else {
         const message = result?.response?.data?.error || result?.error || result?.message || "We could not send your enquiry. Please try again.";
-        toast.error(message);
+        setFeedback({ ok: false, title: "Enquiry not sent.", text: message });
       }
     } catch (error) {
-      toast.error(error?.response?.data?.error || "We could not send your enquiry. Please try again.");
+      setFeedback({ ok: false, title: "Enquiry not sent.", text: error?.response?.data?.error || "We could not send your enquiry. Please try again." });
     } finally {
       setSubmitting(false);
     }
   }
 
-  return <main className="pc-page">
-    <section className="pc-intro">
-      <span className="pc-eyebrow">Get in touch</span>
-      <h1>Let’s talk safety.</h1>
-      <p>Need help choosing a product, planning a bulk order, locating a showroom or discussing a distributor requirement? Tell us what you need and our team will connect you with the right support.</p>
-      <div className="pc-actions">
-        <a className="pc-primary" href="#enquiry">Send an enquiry <ArrowRight size={18}/></a>
-        <a className="pc-primary" href={whatsappUrl} target="_blank" rel="noreferrer"><FaWhatsapp size={18}/> WhatsApp us</a>
-      </div>
-    </section>
+  return <div className="pbd pbd-page">
+    <PbdHeader />
+    <main className="contact-v2" id="main">
+      <div className="wrap">
+        <nav className="contact-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Contact Us</span></nav>
+        <header className="contact-heading">
+          <div className="eyebrow">CONTACT PITBULL</div>
+          <h1>Let’s talk safety<span>.</span></h1>
+          <p>Need product guidance, help with an order or advice for your business? Connect with the right team.</p>
+        </header>
 
-    <section className="pc-section pc-contact-points">
-      <h2>One contact point. The right support.</h2>
-      <div className="pc-point-grid">{contactCards.map(([Icon, title, value, href]) => <a className="pc-point" href={href} key={title} target={href.startsWith("https://") ? "_blank" : undefined} rel={href.startsWith("https://") ? "noreferrer" : undefined}><Icon size={21}/><span>{title}</span><strong>{value}</strong></a>)}</div>
-    </section>
-
-    <section className="pc-section pc-enquiry" id="enquiry">
-      <div className="pc-enquiry-copy"><h2>Tell us what you need.</h2><p>Use one enquiry form for product guidance, business orders, and distributor requests.</p></div>
-      <form className="pc-form" onSubmit={submit}>
-        <div className="pc-form-grid">
-          <Field label="Full name *"><input required name="name" maxLength={120} autoComplete="name" /></Field>
-          <Field label="Company"><input name="company" maxLength={160} autoComplete="organization" /></Field>
-          <Field label="Country / market *"><input required name="country" maxLength={100} autoComplete="country-name" /></Field>
-          <Field label="Email address *"><input required type="email" name="email" maxLength={254} autoComplete="email" /></Field>
-          <Field label="Phone / WhatsApp *"><input required name="phone" maxLength={40} autoComplete="tel" /></Field>
-          <Field label="Enquiry type *"><select required name="type" defaultValue=""><option value="" disabled>Select an option</option><option>Product guidance</option><option>Bulk order</option><option>Distributor enquiry</option><option>Showroom visit</option></select></Field>
-          <Field label="Product model / SKU (if known)" wide><input name="sku" maxLength={100} /></Field>
-          <Field label="Quantity / requirement" wide><input name="quantity" maxLength={160} /></Field>
-          <Field label="Message *" wide><textarea required name="message" rows="4" maxLength={5000} /></Field>
-          <Field label="Optional file (PDF, image, or spreadsheet; max 10 MB)" wide><div className="pc-file"><FileUp size={19}/><span>Attach a requirement sheet or product list</span><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" /></div></Field>
+        <div className="contact-channels" aria-label="Direct contact options">
+          {channels.map(([icon, label, value, href]) => <a className="contact-channel" href={href} key={label} {...(href.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            <span className="contact-channel-icon"><Icon name={icon} /></span>
+            <div><span className="contact-label">{label}</span><strong>{value}</strong></div>
+            <Icon name="arrow" className="channel-arrow" />
+          </a>)}
         </div>
-        <button className="pc-submit" type="submit" disabled={submitting}>{submitted ? <>Enquiry sent <Check size={16}/></> : submitting ? "Sending…" : <>Submit enquiry <Send size={15}/></>}</button>
-      </form>
-    </section>
 
-    <section className="pc-section pc-showrooms" id="showrooms">
-      <h2>Visit PITBULL in the UAE.</h2>
-      <p className="pc-section-lead">Choose a showroom to open its address in Google Maps.</p>
-      <div className="pc-showroom-grid">{showrooms.map(([name, address, tel, mobile, email], index) => <article className="pc-showroom" key={name}>
-        <b>{String(index + 1).padStart(2, "0")}</b><h3>{name}</h3><p><MapPin size={15}/>{address}</p><p><Phone size={15}/>Tel: {tel}</p><p><Phone size={15}/>Mobile: {mobile}</p><p><Mail size={15}/>{email}</p><a href={mapSearch(address)} target="_blank" rel="noreferrer" className="pc-map-link">Open in Google Maps <ArrowRight size={14}/></a>
-      </article>)}</div>
-    </section>
+        <section className="contact-form-layout" id="contact-form-section" aria-labelledby="contact-title">
+          <div className="contact-panel">
+            <h2 id="contact-title">Send us a message<span>.</span></h2>
+            <p className="contact-intro">Fields marked * are required.</p>
+            <form id="contact-form" className="contact-form" onSubmit={submit}>
+              <div className="contact-fields">
+                <label htmlFor="contact-name">Full name <span className="required-mark">*</span><input id="contact-name" name="name" type="text" autoComplete="name" maxLength={120} required /></label>
+                <label htmlFor="contact-email">Email address <span className="required-mark">*</span><input id="contact-email" name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+                <label htmlFor="contact-phone">Phone / WhatsApp <span className="required-mark">*</span><input id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} required /></label>
+                <label htmlFor="contact-country">Country / market <span className="required-mark">*</span><input id="contact-country" name="country" type="text" autoComplete="country-name" maxLength={100} required /></label>
+                <label htmlFor="contact-type">Enquiry type <span className="required-mark">*</span>
+                  <select id="contact-type" name="type" required defaultValue={bulk ? "Bulk order" : ""} key={bulk ? "bulk" : "plain"}>
+                    <option value="" disabled>Select enquiry type</option>
+                    {enquiryTypes.map((type) => <option key={type}>{type}</option>)}
+                  </select>
+                </label>
+                <label htmlFor="contact-company">Company<input id="contact-company" name="company" type="text" autoComplete="organization" maxLength={160} /></label>
+              </div>
+              <label htmlFor="contact-message">Message <span className="required-mark">*</span><textarea id="contact-message" name="message" rows={5} required maxLength={3000} placeholder="Tell us how we can help." defaultValue={product ? `I’d like to ask about ${product}${sku ? ` (${sku})` : ""}.` : ""} key={product} /></label>
+              {(product || sku) && <div className="contact-context" aria-live="polite">Enquiring about <strong>{product || sku}</strong>{sku && product ? ` · SKU ${sku}` : ""}</div>}
+              <input type="hidden" name="sku" value={sku} />
+              <p className="contact-privacy">We use your enquiry details to review and respond to your request. Read our <Link to="/return-policy">Privacy Policy</Link>.</p>
+              <div className="contact-submit"><button className="btn primary" type="submit" disabled={submitting}>{submitting ? "Sending…" : "Send enquiry"} <Icon name="arrow" action /></button></div>
+              {feedback && <div className={`contact-feedback${feedback.ok ? "" : " error"}`} role="status" aria-live="polite">
+                <Icon name={feedback.ok ? "check" : "message"} /><div><strong>{feedback.title}</strong><p>{feedback.text}</p></div>
+              </div>}
+            </form>
+          </div>
+          <aside className="contact-support" aria-labelledby="support-title">
+            <h2 id="support-title">Find the right support.</h2>
+            <div className="support-links">
+              {support.map(([icon, title, text, to]) => <Link className="support-link" to={to} key={title}>
+                <Icon name={icon} className="support-icon" /><div><h3>{title}</h3><p>{text}</p></div><Icon name="arrow" className="support-arrow" />
+              </Link>)}
+            </div>
+          </aside>
+        </section>
 
-    <section className="pc-section pc-locator">
-      <div className="pc-locator-copy">
-        <h2>Find a showroom.</h2><p>Search by city or area, then open the selected location in Google Maps.</p>
-        <label className="pc-search"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by city or area" /></label>
-        <div className="pc-location-list">{filteredShowrooms.map(([name, address]) => <a key={name} href={mapSearch(address)} target="_blank" rel="noreferrer"><strong>{name}</strong><span>{address}</span><em>Open directions in Google Maps</em></a>)}{!filteredShowrooms.length && <p>No matching showrooms.</p>}</div>
+        <section className="contact-showrooms" id="showrooms" aria-labelledby="showrooms-title">
+          <div className="showroom-heading"><div><h2 id="showrooms-title">Visit PITBULL in the UAE<span>.</span></h2><p>Find your nearest showroom and open directions in Google Maps.</p></div><span className="showroom-count">{showrooms.length} showrooms</span></div>
+          <div className="showroom-grid">{showrooms.map(([name, address, tel]) => <article className="showroom-card" key={name}>
+            <h3>{name}</h3>
+            <address>{address}</address>
+            <a className="showroom-phone" href={`tel:+${tel.replace(/\D/g, "")}`}><Icon name="headset" />{tel}</a>
+            <a className="showroom-map" href={mapSearch(`PITBULL Safety Products ${address}`)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name} in Google Maps`}>Open in Google Maps<Icon name="arrow" /></a>
+          </article>)}</div>
+        </section>
       </div>
-      <div className="pc-map"><MapPin size={28}/><strong>PITBULL UAE showrooms</strong><a href={mapSearch("PITBULL Safety showrooms, UAE")} target="_blank" rel="noreferrer">View locations in Google Maps <ArrowRight size={14}/></a></div>
-    </section>
-
-    <section className="pc-section pc-bulk"><img src="/images/contact/border.png" alt="Industrial safety supply facility"/><div><h2>Planning a larger requirement?</h2><p>For company procurement, project requirements, recurring supply or distributor opportunities, send your product list, expected quantity, destination market and required timeline.</p><ul>{["Bulk company orders", "Contractor and project supply", "Distributor / reseller enquiries", "Product and specification guidance", "International requirements"].map(item => <li key={item}><Check size={14}/>{item}</li>)}</ul><div className="pc-actions"><a className="pc-primary" href="#enquiry">Request bulk quote</a><a className="pc-outline" href="#enquiry">Distributor enquiry</a></div></div></section>
-    <section className="pc-response"><h2>Connect with the right market team.</h2><p>Include your market and quantity so your request can be routed to the appropriate team.</p><div><h3>We’ll get back to you.</h3><p>Your submitted enquiry is stored securely for the PITBULL team to review and assign.</p></div></section>
-  </main>;
+    </main>
+    <PbdFooter />
+    <PbdFloating />
+  </div>;
 }

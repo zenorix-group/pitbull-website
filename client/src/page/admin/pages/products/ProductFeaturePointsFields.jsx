@@ -1,9 +1,9 @@
 import React from "react";
 
-export const emptyFeaturePoints = () => Array.from({ length: 3 }, () => ({ title: "", value: "" }));
+export const emptyFeaturePoints = () => Array.from({ length: 4 }, () => ({ title: "", value: "" }));
 
 export default function ProductFeaturePointsFields({ value, onChange }) {
-  const points = [...(Array.isArray(value) ? value : []), ...emptyFeaturePoints()].slice(0, 3);
+  const points = [...(Array.isArray(value) ? value : []), ...emptyFeaturePoints()].slice(0, 4);
 
   const updatePoint = (index, field, nextValue) => {
     const next = points.map((point, pointIndex) => (
@@ -15,11 +15,11 @@ export default function ProductFeaturePointsFields({ value, onChange }) {
   return (
     <div className="admin-div">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-bold">Product feature points</h3>
-        <span className="rounded-full bg-[#e4f5d7] px-2 py-0.5 text-xs font-semibold text-[#285e18]">3 points</span>
+        <h3 className="font-bold">Key highlights</h3>
+        <span className="rounded-full bg-[#e4f5d7] px-2 py-0.5 text-xs font-semibold text-[#285e18]">Top strip</span>
       </div>
       <p className="mb-4 mt-2 text-sm text-[#495347]">
-        These three points appear in the Product overview section. Use short labels and clear product benefits.
+        Up to four short highlights shown in the strip under the product photo, e.g. “Toe cap — 200 J composite”.
       </p>
       <div className="grid gap-4">
         {points.map((point, index) => (
@@ -29,7 +29,7 @@ export default function ProductFeaturePointsFields({ value, onChange }) {
               <input
                 className="admin-input"
                 value={point?.title || ""}
-                placeholder={index === 0 ? "Protection" : index === 1 ? "Comfort" : "Durability"}
+                placeholder={index === 0 ? "Protection" : index === 1 ? "Midsole" : index === 2 ? "Antistatic" : "Weight"}
                 maxLength={40}
                 onChange={(event) => updatePoint(index, "title", event.target.value)}
               />

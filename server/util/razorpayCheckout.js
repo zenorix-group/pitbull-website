@@ -1,4 +1,5 @@
 const crypto = require("node:crypto");
+const { BASE_CURRENCY, isBaseCurrency } = require("./baseCurrency");
 const Razorpay = require("razorpay");
 const mongoose = require("mongoose");
 const PendingOrder = require("../model/pendingOrderModel");
@@ -414,14 +415,14 @@ async function payWithWallet(input, user, productId) {
   const saved = await Address.findOne({ _id: input.address, user: user._id }).lean();
   if (!saved) throw new CheckoutError("Choose an address from your account.", 404);
   if (!["united arab emirates", "uae", "ae"].includes(String(saved.country || "").trim().toLowerCase())) {
-    throw new CheckoutError("The AED wallet is available for delivery in the UAE. Use Razorpay for other orders.");
+    throw new CheckoutError("The store wallet is available for delivery in the UAE. Use Razorpay for other orders.");
   }
   const quote = await quoteCheckout({
     country: "AE", postalCode: saved.pinCode, mode: productId ? "buy-now" : "cart",
     items: productId ? [{ productId, quantity: Number(input.quantity), attributes: input.attributes }] : undefined,
     couponCodes: productId && input.couponCode ? [input.couponCode] : [],
   }, user);
-  if (quote.currency !== "AED") throw new CheckoutError("This market uses a different currency. Select Razorpay.");
+  if (!isBaseCurrency(quote.currency)) throw new CheckoutError("This market uses a different currency. Select Razorpay.");
   const address = deliveryAddress({ ...saved, email: saved.email || user.email, phoneNumber: saved.phoneNumber || user.phoneNumber }, quote);
   const amount = roundMoney(quote.total / 100);
   const order = await transactionResult(async session => {
@@ -443,7 +444,7 @@ async function payWithWallet(input, user, productId) {
     } } }, { session });
     await Payment.create([{
       order: placed._id, user: user._id, payment_id: `wallet_${crypto.randomUUID()}`,
-      status: "success", paymentMode: "myWallet", amount, currency: "AED",
+      status: "success", paymentMode: "myWallet", amount, currency: BASE_CURRENCY,
     }], { session });
     await clearUnchangedCart(quote, user._id, session);
     return placed;

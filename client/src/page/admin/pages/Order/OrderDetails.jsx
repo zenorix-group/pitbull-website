@@ -298,29 +298,29 @@ const OrderDetails = () => {
               <div className="border-b border-gray-200 pb-2 mb-2">
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Sub Total</p>
-                  <p className="cart-total-li-second">{orderData.currency || "AED"} {orderData.subTotal}</p>
+                  <p className="cart-total-li-second">{orderData.currency || "EUR"} {orderData.subTotal}</p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Shipping</p>
                   <p className="cart-total-li-second">
-                    {orderData.shipping === 0 ? "Free" : `${orderData.currency || "AED"} ${orderData.shipping}`}
+                    {orderData.shipping === 0 ? "Free" : `${orderData.currency || "EUR"} ${orderData.shipping}`}
                   </p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">Discount</p>
                   <p className="cart-total-li-second">
-                    {orderData.currency || "AED"} {orderData.discount || 0}
+                    {orderData.currency || "EUR"} {orderData.discount || 0}
                   </p>
                 </div>
                 <div className="cart-total-li">
                   <p className="cart-total-li-first">{orderData.taxIncluded ? "Tax included" : "Tax"}</p>
-                  <p className="cart-total-li-second">{orderData.currency || "AED"} {orderData.tax || 0}</p>
+                  <p className="cart-total-li-second">{orderData.currency || "EUR"} {orderData.tax || 0}</p>
                 </div>
               </div>
               <div className="cart-total-li">
                 <p className="font-semibold text-gray-500">Total</p>
                 <p className="font-semibold">
-                  {orderData.currency || "AED"} {orderData.totalPrice}
+                  {orderData.currency || "EUR"} {orderData.totalPrice}
                 </p>
               </div>
             </div>

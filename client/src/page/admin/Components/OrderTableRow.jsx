@@ -13,7 +13,7 @@ const OrderTableRow = ({ item, index, toggleUpdateModal, classes, onChanged }) =
 
   return (
     <tr
-      className={`${classes} hover:bg-gray-100 transition-colors cursor-pointer ${!isRead ? "bg-blue-50/30" : ""
+      className={`${classes} order-row transition-colors cursor-pointer ${!isRead ? "bg-blue-50/30" : ""
         }`}
       onClick={() =>
         navigate(`/admin/order/${item.orderId || item._id}`)
@@ -63,7 +63,7 @@ const OrderTableRow = ({ item, index, toggleUpdateModal, classes, onChanged }) =
       <td className={`admin-table-row ${!isRead ? "font-bold text-gray-900" : "text-gray-700 font-normal"}`}>
         {item.subTotal !== undefined && item.discount !== undefined
           ? Math.max(0, (Number(item.subTotal) || 0) - (Number(item.discount) || 0) + (Number(item.shipping) || 0) + (Number(item.tax) || 0))
-          : item.totalPrice} {item.currency && item.currency !== "AED" ? item.currency : "⃃"}
+          : item.totalPrice} {item.currency && item.currency !== "EUR" ? item.currency : "€"}
       </td>
       <td className={`admin-table-row ${!isRead ? "font-bold text-gray-900" : "text-gray-700 font-normal"}`}>
         {onChanged ? <DeliveryDate order={item} onDone={onChanged} /> : date.format(new Date(item.deliveryDate), "MMM DD YYYY")}

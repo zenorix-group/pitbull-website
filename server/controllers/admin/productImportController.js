@@ -38,10 +38,19 @@ const mergeOptions = (attributes, groups) => groups.reduce((current, { name, ali
   const saved = current.filter(isOption);
   return [
     ...current.filter((attribute) => !isOption(attribute)),
-    ...values.map((value) => saved.find((attribute) => attribute.value === value)
-      || { name, value, quantity: 0, isHighlight: true, imageIndex: 1 }),
+    ...values.map(({ value, hex }) => {
+      const found = saved.find((attribute) => attribute.value === value);
+      if (found) return hex ? { ...found, hex } : found;
+      return { name, value, quantity: 0, isHighlight: true, imageIndex: 1, ...(hex && { hex }) };
+    }),
   ];
 }, attributes);
+
+// "Black #111111" is a colour with its swatch; a name alone keeps the swatch it already has.
+const parseColour = (entry) => {
+  const match = entry.match(/^(.*?)\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))$/i);
+  return match && match[1] ? { value: match[1].trim(), hex: match[2] } : { value: entry, hex: "" };
+};
 
 const downloadImportTemplate = async (_req, res) => {
   try {
@@ -143,7 +152,7 @@ const importProducts = async (req, res) => {
           description,
           category: category._id,
           imageURL,
-          price: toNumber(read(row, "price", "priceAED", "priceINR"), "Price"),
+          price: toNumber(read(row, "price", "priceEUR", "priceAED", "priceINR"), "Price"),
           stockQuantity: toNumber(read(row, "stockQuantity", "stock", "quantity"), "Stock quantity"),
         };
 
@@ -202,6 +211,8 @@ const importProducts = async (req, res) => {
           faqs.push({ question, answer });
         }
         if (faqs.length) payload.faqs = faqs;
+        const features = splitList(read(row, "All Features"), /[|\n]/).slice(0, 40).map((item) => item.slice(0, 160));
+        if (features.length) payload.features = features;
         for (const [field, header, allowed] of [
           ["safetyBadges", "Safety Badges", SAFETY_BADGES],
           ["application", "Application", APPLICATIONS],
@@ -217,8 +228,8 @@ const importProducts = async (req, res) => {
         }
 
         const optionGroups = [
-          { name: "Colour", aliases: ["colour", "color"], values: splitList(read(row, "Colour Options", "colours")) },
-          { name: "Size", aliases: ["size", "sizes"], values: splitList(read(row, "Size Options", "sizes")) },
+          { name: "Colour", aliases: ["colour", "color"], values: splitList(read(row, "Colour Options", "colours")).map(parseColour) },
+          { name: "Size", aliases: ["size", "sizes"], values: splitList(read(row, "Size Options", "sizes")).map((value) => ({ value, hex: "" })) },
         ].filter((group) => group.values.length);
         if (optionGroups.length) payload.attributes = mergeOptions(existing?.attributes || [], optionGroups);
 

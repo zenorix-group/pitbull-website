@@ -9,7 +9,7 @@ const INDUSTRIES = [
   "Industry", "Logistics", "Medical", "Mining", "Oil & Gas", "Tactical", "Uniform",
 ];
 const STATUSES = ["draft", "published", "out of stock", "low quantity", "unpublished"];
-const FEATURE_POINT_COUNT = 3;
+const FEATURE_POINT_COUNT = 4;
 const FAQ_COUNT = 5;
 
 const TECHNICAL_LABELS = {
@@ -20,7 +20,6 @@ const TECHNICAL_LABELS = {
   outsole: ["Outsole", "PU + nitrile sole"],
   referenceWeight: ["Reference Weight", "470 g"],
   sizeRange: ["Size Range", "EU 38-46"],
-  technicalImageURL: ["Technical Image URL", "https://example.com/technical.jpg"],
 };
 
 const column = (header, help, example, extra = {}) => ({ header, help, example, ...extra });
@@ -40,12 +39,13 @@ const COLUMNS = [
   column("Cost Price", "Your cost per unit.", "180"),
   column("Shipping Weight Grams", "Whole grams per unit, 1 to 100000.", "900"),
   column("Long Description", "Detailed description.", "Built for long shifts on site."),
-  ...PRODUCT_TECHNICAL_OVERVIEW_KEYS.map((key) => column(TECHNICAL_LABELS[key][0], "Shown in the technical overview.", TECHNICAL_LABELS[key][1])),
+  ...PRODUCT_TECHNICAL_OVERVIEW_KEYS.filter((key) => TECHNICAL_LABELS[key]).map((key) => column(TECHNICAL_LABELS[key][0], "Shown in the technical overview.", TECHNICAL_LABELS[key][1])),
   ...Array.from({ length: FEATURE_POINT_COUNT }, (_, index) => [
-    column(`Feature ${index + 1} Title`, "Short label, up to 40 characters.", ["Protection", "Comfort", "Durability"][index]),
+    column(`Feature ${index + 1} Title`, "Short label, up to 40 characters.", ["Protection", "Comfort", "Durability", "Slip resistance"][index]),
     column(`Feature ${index + 1} Detail`, "Benefit, up to 160 characters.", "Composite toe cap + penetration barrier"),
   ]).flat(),
-  column("Colour Options", "Separate with commas.", "Black, Navy / Graphite"),
+  column("All Features", "The product page's full features list. One feature per item, separated by | (replaces the current list, up to 40).", "Composite toe cap | Anti-static sole | Metal-free build"),
+  column("Colour Options", "Separate with commas. Add a swatch colour after the name as a hex code (optional).", "Black #111111, Navy / Graphite #2b3340"),
   column("Size Options", "Separate with commas.", "38, 39, 40, 41, 42", { text: true }),
   column("Safety Badges", `Separate with commas. Allowed: ${SAFETY_BADGES.join(", ")}.`, "S3, SRC"),
   column("Application", `Separate with commas. Allowed: ${APPLICATIONS.join(", ")}.`, "Medium, Heavy"),

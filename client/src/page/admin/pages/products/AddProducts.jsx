@@ -14,6 +14,7 @@ import CategoryForm, { canAddCategory } from "../categories/CategoryForm";
 import ProductStorefrontOptionsFields from "./ProductStorefrontOptionsFields";
 import ProductClassificationFields from "./ProductClassificationFields";
 import ProductTechnicalOverviewFields, { emptyTechnicalOverview } from "./ProductTechnicalOverviewFields";
+import ProductFeaturesField from "./ProductFeaturesField";
 import ProductFeaturePointsFields, { emptyFeaturePoints } from "./ProductFeaturePointsFields";
 import "./add-product.css";
 import { imageSizeGuide } from "@/lib/imageSizeGuide";
@@ -41,7 +42,7 @@ function FieldLabel({ htmlFor, required = false, children }) {
 const blankProduct = () => ({
   name: "", sku: "", shippingWeightGrams: "", description: "", longDescription: "",
   technicalOverview: emptyTechnicalOverview(), featurePoints: emptyFeaturePoints(),
-  safetyBadges: [], application: [], industries: [], stockQuantity: "", category: "",
+  safetyBadges: [], application: [], industries: [], features: [], stockQuantity: "", category: "",
   status: "Published", attributes: [], price: "", costPrice: "", markup: "",
   hsnCode: "", gstPercent: "", batchNo: "", expiryDate: "",
   faqs: [], faqQuestion: "", faqAnswer: "",
@@ -85,6 +86,7 @@ const AddProductForm = ({ draftKey, draft, onDiscard }) => {
   const [safetyBadges, setSafetyBadges] = useState(start.safetyBadges);
   const [application, setApplication] = useState(start.application);
   const [industries, setIndustries] = useState(start.industries);
+  const [features, setFeatures] = useState(start.features || []);
   const [stockQuantity, setStockQuantity] = useState(start.stockQuantity);
   const [category, setCategory] = useState(start.category);
   const [images, setImages] = useState(draft?.images || []);
@@ -108,7 +110,7 @@ const AddProductForm = ({ draftKey, draft, onDiscard }) => {
   // Keep the draft up to date, and write it once more when leaving the page.
   const fields = {
     name, sku, shippingWeightGrams, description, longDescription, technicalOverview, featurePoints,
-    safetyBadges, application, industries, stockQuantity, category, status, attributes, price,
+    safetyBadges, application, industries, features, stockQuantity, category, status, attributes, price,
     costPrice, markup, hsnCode, gstPercent, batchNo, expiryDate, faqs, faqQuestion, faqAnswer,
   };
   const changed = images.length > 0 || !!technicalImageFile
@@ -211,6 +213,7 @@ const AddProductForm = ({ draftKey, draft, onDiscard }) => {
     formData.append("safetyBadges", JSON.stringify(safetyBadges));
     formData.append("application", JSON.stringify(application));
     formData.append("industries", JSON.stringify(industries));
+    formData.append("features", JSON.stringify(features));
     formData.append("price", price);
     if (costPrice) {
       formData.append("costPrice", costPrice);
@@ -527,6 +530,7 @@ const AddProductForm = ({ draftKey, draft, onDiscard }) => {
               </div>
               <ProductTechnicalOverviewFields value={technicalOverview} onChange={setTechnicalOverview} imageFile={technicalImageFile} onImageChange={setTechnicalImageFile} />
               <ProductFeaturePointsFields value={featurePoints} onChange={setFeaturePoints} />
+              <ProductFeaturesField value={features} onChange={setFeatures} />
               <ProductStorefrontOptionsFields
                 attributes={attributes}
                 onAttributesChange={setAttributes}

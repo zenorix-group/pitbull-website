@@ -16,7 +16,7 @@ const REFERENCE_COLUMNS = [
 
 const attributeValues = (product, names) => (product.attributes || [])
   .filter((attribute) => names.includes(String(attribute?.name || "").trim().toLowerCase()))
-  .map((attribute) => attribute.value)
+  .map((attribute) => (attribute.hex ? `${attribute.value} ${attribute.hex}` : attribute.value))
   .join(", ");
 
 // A saved product as sheet cells, keyed by column header.
@@ -36,6 +36,7 @@ const productToRow = (product) => {
     "Cost Price": product.costPrice,
     "Shipping Weight Grams": product.shippingWeightGrams,
     "Long Description": product.longDescription,
+    "All Features": (product.features || []).join(" | "),
     "Colour Options": attributeValues(product, ["colour", "color"]),
     "Size Options": attributeValues(product, ["size", "sizes"]),
     "Safety Badges": (product.safetyBadges || []).join(", "),

@@ -4,7 +4,7 @@ const Product = require("../../model/productModel");
 const idPattern = /^[a-f0-9]{24}$/i;
 const available = { status: { $in: ["published", "low quantity"] }, stockQuantity: { $gt: 0 }, isActive: { $ne: false } };
 const visible = { status: { $in: ["published", "low quantity", "out of stock"] }, isActive: { $ne: false } };
-const fields = "name imageURL description price rating numberOfReviews stockQuantity currency category";
+const fields = "name imageURL description price rating numberOfReviews stockQuantity currency category safetyBadges";
 const priority = { numberOfReviews: -1, rating: -1, createdAt: -1, _id: 1 };
 
 async function getProductDiscovery(req, res) {

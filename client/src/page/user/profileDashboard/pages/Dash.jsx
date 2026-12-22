@@ -193,7 +193,7 @@ const Dash = () => {
                               return (
                                 <>
                                   <p className="font-semibold text-base text-gray-900">
-                                    {showTotal ? `⃃ ${Number(totalRaw).toLocaleString()}` : "—"}
+                                    {showTotal ? `€ ${Number(totalRaw).toLocaleString()}` : "—"}
                                   </p>
                                   <p className="text-xs text-gray-500">
                                     {order.products?.length || 0} item{order.products?.length !== 1 ? 's' : ''}
