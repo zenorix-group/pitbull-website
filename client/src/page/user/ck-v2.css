@@ -17,3 +17,8 @@
 .pbd .ck-summary .ck-coupon input{width:auto;flex:1 1 0}
 .pbd .ck-summary .ck-coupon>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .pbd .ck-summary .ck-coupon input{width:100%;min-width:0}
+/* Field errors: red message under the field and a red outline */
+.pbd .ck-error{display:block;color:#ff6b6b;font-size:13px;line-height:1.4;margin-top:6px;font-weight:600}
+.pbd .ck-form-error{margin:12px 0 0;padding:10px 12px;border:1px solid #ff6b6b66;border-radius:8px;background:#ff6b6b14}
+.pbd .ck-field.has-error input,.pbd .ck-field.has-error select{border-color:#ff6b6b!important;box-shadow:0 0 0 1px #ff6b6b66}
+.pbd .ck-check.has-error input{outline:2px solid #ff6b6b;outline-offset:2px}

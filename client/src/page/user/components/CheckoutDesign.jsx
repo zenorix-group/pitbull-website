@@ -44,6 +44,7 @@ export default function CheckoutDesign(props) {
   const navigate = useNavigate();
   const [fields, setFields] = useState({ firstName: '', lastName: '', address: '', address2: '', city: '', regionState: '', pinCode: '', country: '', phoneNumber: '', email: '' });
   const [coupon, setCoupon] = useState(''), [couponBusy, setCouponBusy] = useState(false);
+  const [touched, setTouched] = useState({}), [submitted, setSubmitted] = useState(false), [terms, setTerms] = useState(false);
   const [params] = useSearchParams();
   const location = useLocation();
   const selectedPreview = params.get('cart') === '1' ? location.state?.previewOrder || previewCartOrder(readPreviewCart() || [],readPreviewCartDiscount() || 0) : previewCheckoutOrder(params);
@@ -52,9 +53,28 @@ export default function CheckoutDesign(props) {
   const currency = preview ? 'EUR' : quote?.currency || 'EUR';
   const setField = (key, value) => { const next = { ...fields, [key]: value }; setFields(next); setGuestAddress({ ...next, address: [next.address, next.address2].filter(Boolean).join(', ') }); };
   const autocomplete = { firstName: 'given-name', lastName: 'family-name', address: 'address-line1', address2: 'address-line2', city: 'address-level2', regionState: 'address-level1', pinCode: 'postal-code', country: 'country-name', phoneNumber: 'tel', email: 'email' };
-  const field = (name, label, placeholder, type = 'text', optional = false, wide = false) => <label className={`ck-field${wide ? ' wide' : ''}`}>
+  // Every required field is checked here, so each problem is shown in red next to its field.
+  const postalNeeded = preview || Boolean(market?.postalRequired);
+  const errors = {};
+  const need = (name, message) => { if (!String(fields[name]).trim()) errors[name] = message; };
+  need('email', 'Enter your email address.');
+  if (!errors.email && !/^\S+@\S+\.\S+$/.test(fields.email.trim())) errors.email = 'Enter a valid email address, like name@example.com.';
+  need('phoneNumber', 'Enter your phone number.');
+  if (!errors.phoneNumber && fields.phoneNumber.replace(/\D/g, '').length < 6) errors.phoneNumber = 'Enter a valid phone number.';
+  need('firstName', 'Enter your first name.');
+  need('lastName', 'Enter your last name.');
+  need('address', 'Enter your street address.');
+  need('city', 'Enter your city.');
+  if (preview) need('country', 'Enter your country.'); else if (!fields.country) errors.country = 'Select your delivery country.';
+  if (postalNeeded) need('pinCode', 'Enter your postal code.');
+  if (preview) need('regionState', 'Enter your state or region.');
+  if (!terms) errors.terms = 'Please accept the terms and conditions to place your order.';
+  const shown = name => (submitted || touched[name]) && errors[name];
+  const touch = name => setTouched(current => ({ ...current, [name]: true }));
+  const field = (name, label, placeholder, type = 'text', optional = false, wide = false) => <label className={`ck-field${wide ? ' wide' : ''}${shown(name) ? ' has-error' : ''}`}>
     <span>{label}{optional ? <> <span className="optional">(optional)</span></> : ' *'}</span>
-    <input name={name} type={type} placeholder={placeholder} value={fields[name]} onChange={e => setField(name, e.target.value)} required={!optional} autoComplete={autocomplete[name]} maxLength={120} />
+    <input name={name} type={type} placeholder={placeholder} value={fields[name]} onChange={e => setField(name, e.target.value)} onBlur={() => touch(name)} autoComplete={autocomplete[name]} maxLength={120} aria-invalid={shown(name) ? 'true' : undefined} aria-describedby={shown(name) ? `err-${name}` : undefined} />
+    {shown(name) && <small className="ck-error" id={`err-${name}`} role="alert">{errors[name]}</small>}
   </label>;
   const apply = async () => {
     if (preview) return toast('Discounts are unavailable in the design preview.');
@@ -73,6 +93,13 @@ export default function CheckoutDesign(props) {
   const submit = e => {
     e.preventDefault();
     if (!items.length) return;
+    setSubmitted(true);
+    if (Object.keys(errors).length) {
+      toast.error('Please fix the highlighted fields.');
+      setTimeout(() => { const bad = document.querySelector('.ck-layout [aria-invalid="true"]'); bad?.scrollIntoView({ block: 'center', behavior: 'smooth' }); bad?.focus({ preventScroll: true }); }, 50);
+      return;
+    }
+    if (!preview && !quote) { toast.error(quoteError || 'Your order total is still being calculated. Please wait a moment and try again.'); return; }
     if (preview) {
       navigate(`/order-confirmation?${params.toString()}`, { state: { previewOrder: { ...sample, address: fields.address ? { ...fields, address: [fields.address, fields.address2].filter(Boolean).join(', ') } : sample.address, email: fields.email || sample.email } } });
     } else {
@@ -87,7 +114,7 @@ export default function CheckoutDesign(props) {
     {!loading && !items.length ? <div className="ck-empty">
       <h2>Your cart is empty.</h2><p>{error ? 'Your cart could not be loaded. Please try again.' : 'Add products before checking out.'}</p>
       <Link to="/collections" className="btn primary">Explore products <Icon name="arrow" /></Link>
-    </div> : <form className="ck-layout" noValidate={preview} onSubmit={submit}>
+    </div> : <form className="ck-layout" noValidate onSubmit={submit}>
       <div className="ck-fields">
         <section className="ck-section" aria-labelledby="ck-contact-title">
           <div className="ck-section-head"><span className="ck-num">01</span><h2 id="ck-contact-title">Contact details.</h2></div>
@@ -113,12 +140,13 @@ export default function CheckoutDesign(props) {
             {field('address2', 'Address line 2', 'Apartment, suite, unit, building, floor, etc.', 'text', true, true)}
             {field('city', 'City', 'City')}
             {field('pinCode', 'Postal code', 'Postal code', 'text', !preview && !market?.postalRequired)}
-            {preview ? field('country', 'Country / region', 'Country') : <label className="ck-field">
+            {preview ? field('country', 'Country / region', 'Country') : <label className={`ck-field${shown('country') ? ' has-error' : ''}`}>
               <span>Delivery country *</span>
-              <select name="country" value={fields.country} onChange={event => setField('country', event.target.value)} required disabled={!markets.length} autoComplete="country">
+              <select name="country" value={fields.country} onChange={event => setField('country', event.target.value)} onBlur={() => touch('country')} disabled={!markets.length} autoComplete="country" aria-invalid={shown('country') ? 'true' : undefined}>
                 <option value="">{markets.length ? 'Select a country' : 'Loading countries…'}</option>
                 {markets.map(item => <option key={item.country} value={item.country}>{item.name} · {item.currency}</option>)}
               </select>
+              {shown('country') && <small className="ck-error" role="alert">{errors.country}</small>}
             </label>}
             {field('regionState', 'State / region', 'State or region', 'text', !preview)}
           </div>
@@ -147,9 +175,11 @@ export default function CheckoutDesign(props) {
           {quoteError || (quoteLoading ? 'Calculating your order total…' : 'Enter your delivery country and postal code to see the total.')}
           {quoteError && <button type="button" className="ck-link" onClick={retryQuote}> Retry</button>}
         </p>}
-        <label className="ck-check"><input type="checkbox" required={!preview} /><span>I acknowledge the <Link to="/return-policy" target="_blank" rel="noopener">terms and conditions</Link> and <Link to="/return-policy" target="_blank" rel="noopener">shipping and returns</Link>. *</span></label>
+        <label className={`ck-check${submitted && errors.terms ? ' has-error' : ''}`}><input type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} aria-invalid={submitted && errors.terms ? 'true' : undefined} /><span>I acknowledge the <Link to="/return-policy" target="_blank" rel="noopener">terms and conditions</Link> and <Link to="/return-policy" target="_blank" rel="noopener">shipping and returns</Link>. *</span></label>
+        {submitted && errors.terms && <small className="ck-error" role="alert">{errors.terms}</small>}
         <p className="ck-note">No online payment — you pay when your order is delivered.</p>
-        <button className="btn primary" type="submit" disabled={orderPlacedLoading || !items.length || (!preview && (loading || !quote))}>{orderPlacedLoading ? 'Placing your order…' : 'Place order'} <Icon name="arrow" /></button>
+        {submitted && Object.keys(errors).length > 0 && <p className="ck-error ck-form-error" role="alert">Some required details are missing. Please check the fields marked in red.</p>}
+        <button className="btn primary" type="submit" disabled={orderPlacedLoading || !items.length || (!preview && loading)}>{orderPlacedLoading ? 'Placing your order…' : 'Place order'} <Icon name="arrow" /></button>
             <Link className="ck-help" to="/contact-us"><Icon name="headset" />Need assistance? Contact us.</Link>
       </aside>
     </form>}
