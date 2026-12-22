@@ -69,7 +69,7 @@ export default function CheckoutDesign(props) {
   if (postalNeeded) need('pinCode', 'Enter your postal code.');
   if (preview) need('regionState', 'Enter your state or region.');
   if (!terms) errors.terms = 'Please accept the terms and conditions to place your order.';
-  const shown = name => (submitted || touched[name]) && errors[name];
+  const shown = name => submitted && errors[name]; // Fields stay neutral until Place order is pressed; then only the ones still missing turn red.
   const touch = name => setTouched(current => ({ ...current, [name]: true }));
   const field = (name, label, placeholder, type = 'text', optional = false, wide = false) => <label className={`ck-field${wide ? ' wide' : ''}${shown(name) ? ' has-error' : ''}`}>
     <span>{label}{optional ? <> <span className="optional">(optional)</span></> : ' *'}</span>
