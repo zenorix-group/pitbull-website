@@ -111,7 +111,7 @@ function ProductPage({ id, slug }){
    return Array.isArray(items)&&items.some(item=>(item?.product?._id||item?.product)===id);
   }catch{return false;}
  });
- const wishlist=useSelector(state=>state.wishlist?.wishlist||[]);const user=useSelector(state=>state.user?.user);
+ const wishlist=useSelector(state=>state.wishlist?.wishlist||[]);const user=null; // Guest-only store: the cart is kept in this browser.
  const cartItems=useSelector(state=>state.cart?.cart||[]);
  const sizeRef=useRef(null),frameRef=useRef(null),lensRef=useRef(null),photoRef=useRef(null);
  const lensPinned=useRef(false);
@@ -132,6 +132,8 @@ function ProductPage({ id, slug }){
  },[product]);
  const sizeKey=Object.keys(groups).find(k=>/size|\beu\b/i.test(k));const colourKey=Object.keys(groups).find(k=>/colou?r/i.test(k));
  const sizeOptions=preview?product?.sizes||[]:(sizeKey?groups[sizeKey]:[]);
+ // Sizes the admin tracks stock for and that have none left cannot be chosen.
+ const soldOutSizes=new Set((product?.attributes||[]).filter(x=>/^sizes?$/i.test(String(x.name||"").trim())&&x.quantity!==null&&x.quantity!==undefined&&x.quantity!==""&&Number(x.quantity)<1).map(x=>String(x.value).trim()));
  const colourOptions=preview?product?.colours||[]:(colourKey?groups[colourKey].map(c=>[c,resolveColour(c,(product?.attributes||[]).find(a=>a.name===colourKey&&String(a.value).trim()===c&&a.hex)?.hex)]):[]);
  const selectedOptions={...attributes,...(sizeKey&&size?{[sizeKey]:size}:{}),...(colourKey&&colourOptions[colour]?{[colourKey]:colourOptions[colour][0]}:{})};
  const stock=preview?99:Number(product?.stockQuantity??0);
@@ -271,7 +273,7 @@ const closeOnBackdrop=ref=>event=>{if(event.target===ref.current)ref.current.clo
 
      {sizeOptions.length>0&&<div className="pdp-choice">
       <div className="pdp-labelrow"><strong>Select EU size</strong><button className="pdp-link" type="button" onClick={()=>sizeRef.current.showModal()}><Icon name="ruler"/> Size guide</button></div>
-      <div className="pdp-sizes">{sizeOptions.map(s=><button key={s} type="button" className="pdp-size" aria-pressed={size===s} onClick={()=>{setSize(s);setQuantity(1);setStatus(`EU ${s} selected`);}}>{s}</button>)}</div>
+      <div className="pdp-sizes">{sizeOptions.map(s=><button key={s} type="button" className="pdp-size" disabled={soldOutSizes.has(s)} title={soldOutSizes.has(s)?"Sold out":undefined} aria-pressed={size===s} onClick={()=>{setSize(s);setQuantity(1);setStatus(`EU ${s} selected`);}}>{s}</button>)}</div>
       <p className="pdp-variants-note">{stock<1&&!preview?'Out of stock.':size?`EU ${size} selected.`:'Select your size.'}</p>
      </div>}
 

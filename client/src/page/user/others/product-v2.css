@@ -62,3 +62,4 @@
 .pbd .pdp-state h1{font-size:clamp(30px,4vw,52px)}
 .pbd .pdp-state p{margin:14px auto 24px;color:var(--muted);max-width:50ch}
 @media(max-width:900px){.pbd .pdp-review-layout{grid-template-columns:1fr}}
+.pbd .pdp-size:disabled{opacity:.38;text-decoration:line-through;cursor:not-allowed}

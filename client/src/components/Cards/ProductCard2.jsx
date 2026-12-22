@@ -88,7 +88,7 @@ const ProductCard2 = ({ product }) => {
   };
 
   const addToCart = async () => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
 
     setCartLoading(true);
     setError(null);

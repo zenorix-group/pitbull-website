@@ -19,7 +19,7 @@ import './cart-v2.css';
 export default function PitbullCart() {
   const [params] = useSearchParams(); const preview = import.meta.env.DEV && params.get('preview') === '1';
   const dispatch = useDispatch(), navigate = useNavigate();
-  const { user } = useSelector(s => s.user);
+  const user = null; // Guest-only store: always the guest cart and the public checkout.
   const state = useSelector(s => s.cart);
   const previousPayment = usePendingGuestPayment(!preview && !user);
   const [samples, setSamples] = useState(() => readPreviewCart() ?? cartReferenceItems);

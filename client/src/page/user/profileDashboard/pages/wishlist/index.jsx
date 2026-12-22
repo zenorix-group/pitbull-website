@@ -45,7 +45,7 @@ const WishList = () => {
   const addToCart = async (product) => {
     setBusyId(product.id);
     try {
-      const token = localStorage.getItem("token");
+      const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
       if (!token) {
         const raw = localStorage.getItem("guest_cart");
         const items = raw ? JSON.parse(raw) : [];

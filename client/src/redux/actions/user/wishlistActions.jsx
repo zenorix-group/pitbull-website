@@ -6,7 +6,7 @@ import { transferGuestShopping } from "@/lib/transferGuestShopping";
 export const getWishlist = createAsyncThunk(
   "wishlist/getWishlist",
   async (_arg, { rejectWithValue, getState }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_wishlist");
@@ -36,7 +36,7 @@ export const getWishlist = createAsyncThunk(
 export const deleteEntireWishlist = createAsyncThunk(
   "wishlist/deleteEntireWishlist",
   async (_, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         localStorage.removeItem("guest_wishlist");
@@ -59,7 +59,7 @@ export const deleteEntireWishlist = createAsyncThunk(
 export const deleteOneProductFromWishlist = createAsyncThunk(
   "wishlist/deleteOneProductFromWishlist",
   async (productId, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_wishlist");
@@ -90,7 +90,7 @@ export const deleteOneProductFromWishlist = createAsyncThunk(
 export const addToWishlist = createAsyncThunk(
   "wishlist/addToWishlist",
   async (formData, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     // If guest, handle locally. formData.product may be an object or an id.
     if (!token) {
       try {

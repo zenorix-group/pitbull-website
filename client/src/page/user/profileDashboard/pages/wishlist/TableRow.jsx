@@ -18,7 +18,7 @@ const TableRow = ({ item }) => {
   const addToCart = async (id) => {
     setCartLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
       if (!token) {
         const raw = localStorage.getItem("guest_cart");
         const arr = raw ? JSON.parse(raw) : [];

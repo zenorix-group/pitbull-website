@@ -48,7 +48,7 @@ const lineQuery = (itemId) => itemId ? `?itemId=${encodeURIComponent(itemId)}` :
 export const getCart = createAsyncThunk(
   "cart/getCart",
   async (_arg, { rejectWithValue, getState }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_cart");
@@ -79,7 +79,7 @@ export const getCart = createAsyncThunk(
 export const deleteEntireCart = createAsyncThunk(
   "cart/deleteEntireCart",
   async (id, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         localStorage.removeItem("guest_cart");
@@ -104,7 +104,7 @@ export const deleteEntireCart = createAsyncThunk(
 export const deleteOneProduct = createAsyncThunk(
   "cart/deleteOneProduct",
   async ({ cartId, productId, itemId }, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_cart");
@@ -138,7 +138,7 @@ export const incrementCount = createAsyncThunk(
     { cartId, productId, itemId },
     { rejectWithValue }
   ) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_cart");
@@ -170,7 +170,7 @@ export const incrementCount = createAsyncThunk(
 export const decrementCount = createAsyncThunk(
   "cart/decrementCount",
   async ({ cartId, productId, itemId }, { rejectWithValue }) => {
-    const token = localStorage.getItem("token");
+    const token = null; // Guest-only store: the cart and wishlist live in this browser, never on a member account.
     if (!token) {
       try {
         const raw = localStorage.getItem("guest_cart");
