@@ -175,7 +175,7 @@ export default function CheckoutDesign(props) {
           {quoteError || (quoteLoading ? 'Calculating your order total…' : 'Enter your delivery country and postal code to see the total.')}
           {quoteError && <button type="button" className="ck-link" onClick={retryQuote}> Retry</button>}
         </p>}
-        <label className={`ck-check${submitted && errors.terms ? ' has-error' : ''}`}><input type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} aria-invalid={submitted && errors.terms ? 'true' : undefined} /><span>I acknowledge the <Link to="/return-policy" target="_blank" rel="noopener">terms and conditions</Link> and <Link to="/return-policy" target="_blank" rel="noopener">shipping and returns</Link>. *</span></label>
+        <label className={`ck-check${submitted && errors.terms ? ' has-error' : ''}`}><input type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} aria-invalid={submitted && errors.terms ? 'true' : undefined} /><span>I acknowledge the <Link to="/terms-conditions" target="_blank" rel="noopener">terms and conditions</Link> and <Link to="/return-policy" target="_blank" rel="noopener">shipping and returns</Link>. *</span></label>
         {submitted && errors.terms && <small className="ck-error" role="alert">{errors.terms}</small>}
         <p className="ck-note">No online payment — you pay when your order is delivered.</p>
         {submitted && Object.keys(errors).length > 0 && <p className="ck-error ck-form-error" role="alert">Some required details are missing. Please check the fields marked in red.</p>}

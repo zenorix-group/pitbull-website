@@ -44,15 +44,15 @@ export default function PbdFooter() {
           <ul>
             <li><Link to="/about-us">About Us</Link></li>
             <li><Link to="/about-us#mission">Our Mission</Link></li>
-            <li><a href="/#technology">Technology</a></li>
+            <li><Link to="/technology-safety">Technology</Link></li>
             <li><Link to="/contact-us">Contact Us</Link></li>
           </ul>
         </div>
         <div>
           <h3>Support</h3>
           <ul>
-            <li><Link to="/faqs">Size &amp; Fit Guidance</Link></li>
-            <li><Link to="/return-policy#shipping">Shipping &amp; Delivery</Link></li>
+            <li><Link to="/size-guide">Size &amp; Fit Guidance</Link></li>
+            <li><Link to="/shipping-delivery">Shipping &amp; Delivery</Link></li>
             <li><Link to="/return-policy">Returns &amp; Refunds</Link></li>
             <li><Link to="/track-order">Track Order</Link></li>
             <li><Link to="/faqs">FAQs</Link></li>
@@ -61,10 +61,10 @@ export default function PbdFooter() {
         <div>
           <h3>Business</h3>
           <ul>
-            <li><Link to="/contact-us">Bulk Orders</Link></li>
-            <li><Link to="/contact-us">Corporate Enquiries</Link></li>
-            <li><Link to="/contact-us">Distributor Enquiries</Link></li>
-            <li><Link to="/contact-us">Request a Quote</Link></li>
+            <li><Link to="/corporate-bulk">Bulk Orders</Link></li>
+            <li><Link to="/corporate-bulk">Corporate Enquiries</Link></li>
+            <li><Link to="/corporate-bulk">Distributor Enquiries</Link></li>
+            <li><Link to="/corporate-bulk">Request a Quote</Link></li>
           </ul>
         </div>
         <div>
@@ -80,9 +80,9 @@ export default function PbdFooter() {
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} PITBULL. All rights reserved.</span>
         <div className="footer-legal">
-          <Link to="/return-policy">Privacy Policy</Link>
-          <Link to="/return-policy">Terms &amp; Conditions</Link>
-          <Link to="/return-policy#shipping">Shipping &amp; Returns</Link>
+          <Link to="/privacy-cookies">Privacy Policy</Link>
+          <Link to="/terms-conditions">Terms &amp; Conditions</Link>
+          <Link to="/shipping-delivery">Shipping &amp; Returns</Link>
           {analyticsAvailable && <button type="button" onClick={() => window.dispatchEvent(new Event(analyticsSettingsEvent))}>Analytics preferences</button>}
         </div>
       </div>

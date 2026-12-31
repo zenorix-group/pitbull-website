@@ -38,3 +38,4 @@
 /* Safety Shoes menu: invisible bridge so the pointer can travel from the label to the panel */
 .pbd .navdetails[open]>summary{position:relative}
 .pbd .header .dropdown::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+@media print{.pbd .header,.pbd .footer,.pbd .v1-crumb,.pbd .withdrawal .btn{display:none!important}.pbd .v1.withdrawal{padding:0;color:#000}}

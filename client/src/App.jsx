@@ -71,7 +71,7 @@ function useOwnChrome() {
   const productMatch = useMatch("/product/*");
   const contactMatch = useMatch("/contact-us");
   const trackMatch = useMatch("/track-order/*");
-  const supportMatch = ["/admin/login", "/faqs", "/search", "/return-policy", "/cart", "/wishlist", "/checkout", "/order-confirmation"].map((path) => useMatch(path)).some(Boolean);
+  const supportMatch = ["/admin/login", "/faqs", "/search", "/return-policy", "/cart", "/wishlist", "/checkout", "/order-confirmation", "/terms-conditions", "/privacy-cookies", "/shipping-delivery", "/size-guide", "/technology-safety", "/withdrawal-form", "/corporate-bulk"].map((path) => useMatch(path)).some(Boolean);
   const forcedOwn = useForcedOwnChrome();
   return Boolean(forcedOwn || homeMatch || storefrontMatch || aboutMatch || shopMatch || productMatch || contactMatch || trackMatch || supportMatch);
 }
@@ -85,6 +85,9 @@ function InnerFooter() {
   return useOwnChrome() ? null : <Footer />;
 }
 
+const info = (name) => lazy(() => import("./page/user/others/InfoPages").then((m) => ({ default: m[name] })));
+const Terms = info("Terms"), Privacy = info("Privacy"), Shipping = info("Shipping"), SizeGuide = info("SizeGuide"), Technology = info("Technology"), WithdrawalForm = info("WithdrawalForm");
+const CorporateBulk = lazy(() => import("./page/user/others/CorporateBulk"));
 const Search = lazy(() => import("./page/user/others/Search"));
 const NotFound = lazy(() => import("./page/user/others/NotFound"));
 
@@ -166,6 +169,13 @@ function App() {
           <Route path="/return-policy" element={<ReturnPolicy />} />
           <Route path="/faqs" element={<StoreFaqs />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/terms-conditions" element={<Terms />} />
+          <Route path="/privacy-cookies" element={<Privacy />} />
+          <Route path="/shipping-delivery" element={<Shipping />} />
+          <Route path="/size-guide" element={<SizeGuide />} />
+          <Route path="/technology-safety" element={<Technology />} />
+          <Route path="/withdrawal-form" element={<WithdrawalForm />} />
+          <Route path="/corporate-bulk" element={<CorporateBulk />} />
           {import.meta.env.DEV && <Route path="/collection" element={<Collectionsold />} />}
           <Route path="/collections/:categorySlug?" element={<Collections />} />
           {/* <Route path="/productnew" element={<SingleProduct2 />} /> */}
