@@ -77,7 +77,7 @@ function Hero() {
         <p>Professional safety footwear designed for protection, comfort and performance across demanding workplaces.</p>
         <div className="actions">
           <Link className="btn primary" to="/collections">Explore Safety Shoes <Icon name="arrow" action /></Link>
-          <Link className="btn ghost" to="/contact-us">Request Bulk Quote<Icon name="arrow" action /></Link>
+          <Link className="btn ghost" to="/corporate-bulk">Request Bulk Quote<Icon name="arrow" action /></Link>
         </div>
         <div className="hero-stats" aria-label="PITBULL footwear and business highlights">
           {[['04', 'SHOE RANGES'], ['ESD', 'SPECIALIST RANGE'], ['B2B', 'BULK ORDERS']].map(([value, label]) => <div className="hero-stat" key={label}><strong>{value}</strong><span>{label}</span></div>)}
@@ -365,7 +365,7 @@ export default function HomeV2() {
       <Cinema banner={banners.banner2} className="cinema-industrial" name="Industrial Safety Shoes" alt="PITBULL industrial safety footwear campaign" desktop="campaign-industrial-desktop.webp" mobile="campaign-industrial-mobile.webp" eyebrow="Industrial Safety Shoes" title={<>Built for the<br />work ahead.</>} text="Explore industrial safety footwear for demanding workplaces, from manufacturing facilities to construction sites." to={slots[3].link} label="Explore Industrial" />
       <Brand />
       <Faq />
-      <Cinema banner={banners.banner3} className="cinema-business" id="business" name="Corporate and distributor enquiries" alt="Business professionals reviewing safety footwear samples" desktop="campaign-corporate-desktop.webp" mobile="campaign-corporate-mobile.webp" eyebrow="Corporate & distributor enquiries" title={<>Equip your<br />entire team<span className="accent">.</span></>} text="Professional safety footwear solutions for businesses, contractors and distribution partners." to="/contact-us" label="Request Bulk Quote" />
+      <Cinema banner={banners.banner3} className="cinema-business" id="business" name="Corporate and distributor enquiries" alt="Business professionals reviewing safety footwear samples" desktop="campaign-corporate-desktop.webp" mobile="campaign-corporate-mobile.webp" eyebrow="Corporate & distributor enquiries" title={<>Equip your<br />entire team<span className="accent">.</span></>} text="Professional safety footwear solutions for businesses, contractors and distribution partners." to="/corporate-bulk" label="Request Bulk Quote" />
       <Support />
     </main>
     <PbdFooter />

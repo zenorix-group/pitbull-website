@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { User } from 'lucide-react';
 import { getCart } from '@/redux/actions/user/cartActions';
 import { getWishlist } from '@/redux/actions/user/wishlistActions';
 import { categoryPath } from '@/lib/slug';
@@ -84,6 +85,7 @@ export default function PbdHeader() {
         <div className="nav-actions">
           <button className="icon-btn search" type="button" aria-label="Search safety shoe collections" onClick={openSearch}><Icon name="search" /></button>
           <Link className="icon-btn pbd-count-btn" to="/wishlist" aria-label={`Wishlist${wishlist.length ? `, ${wishlist.length} saved` : ''}`}><Icon name="heart" />{wishlist.length > 0 && <span className="pbd-count" aria-hidden="true">{wishlist.length > 99 ? '99+' : wishlist.length}</span>}</Link>
+          <Link className="icon-btn" to="/account" aria-label={user ? 'My account' : 'Sign in or create an account'} title="Account"><User className="icon" aria-hidden="true" /></Link>
           <Link className="icon-btn pbd-count-btn" to="/cart" aria-label={`Shopping cart${cartCount ? `, ${cartCount} items` : ''}`}><Icon name="bag" />{cartCount > 0 && <span className="pbd-count" aria-hidden="true">{cartCount > 99 ? '99+' : cartCount}</span>}</Link>
           <Link className="btn primary" to="/collections">Shop Now <Icon name="arrow" action /></Link>
           <button className="icon-btn menu-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(value => !value)}><Icon name={open ? 'close' : 'menu'} /></button>
@@ -98,7 +100,7 @@ export default function PbdHeader() {
         <Link to="/track-order">Track Order</Link>
         <Link to="/contact-us">Contact</Link>
         <Link to="/wishlist">Wishlist</Link>
-        <Link to="/track-order">My Orders</Link>
+        <Link to="/account">My Account</Link>
       </nav>
     </header>
     <dialog className="search-dialog" ref={searchRef} aria-labelledby="pbd-search-title" onClick={event => { if (event.target === searchRef.current) closeSearch(); }}>

@@ -71,7 +71,9 @@ function deliveryAddress(input, quote) {
 }
 
 // Places an order with no online payment. It stays "pending" until staff confirm it.
-async function placeOfflineOrder(input) {
+// accountId only files the order under that customer: pricing, coupons and the
+// guest contact details are the same as for any other checkout.
+async function placeOfflineOrder(input, accountId = null) {
   const quote = await quoteCheckout(input, null);
   if (input.expectedAmount !== quote.total || input.expectedCurrency !== quote.currency ||
     (quote.carrier && input.expectedCourierId !== quote.carrier.courierId)) {
@@ -87,6 +89,7 @@ async function placeOfflineOrder(input) {
       order: placed._id, status: "pending", paymentMode: "cashOnDelivery",
       amount: quote.total / 100, currency: quote.currency,
     }], { session });
+    if (accountId) await Order.updateOne({ _id: placed._id }, { $set: { user: accountId } }, { session });
     return placed;
   });
   markRecovered(recovery?._id).catch(error => console.error("Could not close cart reminder:", error.code || error.name));

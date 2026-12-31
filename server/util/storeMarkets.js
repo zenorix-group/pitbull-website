@@ -6,7 +6,7 @@ const MARKET_SETTING = "store_markets";
 const currencies = ["INR", "AED", "EUR", "GBP", "USD"];
 const regions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
 const defaultMarket = {
-  country: "AE", currency: BASE_CURRENCY, exchangeRate: 1,
+  country: "IT", currency: BASE_CURRENCY, exchangeRate: 1,
   shippingMethod: "flat", shippingPrice: 0, freeShippingAt: null,
   taxRate: 0, taxMode: "exclusive", taxOnShipping: false, postalRequired: false,
 };

@@ -26,7 +26,7 @@ const CreateManualOrder = () => {
     address: "",
     city: "",
     regionState: "",
-    country: "United Arab Emirates",
+    country: "Italy",
     pinCode: "",
   });
 

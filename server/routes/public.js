@@ -1,3 +1,4 @@
+const { optionalAuth } = require("../middleware/requireAuth");
 const express = require("express");
 const { getBanners, getActiveHomeBanner, getAllHomeBanners } = require("../controllers/global/bannerController");
 const { shareProduct } = require("../controllers/public/productShareController");
@@ -74,7 +75,8 @@ router.post("/order/:id/shipment", orderTrackingLimiter, getGuestShipmentStatus)
 
 // Razorpay (available to guests too)
 router.post('/razor-order', retiredCheckout);
-router.post('/place-order', orderPlacingLimiter, placeOrder);
+// Guests can order; a signed-in customer's order is also saved to their account.
+router.post('/place-order', orderPlacingLimiter, optionalAuth, placeOrder);
 router.get('/razor-key', getKey);
 
 // Razorpay Webhook

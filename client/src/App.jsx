@@ -9,7 +9,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { Toaster } from "react-hot-toast";
 
 // Redux
-import { getUserDataFirst, logout } from "./redux/actions/userActions";
+import { getUserDataFirst } from "./redux/actions/userActions";
 
 // General
 // import Home from "./page/public/Home";
@@ -71,7 +71,7 @@ function useOwnChrome() {
   const productMatch = useMatch("/product/*");
   const contactMatch = useMatch("/contact-us");
   const trackMatch = useMatch("/track-order/*");
-  const supportMatch = ["/admin/login", "/faqs", "/search", "/return-policy", "/cart", "/wishlist", "/checkout", "/order-confirmation", "/terms-conditions", "/privacy-cookies", "/shipping-delivery", "/size-guide", "/technology-safety", "/withdrawal-form", "/corporate-bulk"].map((path) => useMatch(path)).some(Boolean);
+  const supportMatch = ["/admin/login", "/faqs", "/search", "/return-policy", "/cart", "/wishlist", "/checkout", "/order-confirmation", "/terms-conditions", "/privacy-cookies", "/shipping-delivery", "/size-guide", "/technology-safety", "/withdrawal-form", "/corporate-bulk", "/account"].map((path) => useMatch(path)).some(Boolean);
   const forcedOwn = useForcedOwnChrome();
   return Boolean(forcedOwn || homeMatch || storefrontMatch || aboutMatch || shopMatch || productMatch || contactMatch || trackMatch || supportMatch);
 }
@@ -88,6 +88,7 @@ function InnerFooter() {
 const info = (name) => lazy(() => import("./page/user/others/InfoPages").then((m) => ({ default: m[name] })));
 const Terms = info("Terms"), Privacy = info("Privacy"), Shipping = info("Shipping"), SizeGuide = info("SizeGuide"), Technology = info("Technology"), WithdrawalForm = info("WithdrawalForm");
 const CorporateBulk = lazy(() => import("./page/user/others/CorporateBulk"));
+const Account = lazy(() => import("./page/user/others/Account"));
 const Search = lazy(() => import("./page/user/others/Search"));
 const NotFound = lazy(() => import("./page/user/others/NotFound"));
 
@@ -112,11 +113,6 @@ function App() {
     if (!user && token) {
       dispatch(getUserDataFirst());
     }
-  }, [dispatch, user]);
-
-  // The store is guest-only: end any customer session left from before.
-  useEffect(() => {
-    if (user?.role === "user") dispatch(logout());
   }, [dispatch, user]);
 
   return (
@@ -188,7 +184,8 @@ function App() {
 
           <Route path="login" element={<Navigate to="/admin/login" replace />} />
           <Route path="/admin/login" element={<Login admin />} />
-          <Route path="register" element={<Navigate to="/" replace />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="register" element={<Navigate to="/account?tab=register" replace />} />
           {import.meta.env.DEV && <Route path="old-register" element={<OldRegister />} />}
           <Route path="forgot-password" element={<ForgetPassword />} />
           {/* <Route path="/admin/managers/:id" element={<AllManagerOrders />} /> */}
@@ -212,9 +209,9 @@ function App() {
             element={<OrderConfirmation />}
           />
 
-          {/* No customer accounts: old account links lead to order tracking. */}
-          <Route path="/my-orders/*" element={<Navigate to="/track-order" replace />} />
-          <Route path="/dashboard/*" element={<Navigate to="/track-order" replace />} />
+          {/* Old account links lead to My Account. Checkout stays open to guests. */}
+          <Route path="/my-orders/*" element={<Navigate to="/account?tab=orders" replace />} />
+          <Route path="/dashboard/*" element={<Navigate to="/account" replace />} />
 
           {/* Public wishlist route for guests */}
           <Route path="/wishlist" element={<WishList />} />

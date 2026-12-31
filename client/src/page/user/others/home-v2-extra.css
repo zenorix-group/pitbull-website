@@ -39,3 +39,12 @@
 .pbd .navdetails[open]>summary{position:relative}
 .pbd .header .dropdown::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
 @media print{.pbd .header,.pbd .footer,.pbd .v1-crumb,.pbd .withdrawal .btn{display:none!important}.pbd .v1.withdrawal{padding:0;color:#000}}
+
+/* Footer bottom bar: keep its links clear of the floating WhatsApp / back-to-top buttons.
+   The right padding is only what the page gutter beside .wrap does not already provide. */
+.pbd .footer-v8 .footer-bottom{padding-right:max(0px,calc(var(--float-inset) + var(--float-size) + 20px - (100vw - 100%) / 2));padding-bottom:14px}
+@media(max-width:700px){.pbd .footer-v8 .footer-bottom{padding-bottom:28px}}
+.pbd .footer-v8 .footer-legal a{color:var(--muted)}
+.pbd .footer-v8 .footer-legal a:hover{color:var(--lime)}
+/* Same text size as the rest of the footer (the global ".footer a" rule makes these larger). */
+.pbd .footer-v8 .footer-legal a,.pbd .footer-v8 .footer-legal button{font-size:13px;line-height:1.45}

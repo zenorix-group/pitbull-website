@@ -21,7 +21,7 @@ const channels = [
 const support = [
   ["package-track", "Track your order", "Check your delivery status.", "/track-order"],
   ["return", "Returns & refunds", "Review the return request process.", "/return-policy"],
-  ["building", "Corporate & bulk enquiries", "Request a quotation for your business.", "/contact-us?enquiry=bulk#contact-form-section"],
+  ["building", "Corporate & bulk enquiries", "Request a quotation for your business.", "/corporate-bulk"],
   ["message", "Frequently asked questions", "Find answers to common questions.", "/faqs"],
 ];
 

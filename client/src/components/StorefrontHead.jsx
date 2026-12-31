@@ -9,6 +9,7 @@ const privateTitles = [
   [/^\/checkout$/, 'Checkout'],
   [/^\/wishlist$/, 'Your Wishlist'],
   [/^\/search$/, 'Search'],
+  [/^\/account$/, 'My Account'],
   [/^\/terms-conditions$/, 'Terms & Conditions'],
   [/^\/privacy-cookies$/, 'Privacy & Cookies'],
   [/^\/shipping-delivery$/, 'Shipping & Delivery'],

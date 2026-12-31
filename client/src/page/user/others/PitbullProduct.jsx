@@ -329,7 +329,7 @@ const closeOnBackdrop=ref=>event=>{if(event.target===ref.current)ref.current.clo
 
    <section className="pdp-bulk" aria-labelledby="pdp-bulk-title"><div className="pdp-bulk-inner">
     <div className="pdp-bulk-copy"><Icon name="box" action/><div><h3 id="pdp-bulk-title">Buying for your team?</h3><p>Contact us for bulk orders, corporate pricing and distributor enquiries.</p></div></div>
-    <Link className="btn ghost" to={`/contact-us?enquiry=bulk&product=${encodeURIComponent(product.name)}`}>Request Bulk Quote<Icon name="arrow" action/></Link>
+    <Link className="btn ghost" to={`/corporate-bulk?product=${encodeURIComponent(product.name)}`}>Request Bulk Quote<Icon name="arrow" action/></Link>
    </div></section>
   </div></main>
 

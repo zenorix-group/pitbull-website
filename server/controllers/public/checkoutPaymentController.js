@@ -20,7 +20,7 @@ function paymentHandler(action) {
 
 // Online payment is switched off. Confirmation and the webhook stay so that
 // payments started before the change still turn into orders.
-const placeOrder = paymentHandler(input => placeOfflineOrder(input));
+const placeOrder = paymentHandler((input, user) => placeOfflineOrder(input, user?.role === "user" ? user._id : null));
 const confirmCheckoutPayment = paymentHandler(confirmBrowserPayment);
 const retiredCheckout = (_req, res) => res.status(410).json({ error: "Refresh checkout to use the current payment flow." });
 const walletCheckout = paymentHandler((input, user, product) => {

@@ -49,7 +49,7 @@ export default function About() {
           <div><div className="eyebrow">WORKING TOGETHER</div><h2 id="close-title">Ready to work with confidence<span>?</span></h2><p>Explore Executive, Sports Style, ESD and Industrial safety footwear, or speak to our team about your business requirements.</p></div>
           <div className="v1-actions">
             <Link className="btn primary" to="/collections">Explore footwear <Icon name="arrow" /></Link>
-            <Link className="btn ghost" to="/contact-us">Corporate enquiries <Icon name="arrow" /></Link>
+            <Link className="btn ghost" to="/corporate-bulk">Corporate enquiries <Icon name="arrow" /></Link>
           </div>
         </section>
       </div>

@@ -74,7 +74,7 @@ export default function PitbullCart() {
     setDelivery('Checking delivery…');
     try {
       const { data } = await axios.post(`${URL}/${user ? 'user' : 'public'}/checkout/quote`, {
-        country: 'AE', items: quoteItems,
+        country: 'IT', items: quoteItems,
       }, { withCredentials: true, timeout: 20000 });
       setDeliveryQuote({ key: deliveryKey, quote: data.quote });
       setDelivery('');
@@ -144,7 +144,7 @@ export default function PitbullCart() {
         <p className="cart-fine">{preview ? 'Inclusive of all taxes.' : 'Delivery is confirmed at checkout.'}</p>
         <button className="btn primary" type="button" onClick={checkout} disabled={pending !== null}>Proceed to checkout <Icon name="arrow" /></button>
         <form className="cart-extra" onSubmit={checkDelivery}>
-          <button className="btn ghost" type="submit">Check delivery to the UAE</button>
+          <button className="btn ghost" type="submit">Check delivery to Italy</button>
           {delivery && <p className="cart-fine" role="status">{delivery}</p>}
           {estimate && <p className="cart-fine" role="status">Estimated shipping: {estimate.shipping === 0 ? 'FREE' : money(estimate.shipping, estimate.currency)}{estimate.carrier?.name && <> · {estimate.carrier.name}</>}</p>}
         </form>

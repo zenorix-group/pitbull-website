@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../../../Common/functions';
@@ -53,6 +53,8 @@ export default function CheckoutDesign(props) {
   const currency = preview ? 'EUR' : quote?.currency || 'EUR';
   const setField = (key, value) => { const next = { ...fields, [key]: value }; setFields(next); setGuestAddress({ ...next, address: [next.address, next.address2].filter(Boolean).join(', ') }); };
   const autocomplete = { firstName: 'given-name', lastName: 'family-name', address: 'address-line1', address2: 'address-line2', city: 'address-level2', regionState: 'address-level1', pinCode: 'postal-code', country: 'country-name', phoneNumber: 'tel', email: 'email' };
+  // With a single delivery country there is nothing to choose, so it is selected already.
+  useEffect(() => { if (!preview && markets.length === 1 && !fields.country) setField('country', markets[0].country); }, [preview, markets, fields.country]);
   // Every required field is checked here, so each problem is shown in red next to its field.
   const postalNeeded = preview || Boolean(market?.postalRequired);
   const errors = {};
