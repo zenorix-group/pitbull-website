@@ -139,7 +139,7 @@ const cancelOrder = async (req, res) => {
       if (recipient) {
         await sendOrderCancelledMail(recipient, {
           customerName,
-          orderNumber: orderDetails?.orderId || orderDetails?._id,
+          orderNumber: orderDetails?.publicId || orderDetails?.orderId,
           productName: productsForMail[0]?.name || '',
           cancellationDate: new Date().toISOString(),
           products: productsForMail,
@@ -157,7 +157,7 @@ const cancelOrder = async (req, res) => {
     try {
       if (adminEmail) await sendAdminOrderCancelledMail(adminEmail, {
         adminName,
-        orderNumber: orderDetails?.orderId || orderDetails?._id,
+        orderNumber: orderDetails?.publicId || orderDetails?.orderId,
         customerName: `${orderDetails?.user?.firstName || ''} ${orderDetails?.user?.lastName || ''}`.trim(),
         productName: orderDetails?.products?.[0]?.productId?.name || '',
         cancellationDate: new Date().toISOString(),
@@ -255,7 +255,7 @@ const requestReturn = async (req, res) => {
       if (recipient) {
         await sendReturnRequestMail(recipient, {
           customerName,
-          orderNumber: order?.orderId || order?._id,
+          orderNumber: order?.publicId || order?.orderId,
           productName,
           reasonForReturn: reason,
           returnDate: new Date().toISOString(),
@@ -273,7 +273,7 @@ const requestReturn = async (req, res) => {
 
       await sendAdminReturnRequestMail(adminEmail, {
         adminName,
-        orderNumber: order?.orderId || order?._id,
+        orderNumber: order?.publicId || order?.orderId,
         customerName: [req.user.firstName, req.user.lastName].filter(Boolean).join(" "),
         productName: order?.products?.[0]?.productId?.name || '',
         reasonForReturn: reason,

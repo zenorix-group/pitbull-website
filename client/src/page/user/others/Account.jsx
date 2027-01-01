@@ -124,7 +124,7 @@ const Loading = ({ error }) => error ? <p className="err" role="alert">{error}</
 function OrderRows({ orders, open }) {
   if (!orders.length) return <div className="empty-state"><h3>No orders yet.</h3><p>Explore the collection to find your next pair.</p><Link className="btn primary" to="/collections">Shop safety shoes →</Link></div>;
   return <div className="order-list">{orders.map(order => <div className="order-row" key={order._id}>
-    <div><small>Order</small><strong>{order.orderId || order._id.slice(-8)}</strong><small>{day(order.createdAt)}</small></div>
+    <div><small>Order</small><strong>{order.publicId || order.orderId}</strong><small>{day(order.createdAt)}</small></div>
     <div><small>Status</small><strong className="status-pill">{orderStatusLabel(order.status)}</strong></div>
     <div><small>Total</small><strong>{money(order.totalPrice, order.currency)}</strong></div>
     <button type="button" className="plain" onClick={() => open('orders', order._id)}>View order →</button>
@@ -153,7 +153,7 @@ function OrderDetail({ id, open }) {
   return <>
     <button type="button" className="plain back" onClick={() => open('orders')}>← All orders</button>
     {!order ? <Loading error={error} /> : <>
-      <h2>Order {order.orderId}</h2><p className="intro">{day(order.createdAt)}</p>
+      <h2>Order {order.publicId || order.orderId}</h2><p className="intro">{day(order.createdAt)}</p>
       <div className="order-summary">
         <div><small>Order status</small><strong className="status-pill">{orderStatusLabel(order.status)}</strong></div>
         <div><small>Payment</small><strong>{order.paymentMode === 'cashOnDelivery' ? 'Cash on delivery' : order.paymentMode}</strong></div>

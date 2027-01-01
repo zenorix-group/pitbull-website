@@ -361,7 +361,7 @@ async function finalizePayment(pending, payment) {
 function purchaseDetails(order, quote) {
   const { address } = order;
   return {
-    customerName: `${address.firstName} ${address.lastName}`, orderNumber: order.orderId,
+    customerName: `${address.firstName} ${address.lastName}`, orderNumber: order.publicId || order.orderId,
     totalPrice: order.totalPrice, currency: order.currency,
     products: quote.lines.map(line => ({ name: line.name, quantity: line.quantity, price: line.unit / 100 })),
     address: [address.address, address.city, address.regionState, address.pinCode, address.country].filter(Boolean).join(", "),
@@ -375,7 +375,7 @@ async function notifyPurchase(order, quote) {
     ...order.toObject(),
     products: quote.lines.map(line => ({ name: line.name, quantity: line.quantity, price: line.unit / 100 })),
   }).catch(error => { console.error("Checkout invoice failed:", error.message); return null; });
-  const attachments = invoice ? [{ filename: `invoice_${order.orderId}.pdf`, content: invoice }] : [];
+  const attachments = invoice ? [{ filename: `invoice_${order.publicId || order.orderId}.pdf`, content: invoice }] : [];
   await Promise.all([
     sendOrderPlacedMail(address.email, details, attachments),
     process.env.ADMIN_NOTIFICATION_EMAIL && sendAdminOrderNotification(process.env.ADMIN_NOTIFICATION_EMAIL, details),

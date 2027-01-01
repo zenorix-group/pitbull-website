@@ -132,7 +132,7 @@ const createManualOrder = async (req, res) => {
       const names = savedOrder.$locals.productNames || [];
       sendOrderPlacedMail(customerInfo.email, {
         customerName: `${customerInfo.firstName} ${customerInfo.lastName}`,
-        orderNumber: savedOrder.orderId,
+        orderNumber: savedOrder.publicId,
         productName: names.length > 1 ? "Multiple items" : names[0],
         totalPrice: savedOrder.totalPrice,
         address: `${address.address}, ${address.city}, ${address.regionState} - ${address.pinCode}`
@@ -473,7 +473,7 @@ const updateOrderStatus = async (req, res) => {
             address: addressString,
             trackingLink: order?.trackingId || '',
             productName: order?.products && order.products[0] ? order.products[0].productId?.name : '',
-            orderId: order?.orderId || order?._id,
+            orderId: order?.publicId || order?.orderId,
             products: productsForMail,
           }
         ).catch((err) => console.error('Failed to send shipped email', err));
@@ -488,13 +488,13 @@ const updateOrderStatus = async (req, res) => {
             recipient,
             {
               customerName,
-              orderNumber: order?.orderId || order?._id,
+              orderNumber: order?.publicId || order?.orderId,
               productName: order?.products && order.products[0] ? order.products[0].productId?.name : '',
               address: addressString,
               deliveryDate: new Date().toISOString(),
               products: productsForMail,
             },
-            [{ filename: `invoice_${order?.orderId || order?._id}.pdf`, content: pdfBuffer }]
+            [{ filename: `invoice_${order?.publicId || order?.orderId}.pdf`, content: pdfBuffer }]
           ).catch((err) => console.error('Failed to send delivered email', err));
         } catch (err) {
           console.error('Failed to generate invoice or send delivered email with attachment', err);
@@ -502,7 +502,7 @@ const updateOrderStatus = async (req, res) => {
             recipient,
             {
               customerName,
-              orderNumber: order?.orderId || order?._id,
+              orderNumber: order?.publicId || order?.orderId,
               productName: order?.products && order.products[0] ? order.products[0].productId?.name : '',
               address: addressString,
               deliveryDate: new Date().toISOString(),

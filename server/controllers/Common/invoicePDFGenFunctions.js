@@ -7,8 +7,8 @@ function renderMarketInvoice(doc, order) {
   const money = value => `${order.currency || "EUR"} ${Number(value || 0).toFixed(2)}`;
   const address = order.address || {};
   doc.font("Helvetica-Bold").fontSize(21).text("PITBULL");
-  doc.moveDown(0.4).fontSize(15).text(`Invoice ${order.invoiceNumber || order.orderId}`);
-  doc.font("Helvetica").fontSize(10).text(`Order ${order.orderId} | ${moment.utc(order.createdAt).format("YYYY-MM-DD")}`);
+  doc.moveDown(0.4).fontSize(15).text(`Invoice ${order.invoiceNumber || order.publicId || order.orderId}`);
+  doc.font("Helvetica").fontSize(10).text(`Order ${order.publicId || order.orderId} | ${moment.utc(order.createdAt).format("YYYY-MM-DD")}`);
   if (process.env.SUPPORT_EMAIL) doc.text(process.env.SUPPORT_EMAIL);
   doc.moveDown().font("Helvetica-Bold").text("Delivery address").font("Helvetica");
   doc.text([address.firstName, address.lastName].filter(Boolean).join(" "));
@@ -161,7 +161,7 @@ const generateInvoicePDF = async (order) => {
       // Order meta lines below the invoice heading (no outline)
       const metaTop = 205;
       doc.fillColor("#000").fontSize(10).font("Helvetica");
-      const orderNum = order?.orderId ? order.orderId : order?._id || "";
+      const orderNum = order?.publicId || order?.orderId || order?._id || "";
       const invoiceNum = order?.invoiceNumber || `INV-${orderNum}`;
       doc.text(`INVOICE NO : ${invoiceNum}`, 50, metaTop);
       doc.text(`ORDER NO : ${orderNum}`, 50, metaTop + 16);
