@@ -285,9 +285,12 @@ async function allocateSequence(model, field, first, session) {
   return counter.count;
 }
 
-// No 0/O or 1/I, so the ID survives being read out or retyped.
-const ID_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newPublicId = () => `PB-${Array.from(crypto.randomBytes(8), byte => ID_LETTERS[byte % ID_LETTERS.length]).join("")}`;
+// Six digits then two letters, e.g. PB-482739KM. No 0/O or 1/I, so the ID
+// survives being read out or retyped.
+const ID_DIGITS = "23456789";
+const ID_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const pick = (characters, count) => Array.from({ length: count }, () => characters[crypto.randomInt(characters.length)]).join("");
+const newPublicId = () => `PB-${pick(ID_DIGITS, 6)}${pick(ID_LETTERS, 2)}`;
 
 OrderSchema.pre("save", async function assignOrderNumbers() {
   if (!this.isNew) return;

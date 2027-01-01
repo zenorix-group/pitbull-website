@@ -103,7 +103,7 @@ const TrackOrder = () => {
             <div className="tr-fields">
               <div className="tr-field">
                 <label className="tr-label" htmlFor="tr-ref">Order ID</label>
-                <input id="tr-ref" name="reference" placeholder="e.g. PB-XXXXXXXX" required maxLength={25} autoComplete="off" value={orderId} onChange={(event) => setOrderId(event.target.value)} aria-describedby="tr-ref-note" />
+                <input id="tr-ref" name="reference" placeholder="e.g. PB-482739KM" required maxLength={25} autoComplete="off" value={orderId} onChange={(event) => setOrderId(event.target.value)} aria-describedby="tr-ref-note" />
                 <span className="tr-small" id="tr-ref-note">Find this in your confirmation email.</span>
               </div>
               {needsEmail && <div className="tr-field">
