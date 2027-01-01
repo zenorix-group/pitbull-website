@@ -43,7 +43,7 @@ export default function About() {
           <div className="about-grid">
             {PRINCIPLES.map(([title, text], i) => <article className="v1-panel" key={title}><span className="about-number" aria-hidden="true">0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}
           </div>
-          <Link className="about-tech" to="/#technology">Explore our technology and safety standards <Icon name="arrow" /></Link>
+          <Link className="about-tech" to="/technology-safety">Explore our technology and safety standards <Icon name="arrow" /></Link>
         </section>
         <section className="about-close" aria-labelledby="close-title">
           <div><div className="eyebrow">WORKING TOGETHER</div><h2 id="close-title">Ready to work with confidence<span>?</span></h2><p>Explore Executive, Sports Style, ESD and Industrial safety footwear, or speak to our team about your business requirements.</p></div>

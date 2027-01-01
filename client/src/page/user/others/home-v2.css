@@ -50,7 +50,7 @@
 @media(max-width:700px){.pbd .hero.video-hero{min-height:100svh}.pbd .video-hero .hero-grid{padding-top:clamp(230px,34vh,310px);padding-bottom:76px}.pbd .video-hero .hero-copy h1{font-size:clamp(39px,10.1vw,60px);line-height:1.02}.pbd .video-hero .hero-copy p{max-width:100%;margin:18px 0 20px}.pbd .hero-stats{gap:7px;margin-top:22px}.pbd .hero-stat{min-height:76px;border-radius:15px;padding:12px 10px;gap:6px}.pbd .hero-stat strong{font-size:clamp(19px,5.4vw,28px)}.pbd .hero-stat span{font-size:9px;letter-spacing:.015em;white-space:normal}.pbd .hero-shade{background:linear-gradient(0deg,#050706e8 0%,#050706a8 38%,#0002 78%)}}
 
 /* V4: supplied portrait collection photographs, full-bleed without artificial shadows or distortion. */
-.pbd .cat-art{height:auto;aspect-ratio:4/5;background:#1a1d1a;display:block}
+.pbd .cat-art{height:auto;aspect-ratio:1/1;background:#1a1d1a;display:block}
 .pbd .cat-art:before{display:none}
 .pbd .cat-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:none}
 .pbd .category:hover .cat-art img{transform:scale(1.035)}
@@ -173,7 +173,7 @@
 
 /* V12: dedicated landscape finder imagery; no cropping across breakpoints. */
 .pbd .finder-result{grid-template-rows:auto 1fr;min-height:0}
-.pbd .finder-result #finder-image{display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:0;max-height:none;object-fit:contain;object-position:center}
+.pbd .finder-result>img{display:block;width:100%;height:auto;aspect-ratio:4/3;min-height:0;max-height:none;object-fit:cover;object-position:center}
 
 /* V13 | Approved, text-free full-canvas responsive campaign photography. */
 .pbd .cinema-frame,.pbd .cinema-business .cinema-frame{height:auto;min-height:0;aspect-ratio:20/7;display:flex;align-items:center;justify-content:flex-end}

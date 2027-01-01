@@ -222,7 +222,7 @@ function InfoStrip() {
   const tiles = [
     ['truck', 'Delivery information', 'Find shipping options and delivery information.', 'Delivery details', '/return-policy#shipping'],
     ['return', 'Returns & exchanges', 'Find guidance on returns, exchanges and refunds.', 'Returns policy', '/return-policy'],
-    ['document', 'Safety specifications', 'Understand protection features before choosing a model.', 'Explore technology', '#technology'],
+    ['document', 'Safety specifications', 'Understand protection features before choosing a model.', 'Explore technology', '/technology-safety'],
     ['building', 'Corporate orders', 'Discuss footwear selection and quantities for your business.', 'Bulk enquiries', '#business'],
   ];
   return <section className="info-strip"><div className="wrap info-strip-grid">
@@ -275,7 +275,7 @@ function Technology() {
     </div>
     <div className="tech-final-foot">
       <p>Safety features and certifications vary by model. Refer to the product specifications before selecting footwear.</p>
-      <Link className="textlink" to="/collections">Explore footwear <Icon name="arrow" action /></Link>
+      <Link className="textlink" to="/technology-safety">Explore Safety Technology <Icon name="arrow" action /></Link>
     </div>
   </div></section>;
 }

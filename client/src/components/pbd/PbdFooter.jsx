@@ -44,7 +44,7 @@ export default function PbdFooter() {
           <ul>
             <li><Link to="/about-us">About Us</Link></li>
             <li><Link to="/about-us#mission">Our Mission</Link></li>
-            <li><Link to="/technology-safety">Technology</Link></li>
+            <li><Link to="/technology-safety">Technology &amp; Safety</Link></li>
             <li><Link to="/contact-us">Contact Us</Link></li>
           </ul>
         </div>
