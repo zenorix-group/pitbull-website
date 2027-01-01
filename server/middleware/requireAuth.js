@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const User = require("../model/userModel");
+const { renewSessionCookie } = require("../util/session");
 
 const getToken = (req) => {
   const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
@@ -34,17 +35,18 @@ const resolveUser = async (req) => {
   if (user.tokenIssuedBeforePasswordChange(payload.iat)) {
     return { status: 401, error: "Your session has expired. Please sign in again" };
   }
-  return { user };
+  return { user, iat: payload.iat };
 };
 
 const authenticate = (allowedRoles) => async (req, res, next) => {
   try {
-    const { user, status, error } = await resolveUser(req);
+    const { user, status, error, iat } = await resolveUser(req);
     if (!user) return res.status(status).json({ error });
     if (allowedRoles && !allowedRoles.includes(user.role)) {
       return res.status(403).json({ error: "You do not have access to this area" });
     }
 
+    if (req.cookies?.user_token) renewSessionCookie(res, user, iat);
     req.user = user;
     return next();
   } catch (error) {

@@ -1,27 +1,10 @@
 const User = require("../model/userModel");
-const jwt = require("jsonwebtoken");
+const { setSessionCookie, cookieConfig } = require("../util/session");
 const validator = require("validator");
 const { normalizeEmail } = require("../util/normalizeEmail");
 const crypto = require("crypto");
 const OTP = require("../model/otpModel");
 const { sendOTPMail } = require("../util/mailFunction");
-
-const createToken = (_id) => {
-  return jwt.sign({ _id }, process.env.SECRET, { expiresIn: "1d" });
-};
-
-const isProd = process.env.NODE_ENV === "production";
-
-// NOTE:
-// - Browsers reject `SameSite=None` cookies unless `Secure` is also true.
-// - In local HTTP development, we must use SameSite=Lax (or Strict) with Secure=false.
-const cookieConfig = {
-  sameSite: isProd ? "none" : "lax",
-  secure: isProd,
-  httpOnly: true,
-  path: "/",
-  maxAge: 1000 * 60 * 60 * 24,
-};
 
 // requireAuth has already rejected missing/expired tokens and blocked users.
 const getUserDataFirst = async (req, res) => {
@@ -51,8 +34,7 @@ const signupManager = async (req, res) => {
   // create a super-admin (previously called 'manager')
   const user = await User.managersignup(userCredentials, "superAdmin", true);
 
-    const token = createToken(user._id);
-    res.cookie("user_token", token, cookieConfig);
+    setSessionCookie(res, user);
 
     res.status(200).json(user);
   } catch (error) {
@@ -77,8 +59,7 @@ const signUpUser = async (req, res) => {
     // in with Google for this email (see controllers/auth/google.js).
     const user = await User.signup(userCredentials, "user", false, referredBy);
 
-    const token = createToken(user._id);
-    res.cookie("user_token", token, cookieConfig);
+    setSessionCookie(res, user);
 
     const result = user.toObject();
     delete result.referredBy;
@@ -99,9 +80,7 @@ const loginUser = async (req, res) => {
       user.isFirstLogin = false;
     }
 
-    const token = createToken(user._id);
-
-    res.cookie("user_token", token, cookieConfig);
+    setSessionCookie(res, user);
 
     res.status(200).json(user);
   } catch (error) {
@@ -112,12 +91,7 @@ const loginUser = async (req, res) => {
 const logoutUser = async (req, res) => {
   try {
     // Clear using the same cookie settings (secure/sameSite must match how it was set)
-    res.clearCookie("user_token", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-    });
+    res.clearCookie("user_token", cookieConfig);
 
     res.status(200).json({ msg: "Logged out Successfully" });
   } catch (err) {
@@ -179,7 +153,7 @@ const changePassword = async (req, res) => {
     // Changing the password signs out every other session (requireAuth
     // rejects tokens issued before passwordChangedAt); give this browser a
     // fresh token so the user who made the change stays signed in.
-    res.cookie("user_token", createToken(_id), cookieConfig);
+    setSessionCookie(res, req.user);
 
     return res.status(200).json({ user, success: true });
   } catch (error) {

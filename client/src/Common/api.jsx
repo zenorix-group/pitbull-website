@@ -7,7 +7,7 @@ export const URL = import.meta.env.VITE_BASE_URL || "/api";
 // export const URL = "https://hela-ecommerce.onrender.com/api";
 // export const URL = "https://hella-com-backend.up.railway.app/api";
 
-const apiInstance = axios.create({
+export const apiInstance = axios.create({
   baseURL: URL,
 });
 //bv
