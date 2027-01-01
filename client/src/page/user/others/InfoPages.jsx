@@ -116,6 +116,13 @@ const models = ["PB-2077", "PBT 355", "PB3-3003", "PB-999", "PB-2088", "PBT 410"
 
 export function SizeGuide() {
   const [model, setModel] = useState("");
+  const [message, setMessage] = useState("");
+  const checkSize = event => {
+    event.preventDefault();
+    setMessage(model
+      ? `Verified manufacturer size chart is not available for ${model}. Contact support for model-specific guidance.`
+      : "Select a model first.");
+  };
   return (
     <PbdPage>
       <Crumb current="Find your fit" />
@@ -129,18 +136,34 @@ export function SizeGuide() {
         <div className="v1-panel">
           <h2>EU size guide.</h2>
           <p>Size availability and fit can vary between models. Choose your model before consulting its approved measurements.</p>
+          <svg className="v2-measure" viewBox="0 0 300 144" role="img" aria-label="Foot length measurement from heel to longest toe">
+            <rect fill="#151815" stroke="#292d28" x="16" y="16" width="268" height="112" rx="8" />
+            <path d="M51 77 C36 62 42 39 65 35 C99 28 139 44 169 39 C188 36 211 22 233 29 C252 36 261 55 251 71 C240 88 202 91 172 89 C126 87 90 99 65 91 Z" fill="none" stroke="#a8ada5" strokeWidth="2" />
+            <path d="M48 99V118M253 86V118M48 112H253M48 112l9 -5m-9 5 9 5m196 -5 -9 -5m9 5 -9 5" fill="none" stroke="#b6ff00" strokeWidth="2" />
+            <text fill="#b6ff00" fontSize="10" textAnchor="middle" x="151" y="106">HEEL TO LONGEST TOE</text>
+          </svg>
           <div className="v1-rule" />
-          <div className="v1-form">
+          <form className="v1-form" onSubmit={checkSize}>
             <label>Select reference model
-              <select value={model} onChange={event => setModel(event.target.value)}>
+              <select value={model} onChange={event => { setModel(event.target.value); setMessage(""); }}>
                 <option value="">Select model</option>
                 {models.map(name => <option key={name}>{name}</option>)}
               </select>
             </label>
+            <label>Foot length (mm), optional<input type="number" min="1" step="1" placeholder="Enter measurement" /></label>
+            <button className="btn primary" type="submit">Check size guide <Icon name="arrow" /></button>
+            <p className="v1-msg" role="status">{message}</p>
+          </form>
+          <p className="v1-small" style={{ marginTop: 16 }}>Choose a model to check its fit information.</p>
+          <div className="v1-rule" />
+          <h3>{model ? `Size chart · ${model}` : "Model-specific chart"}</h3>
+          <div className="v1-tablewrap">
+            <table>
+              <thead><tr><th>EU size</th><th>Foot length (mm)</th><th>Fit note</th></tr></thead>
+              <tbody><tr><td colSpan="3">{model ? `Manufacturer measurements pending for ${model}.` : "Select a model to view the size chart."}</td></tr></tbody>
+            </table>
           </div>
-          <p className="v1-small" role="status" style={{ marginTop: 16 }}>
-            {model ? <>The measurement chart for {model} is not published yet. <Link className="v1-link" to="/contact-us">Ask our team for its measurements</Link>.</> : "Choose a model to check its fit information."}
-          </p>
+          <p className="v2-muted v2-compact"><Link className="v1-link" to="/contact-us">Contact our team</Link> for model-specific measurements.</p>
         </div>
         <div className="v1-panel">
           <h3>Fit guidance</h3>

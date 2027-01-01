@@ -318,7 +318,7 @@ const closeOnBackdrop=ref=>event=>{if(event.target===ref.current)ref.current.clo
       <p>{industries.length||application.length?'Always confirm the required protection against your workplace risk assessment.':'Industry suitability has not yet been verified for this model. Confirm the required protection with PITBULL and your workplace risk assessment.'}</p></div></details>
      <details className="pdp-panel"><summary><Icon name="ruler"/> Size &amp; fit</summary><div className="pdp-panel-content">
       <dl className="pdp-specs"><div><dt>EU size range</dt><dd>{sizeRange||'To be confirmed'}</dd></div><div><dt>Availability</dt><dd>{!preview&&stock<1?'Out of stock':'In stock'}</dd></div></dl>
-      <button className="pdp-link" type="button" onClick={()=>sizeRef.current.showModal()}><Icon name="ruler"/> Size guide</button></div></details>
+      <Link className="pdp-link" to="/size-guide">View size guide <Icon name="arrow" action/></Link></div></details>
      <details className="pdp-panel"><summary><Icon name="document"/> Datasheets &amp; conformity</summary><div className="pdp-panel-content">
       <p>Technical datasheet and declaration of conformity are available on request. Contact PITBULL for documentation.</p>
       {faqs.map((faq,i)=><React.Fragment key={i}><h3 className="pdp-subheading">{faq.question}</h3><p>{faq.answer}</p></React.Fragment>)}</div></details>
