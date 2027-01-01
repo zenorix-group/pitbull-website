@@ -22,7 +22,7 @@ export function useStorefrontFeed(path, key, params) {
   useEffect(() => {
     if (!params) return undefined; // No query yet: nothing to fetch.
     const controller = new AbortController();
-    axios.get(`${URL}${path}`, { params, signal: controller.signal, timeout: 6000 })
+    axios.get(`${URL}${path}`, { params, signal: controller.signal, timeout: 16000 })
       .then(({ data }) => {
         if (!Array.isArray(data[key])) throw new Error('Invalid storefront response');
         if (!controller.signal.aborted) setFeed({ params, status: 'ready', items: data[key] });

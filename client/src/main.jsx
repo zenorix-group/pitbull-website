@@ -13,8 +13,10 @@ import "./components/titles.css";
 import { store } from "./redux/store";
 import { Provider } from "react-redux";
 import { watchSessionExpiry } from "./Common/sessionExpiry";
+import { retryCatalogRequests } from "./Common/catalogRetry";
 
 watchSessionExpiry(store);
+retryCatalogRequests();
 // import { GOOGLE_ID } from "./Common/configurations.jsx";
 // const GOOGLE_ID =
 //   "628424458787-qkhchkq95n7ht13oneer3692talfp63f.apps.googleusercontent.com";

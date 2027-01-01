@@ -13,6 +13,7 @@ const logger = require("morgan");
 const mongoose = require("mongoose");
 const helmet = require("helmet");
 const multer = require("multer");
+const { createDatabaseGate } = require("./util/database");
 
 // Safety net: a promise rejection nobody handled (e.g. a background email that
 // failed) is logged instead of crashing the process.
@@ -54,11 +55,11 @@ app.use(
   })
 );
 
-// Resolves once the first MongoDB connection attempt settles. Serverless cold
-// starts would otherwise answer requests before the database is ready.
-let dbReady = Promise.resolve();
+// Holds each request until the database is connected. Serverless cold starts
+// would otherwise answer requests before it is ready.
+let dbReady = () => Promise.resolve();
 app.use((_req, _res, next) => {
-  dbReady.then(() => next(), () => next());
+  dbReady().then(() => next(), () => next());
 });
 
 // Mounting necessary middlewares.
@@ -187,14 +188,12 @@ const server = isServerless
 if (!process.env.MONGO_URI || /<[^>]+>|example\.mongodb\.net/.test(process.env.MONGO_URI)) {
   console.error("MongoDB is not configured. Set a real MONGO_URI in server/.env.");
 } else {
-  dbReady = mongoose
-    .connect(process.env.MONGO_URI)
-    .then(() => {
-      console.log("MongoDB connected");
-      require("./util/storeRewards").startRewardSettlement();
-      require("./util/cartRecovery").startCartRecovery();
-    })
-    .catch((error) => console.error("MongoDB Connection Error:", error.message));
+  dbReady = createDatabaseGate(process.env.MONGO_URI, () => {
+    console.log("MongoDB connected");
+    require("./util/storeRewards").startRewardSettlement();
+    require("./util/cartRecovery").startCartRecovery();
+  });
+  dbReady();
 }
 
 module.exports = app;
